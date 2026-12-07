@@ -28,38 +28,53 @@ Spec complète et backlog : voir la spec V1 (doc partagé). Travailler **une use
 ## Commandes
 
 ```bash
-npm run dev        # serveur local
-npm run lint       # ESLint
-npm run typecheck  # tsc --noEmit
-npm run build      # build de production
+npm run dev           # serveur local
+npm run lint          # ESLint
+npm run typecheck     # next typegen + tsc --noEmit
+npm run format        # Prettier (écriture) ; format:check pour vérifier
+npm test              # Vitest + couverture (100 % exigé sur src/domain)
+npm run test:e2e      # Playwright (WebKit, profil iPhone)
+npm run build         # build de production
 npx supabase migration new <nom>   # nouvelle migration SQL
 ```
 
-Avant de déclarer une story terminée : `npm run lint`, `npm run typecheck` et `npm run build` passent sans erreur.
+Avant de déclarer une story terminée : `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` et `npm run build` passent sans erreur. La CI GitHub Actions (`.github/workflows/ci.yml`) lance les mêmes contrôles sur chaque pull request ; la fusion sur `main` est bloquée si l'un échoue.
+
+Le hook pre-commit (Husky + lint-staged) formate et corrige les fichiers indexés, puis vérifie les types. Ne jamais le contourner (`--no-verify`).
+
+Next.js 16 : lire `AGENTS.md` et la doc embarquée dans `node_modules/next/dist/docs/` avant d'utiliser une API Next.js (des conventions ont changé).
 
 ## Structure
 
+Trois couches, chacune remplaçable sans toucher aux autres :
+
 ```
 src/
-  app/                 # routes Next.js (App Router)
+  domain/              # COUCHE DOMAINE : fonctions pures (stage, progress, unlockedAccessories, règle d'annulation)
+                       #   sans React, Next.js ni Supabase ; tests *.test.ts à côté, couverture 100 %
+  data/                # COUCHE DONNÉES : seul endroit qui importe Supabase ; repositories typés, Zod aux frontières
+  app/                 # COUCHE INTERFACE : routes Next.js (App Router)
+  features/            #   composants et hooks par fonctionnalité (give-points/, history/…)
   components/
-    creature/          # Creature.tsx, parties SVG, accessoires, animations
-    ui/                # boutons, feuilles, jauges
+    creature/          #   Creature.tsx, parties SVG, accessoires, animations
+    ui/                #   boutons, feuilles, jauges
   config/game.ts       # toutes les valeurs de jeu
-  lib/
-    game.ts            # fonctions pures : stage(total), unlockedAccessories(total), progress(total)
-    supabase/          # clients Supabase (navigateur et serveur)
-  hooks/               # hooks React (données, realtime)
+e2e/                   # tests Playwright
 supabase/migrations/   # migrations SQL, RLS incluse
+docs/adr/              # décisions d'architecture (une note courte par décision)
 docs/reference/        # prototype créature V0 (référence visuelle)
 public/                # manifest, icônes PWA
 ```
+
+Les frontières sont vérifiées par ESLint (`no-restricted-imports` dans `eslint.config.mjs`) : Supabase interdit hors de `src/data`, et React, Next.js et `src/data` interdits dans `src/domain`.
 
 ## Conventions
 
 - Code, noms de variables, commentaires et commits en anglais. Textes de l'interface en français.
 - Composants fonctionnels React, un composant par fichier, nommage PascalCase.
-- La logique de jeu reste dans des fonctions pures de `src/lib/game.ts`, testables sans UI.
+- La logique de jeu reste dans des fonctions pures de `src/domain/`, testables sans UI. L'interface appelle le domaine et les repositories de `src/data`, jamais Supabase directement.
+- Toute décision structurante fait l'objet d'une note courte dans `docs/adr/NNNN-titre.md`.
+- Le dépôt GitHub est public : rien de personnel ni de secret dans le code, les commits ou la doc (la spec reste hors dépôt).
 - Pas de nouvelle dépendance sans le signaler et expliquer pourquoi dans le plan.
 - Chaque table Supabase a des règles RLS : un parent ne lit et n'écrit que les données de sa famille.
 - Secrets uniquement dans `.env.local` (jamais commité). Seule la clé publique `anon` côté client.
