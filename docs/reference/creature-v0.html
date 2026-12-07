@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Créature V0 · prototype de référence</title>
+<style>
+body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:24px;background:#faf9f6;color:#2c2c2a}
+.wrap{display:flex;gap:24px;flex-wrap:wrap;max-width:720px;margin:auto}
+.stage{flex:1;min-width:260px;background:#f1efe8;border-radius:16px;display:flex;align-items:center;justify-content:center;padding:8px}
+.panel{flex:1;min-width:230px;display:flex;flex-direction:column;gap:14px}
+button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #d3d1c7;background:#fff;cursor:pointer}
+button.on{background:#e6f1fb;border-color:#85b7eb;color:#0c447c}
+.bar{height:10px;background:#fff;border:1px solid #d3d1c7;border-radius:6px;overflow:hidden}
+.bar div{height:100%;width:0;border-radius:6px;transition:width .5s}
+@keyframes br{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.97)}}
+@keyframes jp{0%{transform:translateY(0) scale(1,1)}20%{transform:scale(1.1,.9)}50%{transform:translateY(-26px) scale(.95,1.05)}80%{transform:translateY(0) scale(1.06,.94)}100%{transform:translateY(0)}}
+@keyframes bl{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes wb{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+@keyframes ht{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-55px)}}
+.br,.jp,.wb{transform-box:fill-box;transform-origin:50% 100%}
+.br{animation:br 2.4s ease-in-out infinite}.jp{animation:jp .7s ease-out}.wb{animation:wb .6s ease-in-out}
+.ey{animation:bl 4s infinite;transform-box:fill-box;transform-origin:center}
+.ht{animation:ht 1s ease-out forwards}
+</style>
+</head>
+<body>
+<!-- Prototype V0 : référence visuelle et mécanique pour le composant Creature. Valeurs de jeu de démonstration, pas celles de la V1 (voir src/config/game.ts). -->
+<div class="wrap">
+  <div class="stage">
+    <svg id="sv" viewBox="0 0 280 260" style="width:100%;max-width:320px;cursor:pointer" role="img" aria-label="Créature">
+      <ellipse id="sh" cx="140" cy="228" rx="40" ry="6" fill="#888780" opacity=".2"/>
+      <g id="pos" transform="translate(140,226)"><g id="cr" class="br"></g></g>
+      <g id="fx"></g>
+    </svg>
+  </div>
+  <div class="panel">
+    <div style="display:flex;gap:8px">
+      <button class="kb on" data-k="a">Enfant 1</button>
+      <button class="kb" data-k="b">Enfant 2</button>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <strong id="stn" style="font-size:20px">Œuf</strong>
+        <span id="pts" style="font-size:13px;color:#5f5e5a"></span>
+      </div>
+      <div class="bar" style="margin-top:8px"><div id="bar"></div></div>
+      <div id="msg" style="font-size:13px;color:#3b6d11;min-height:20px;margin-top:6px"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button id="give">+10 points</button>
+      <button id="rst">Recommencer</button>
+    </div>
+    <div>
+      <div style="font-size:13px;color:#5f5e5a;margin-bottom:6px">Accessoires</div>
+      <div id="acc" style="display:flex;flex-direction:column;gap:6px;font-size:14px"></div>
+    </div>
+    <div style="font-size:13px;color:#888780">Touche la créature pour la faire réagir.</div>
+  </div>
+</div>
+<script>
+const K={a:{body:'#5DCAA5',dark:'#0F6E56',light:'#E1F5EE',th:[0,30,80,160,280],pts:0,acc:{}},b:{body:'#AFA9EC',dark:'#534AB7',light:'#EEEDFE',th:[0,30,80,160,280],pts:0,acc:{}}};
+let cur='a';
+const N=['Œuf','Bébé','Petit','Grand','Adulte'],SC=[.85,.62,.76,.9,1.02];
+const A=[{id:'bow',l:'Nœud',at:1},{id:'hat',l:'Bonnet',at:2},{id:'scarf',l:'Écharpe',at:3}];
+const $=i=>document.getElementById(i);
+function st(k){let s=0;k.th.forEach((t,i)=>{if(k.pts>=t)s=i});return s}
+function draw(k,s){
+  const b=k.body,d=k.dark,l=k.light;let h='';
+  if(s===0){return `<ellipse cx="0" cy="-58" rx="46" ry="58" fill="${l}" stroke="${b}" stroke-width="3"/><ellipse cx="-16" cy="-80" rx="9" ry="7" fill="${b}"/><ellipse cx="18" cy="-50" rx="11" ry="8" fill="${b}"/><ellipse cx="-10" cy="-28" rx="7" ry="5" fill="${b}"/>`}
+  if(s>=4)h+=`<ellipse cx="-58" cy="-82" rx="24" ry="14" transform="rotate(-30 -58 -82)" fill="${l}" stroke="${d}" stroke-width="2"/><ellipse cx="58" cy="-82" rx="24" ry="14" transform="rotate(30 58 -82)" fill="${l}" stroke="${d}" stroke-width="2"/>`;
+  if(s>=3)h+=`<path d="M50,-28 C82,-28 88,-62 70,-64 C60,-65 60,-52 70,-52" stroke="${b}" stroke-width="10" stroke-linecap="round" fill="none"/>`;
+  if(s>=2)h+=`<ellipse cx="-40" cy="-104" rx="12" ry="17" transform="rotate(-25 -40 -104)" fill="${b}"/><ellipse cx="-40" cy="-102" rx="6" ry="10" transform="rotate(-25 -40 -102)" fill="${l}"/><ellipse cx="40" cy="-104" rx="12" ry="17" transform="rotate(25 40 -104)" fill="${b}"/><ellipse cx="40" cy="-102" rx="6" ry="10" transform="rotate(25 40 -102)" fill="${l}"/>`;
+  h+=`<ellipse cx="-24" cy="-5" rx="14" ry="8" fill="${d}"/><ellipse cx="24" cy="-5" rx="14" ry="8" fill="${d}"/>`;
+  h+=`<ellipse cx="0" cy="-60" rx="60" ry="56" fill="${b}"/><ellipse cx="0" cy="-42" rx="36" ry="30" fill="${l}"/>`;
+  if(s>=2)h+=`<ellipse cx="-58" cy="-48" rx="9" ry="14" transform="rotate(20 -58 -48)" fill="${b}"/><ellipse cx="58" cy="-48" rx="9" ry="14" transform="rotate(-20 58 -48)" fill="${b}"/>`;
+  if(s>=3)h+=`<circle cx="-30" cy="-98" r="5" fill="${d}" opacity=".3"/><circle cx="32" cy="-94" r="4" fill="${d}" opacity=".3"/><circle cx="-44" cy="-80" r="3" fill="${d}" opacity=".3"/>`;
+  h+=`<path d="M0,-114 C-4,-132 12,-140 18,-133 C9,-131 5,-124 0,-114Z" fill="${d}"/>`;
+  h+=`<g class="ey"><circle cx="-20" cy="-74" r="9" fill="#2C2C2A"/><circle cx="20" cy="-74" r="9" fill="#2C2C2A"/></g><circle cx="-17" cy="-77" r="3" fill="#fff"/><circle cx="23" cy="-77" r="3" fill="#fff"/>`;
+  h+=`<ellipse cx="-36" cy="-58" rx="8" ry="5" fill="#F0997B" opacity=".7"/><ellipse cx="36" cy="-58" rx="8" ry="5" fill="#F0997B" opacity=".7"/><path d="M-8,-60 Q0,-52 8,-60" stroke="#2C2C2A" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  if(k.acc.scarf)h+=`<rect x="-46" y="-36" width="92" height="12" rx="6" fill="#378ADD"/><rect x="18" y="-30" width="12" height="24" rx="4" fill="#185FA5"/>`;
+  if(k.acc.hat)h+=`<path d="M-36,-100 Q0,-150 36,-100Z" fill="#D85A30"/><rect x="-40" y="-106" width="80" height="11" rx="5" fill="#F0997B"/><circle cx="0" cy="-128" r="7" fill="#FAECE7"/>`;
+  if(k.acc.bow)h+=`<path d="M36,-106 L22,-116 L22,-96Z M36,-106 L50,-116 L50,-96Z" fill="#D4537E"/><circle cx="36" cy="-106" r="4" fill="#993556"/>`;
+  return h;
+}
+function render(){
+  const k=K[cur],s=st(k);
+  $('cr').innerHTML=draw(k,s);
+  $('pos').setAttribute('transform',`translate(140,226) scale(${SC[s]})`);
+  $('sh').setAttribute('rx',Math.round(48*SC[s]));
+  $('stn').textContent=N[s];
+  const p=s<4?Math.round((k.pts-k.th[s])/(k.th[s+1]-k.th[s])*100):100;
+  $('bar').style.width=p+'%';$('bar').style.background=k.body;
+  $('pts').textContent=s<4?`${k.pts} pts · palier suivant ${k.th[s+1]}`:`${k.pts} pts · forme finale`;
+  document.querySelectorAll('.kb').forEach(e=>e.classList.toggle('on',e.dataset.k===cur));
+  $('acc').innerHTML='';
+  A.forEach(a=>{
+    const r=document.createElement('label');r.style.cssText='display:flex;align-items:center;gap:8px';
+    if(s>=a.at){const c=document.createElement('input');c.type='checkbox';c.checked=!!k.acc[a.id];c.onchange=()=>{k.acc[a.id]=c.checked;render()};r.appendChild(c);r.appendChild(document.createTextNode(a.l))}
+    else{r.style.color='#888780';r.textContent=`${a.l} (verrouillé, stade ${N[a.at].toLowerCase()})`}
+    $('acc').appendChild(r);
+  });
+}
+function anim(c){const e=$('cr');e.setAttribute('class',c);setTimeout(()=>e.setAttribute('class','br'),720)}
+function hearts(){
+  const fx=$('fx');
+  for(let i=0;i<3;i++){const x=110+Math.random()*60,y=110+Math.random()*30;
+    fx.insertAdjacentHTML('beforeend',`<g transform="translate(${x},${y})"><path class="ht" style="animation-delay:${i*120}ms" d="M0 3 C0 -2 -7 -2 -7 3 C-7 7 0 10 0 13 C0 10 7 7 7 3 C7 -2 0 -2 0 3Z" fill="#D85A30"/></g>`)}
+  setTimeout(()=>{while(fx.children.length>6)fx.removeChild(fx.firstChild)},1300);
+}
+$('sv').onclick=()=>{const s=st(K[cur]);if(s===0)anim('wb');else{anim('jp');hearts()}};
+$('give').onclick=()=>{const k=K[cur],o=st(k);k.pts+=10;const n=st(k);render();
+  if(n>o){$('msg').textContent=o===0?"L'œuf a éclos !":`Évolution : ${N[n].toLowerCase()} !`;anim('jp');hearts()}
+  else{$('msg').textContent='+10 points';o===0?anim('wb'):anim('jp')}};
+$('rst').onclick=()=>{K[cur].pts=0;K[cur].acc={};$('msg').textContent='';render()};
+document.querySelectorAll('.kb').forEach(e=>e.onclick=()=>{cur=e.dataset.k;$('msg').textContent='';render()});
+render();
+</script>
+</body>
+</html>
