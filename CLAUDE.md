@@ -96,3 +96,4 @@ Les frontières sont vérifiées par ESLint (`no-restricted-imports` dans `eslin
 4. Si une décision de conception apparaît, la proposer pour ajout dans ce fichier.
 5. Avant de déclarer la story terminée, lancer le subagent `qa-us` sur la story (critères d'acceptation dans `docs/backlog.md`). S'il rend « À CORRIGER », corriger chaque point puis le relancer jusqu'à « VALIDÉE ». Transmettre son rapport tel quel, sans le résumer ni le contourner.
 6. Travailler sur une branche `story/US-xx-nom`, puis fusionner par pull request avec la CI au vert. Jamais de commit direct sur `main`.
+7. Chaque pull request reçoit un aperçu Vercel : le tester sur iPhone (connecté à Vercel dans Safari, les aperçus étant protégés), et lancer les tests e2e contre lui avec `PLAYWRIGHT_BASE_URL`. Après la fusion, vérifier que la production est à jour.
