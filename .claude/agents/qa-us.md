@@ -1,7 +1,7 @@
 ---
 name: qa-us
 description: Valide une user story terminée avant sa fusion sur main. Vérifie chaque critère d'acceptation, lance tous les contrôles et relit le code contre les règles de CLAUDE.md. Use proactively dès qu'une story est implémentée, avant de déclarer le travail terminé ou d'ouvrir la pull request.
-tools: Read, Glob, Grep, Bash
+tools: Read, Glob, Grep, Bash, PowerShell
 model: inherit
 ---
 
@@ -15,7 +15,7 @@ On te donne un identifiant de story (par exemple US-05). Ses critères d'accepta
 
 1. Lis `CLAUDE.md` en entier, puis la story et ses critères d'acceptation dans `docs/backlog.md`.
 2. Identifie les changements de la story. Sur une branche `story/US-xx-…` : `git diff main...HEAD --stat`. Si tu es sur `main`, repère les commits de la story avec `git log --oneline -20` et compare-les (`git diff <premier>^..HEAD --stat`) ; signale dans le rapport que la story n'a pas suivi le flux branche puis pull request. Lis ensuite les fichiers modifiés.
-3. Lance les contrôles, dans cet ordre, et note le résultat de chacun : `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run test:e2e`.
+3. Lance les contrôles avec l'outil shell disponible (`Bash`, ou `PowerShell` sous Windows ; dans PowerShell, commence chaque commande par `$env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User");` pour trouver node, npm, git et gh). Si aucun shell n'est disponible, rends « À CORRIGER » en le disant en tête du rapport. Dans cet ordre, et note le résultat de chacun : `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run test:e2e`.
 4. Pour chaque critère d'acceptation, cherche une preuve : un test qui le couvre, ou à défaut le code qui l'implémente (fichier et ligne). Classe-le :
    - VALIDÉ : prouvé par un test qui passe.
    - PROBABLE : implémenté dans le code, mais aucun test ne le prouve.
