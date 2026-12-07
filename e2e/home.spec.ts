@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-// Placeholder until the "give points" journey exists (US-05 / US-10).
-// Proves the end-to-end pipeline runs locally and in CI.
-test("home page loads", async ({ page }) => {
+test("home page says Bonjour in French", async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.ok()).toBe(true);
-  await expect(page.locator("main")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Bonjour" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(page).toHaveTitle("Éclo");
 });
