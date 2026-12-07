@@ -94,3 +94,5 @@ Les frontières sont vérifiées par ESLint (`no-restricted-imports` dans `eslin
 2. Implémenter par petites étapes, vérifier lint et types à chaque étape.
 3. Terminer en listant les critères d'acceptation de la story et comment chacun est satisfait.
 4. Si une décision de conception apparaît, la proposer pour ajout dans ce fichier.
+5. Avant de déclarer la story terminée, lancer le subagent `qa-us` sur la story (critères d'acceptation dans `docs/backlog.md`). S'il rend « À CORRIGER », corriger chaque point puis le relancer jusqu'à « VALIDÉE ». Transmettre son rapport tel quel, sans le résumer ni le contourner.
+6. Travailler sur une branche `story/US-xx-nom`, puis fusionner par pull request avec la CI au vert. Jamais de commit direct sur `main`.
