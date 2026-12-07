@@ -37,7 +37,17 @@ const eslintConfig = defineConfig([
               message: "Supabase may only be imported from src/data.",
             },
             {
-              group: ["react", "react-dom", "react/*", "next", "next/*", "@/data/*", "@/data"],
+              group: [
+                "react",
+                "react-dom",
+                "react/*",
+                "next",
+                "next/*",
+                "@/data",
+                "@/data/*",
+                "**/data",
+                "**/data/*",
+              ],
               message: "src/domain must stay pure: no React, Next.js or data layer imports.",
             },
           ],

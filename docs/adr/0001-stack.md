@@ -25,6 +25,7 @@ Web app familiale utilisée par deux parents sur iPhone. Contraintes : budget de
 
 **Garde-fous**
 
+- `@tailwindcss/turbopack`, installé par défaut par create-next-app avec Next.js 16 : plugin officiel de Tailwind qui compile le CSS directement dans Turbopack, sans chaîne PostCSS.
 - Prettier (avec tri des classes Tailwind) et ESLint (config Next.js + `eslint-config-prettier`).
 - Hook pre-commit Husky + lint-staged : formatage et lint des fichiers indexés, puis vérification des types.
 - Vitest pour le domaine, avec seuil de couverture de 100 % sur `src/domain`.

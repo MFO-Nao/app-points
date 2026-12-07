@@ -8,12 +8,12 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
     environment: "node",
     coverage: {
       provider: "v8",
-      include: ["src/domain/**/*.ts"],
-      exclude: ["src/domain/**/*.test.ts"],
+      include: ["src/domain/**/*.{ts,tsx}"],
+      exclude: ["src/domain/**/*.test.{ts,tsx}"],
       // The domain layer must stay fully covered.
       thresholds: {
         lines: 100,
