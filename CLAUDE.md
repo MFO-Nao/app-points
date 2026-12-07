@@ -22,7 +22,7 @@ Spec complète et backlog : voir la spec V1 (doc partagé). Travailler **une use
 - Next.js (App Router), TypeScript en mode strict, Tailwind CSS
 - Framer Motion pour les animations ; créature en SVG paramétrique (composant React)
 - Supabase : Auth (code OTP à 6 chiffres par e-mail, **pas de lien magique** car une PWA iOS ne partage pas sa session avec Safari), Postgres avec RLS, Realtime
-- Hébergement Vercel (offre Hobby), déploiement automatique depuis `main`
+- Hébergement Vercel (offre Hobby), déploiement automatique depuis `main`. Production : https://app-points.vercel.app (projet Vercel `app-points`). Pour utiliser la CLI Vercel dans ce poste : `npx vercel@latest <commande> --global-config C:\dev\.vercel-global` (dossier hors dépôt, contient le jeton de connexion).
 - Budget : 0 €. Ne proposer aucun service payant ni dépendance nécessitant un abonnement.
 
 ## Commandes

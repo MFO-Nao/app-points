@@ -24,6 +24,8 @@ npm run build
 
 ## Déploiement
 
+Production : https://app-points.vercel.app
+
 Vercel déploie automatiquement : chaque push sur `main` met à jour la production, et chaque pull request reçoit une URL d'aperçu (lien posté par Vercel sur la PR).
 
 Pour lancer les tests e2e contre une URL déployée plutôt qu'en local :
