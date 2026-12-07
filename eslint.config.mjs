@@ -1,17 +1,61 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import prettier from "eslint-config-prettier/flat";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Override default ignores of eslint-config-next.
+  // Layering: only the data layer (src/data) may talk to Supabase.
+  {
+    files: ["**/*.{js,jsx,ts,tsx,mjs,cjs}"],
+    ignores: ["src/data/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@supabase/*", "@supabase/**"],
+              message: "Supabase may only be imported from src/data (use a repository instead).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // The domain layer stays pure: no React, no Next.js, no data layer.
+  {
+    files: ["src/domain/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@supabase/*", "@supabase/**"],
+              message: "Supabase may only be imported from src/data.",
+            },
+            {
+              group: ["react", "react-dom", "react/*", "next", "next/*", "@/data/*", "@/data"],
+              message: "src/domain must stay pure: no React, Next.js or data layer imports.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // Must stay last: turns off rules that conflict with Prettier.
+  prettier,
   globalIgnores([
-    // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
     "build/**",
+    "coverage/**",
+    "test-results/**",
+    "playwright-report/**",
     "next-env.d.ts",
+    "docs/reference/**",
   ]),
 ]);
 
