@@ -34,7 +34,8 @@ export default function EvolutionCelebration({ stage, color, onClose }: Evolutio
   const palette = PALETTES.find((candidate) => candidate.id === color);
   const stageLabel = STAGES.find((candidate) => candidate.id === stage)?.label;
   if (!palette || !stageLabel) throw new Error(`Unknown stage or color: ${stage}, ${color}`);
-  const hatching = stage === "baby";
+  // Reaching the first stage after the egg is hatching.
+  const hatching = stage === STAGES[1].id;
   const tones = [palette.body, palette.dark, ACCENT];
 
   useEffect(() => {

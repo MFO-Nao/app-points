@@ -15,6 +15,10 @@ La créature doit respirer et cligner des yeux au repos, sauter avec des cœurs 
 - **Réduire les animations** (`prefers-reduced-motion`) : ni respiration, ni clignement, ni saut, ni oscillation ; les cœurs apparaissent en fondu, sans mouvement.
 - Durées et amplitudes restent dans le CSS : elles décrivent l'apparence de l'espèce, pas des valeurs de jeu.
 
+## Suivi
+
+- US-06 : la célébration plein écran et l'éclosion (secousse, fissure, coquille qui s'ouvre, confettis) sont elles aussi en CSS. Framer Motion n'a toujours pas été nécessaire.
+
 ## Conséquences
 
 - Les animations sont visibles par `document.getAnimations()` : les tests e2e prouvent qu'elles tournent et qu'elles n'animent que `transform` et `opacity`.
