@@ -50,8 +50,10 @@ export default function Creature({ stage, color, interactive = false, className 
   function react() {
     const id = nextId.current;
     nextId.current += HEARTS_PER_TAP;
+    // With reduced motion there is no jump or wobble, so no animationend would clear it.
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // A new key remounts the reaction group, so a tap during an animation restarts it.
-    setReaction({ id, kind: isEgg ? "wobble" : "jump" });
+    if (!reducedMotion) setReaction({ id, kind: isEgg ? "wobble" : "jump" });
     if (isEgg) return;
     const added = Array.from({ length: HEARTS_PER_TAP }, (_, index) => ({
       id: id + index,
@@ -126,7 +128,11 @@ export default function Creature({ stage, color, interactive = false, className 
 
   if (!interactive) return svg;
   return (
-    <button type="button" onClick={react} className={`${styles.button} ${className ?? ""}`}>
+    <button
+      type="button"
+      onClick={react}
+      className={className ? `${styles.button} ${className}` : styles.button}
+    >
       {svg}
     </button>
   );

@@ -94,6 +94,7 @@ test.describe("with reduced motion", () => {
 
     await baby.click();
     await expect(baby.locator('[data-part="heart"]')).toHaveCount(3);
+    await expect(baby.locator("[data-reaction]")).toHaveCount(0);
     const names = await animationNames(baby);
     expect(names.length).toBeGreaterThan(0);
     expect(names.every((name) => name.includes("heart-fade"))).toBe(true);
