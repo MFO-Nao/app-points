@@ -2,7 +2,7 @@ import type { Palette } from "@/config/game";
 
 /** Creature colors that do not depend on the palette. */
 const INK = "#2c2c2a";
-const CHEEK = "#f0997b";
+const CHEEK = "#e5636b";
 const SHINE = "#ffffff";
 
 type CreatureBodyProps = {
@@ -109,7 +109,7 @@ export default function CreatureBody({
         <circle cx="-17" cy="-77" r="3" fill={SHINE} />
         <circle cx="23" cy="-77" r="3" fill={SHINE} />
       </g>
-      <g data-part="cheeks" fill={CHEEK} opacity="0.7">
+      <g data-part="cheeks" fill={CHEEK} opacity="0.55">
         <ellipse cx="-36" cy="-58" rx="8" ry="5" />
         <ellipse cx="36" cy="-58" rx="8" ry="5" />
       </g>
