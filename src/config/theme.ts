@@ -1,6 +1,6 @@
 // App identity and interface colours (not game values: the per-child
 // creature palettes belong in src/config/game.ts).
-// Keep `background` and `foreground` in sync with src/app/globals.css,
+// Keep `background`, `foreground` and `danger` in sync with src/app/globals.css,
 // which cannot import TypeScript.
 
 export const APP_NAME = "Éclo";
@@ -9,6 +9,8 @@ export const APP_DESCRIPTION = "Fais grandir ta créature grâce à tes bons com
 export const theme = {
   background: "#fff8f0",
   foreground: "#3d3a4b",
+  /** Error messages. */
+  danger: "#993c1d",
   icon: {
     egg: "#5dcaa5",
     eggSpot: "#0f6e56",

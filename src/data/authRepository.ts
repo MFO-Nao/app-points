@@ -5,7 +5,11 @@ import { getSupabase } from "./supabaseClient";
 /** Sign-in by e-mail and a 6-digit code (no password, no magic link). */
 
 export type AuthState =
-  { status: "loading" } | { status: "signed-out" } | { status: "signed-in"; email: string };
+  | { status: "loading" }
+  | { status: "signed-out" }
+  | { status: "signed-in"; email: string }
+  /** Supabase is not configured (missing environment variables). */
+  | { status: "unavailable" };
 
 /** What can go wrong, in terms the screen can explain. */
 export type AuthFailure = "invalid-email" | "invalid-code" | "rate-limited" | "network" | "unknown";
@@ -29,6 +33,7 @@ export type AuthRepository = {
 
 const LOADING: AuthState = { status: "loading" };
 const SIGNED_OUT: AuthState = { status: "signed-out" };
+const UNAVAILABLE: AuthState = { status: "unavailable" };
 
 function failureOf(error: AuthError): AuthFailure {
   if (error.status === 429 || error.code?.includes("rate_limit")) return "rate-limited";
@@ -53,8 +58,15 @@ export function createAuthRepository(auth: () => AuthClient): AuthRepository {
   function start() {
     if (started) return;
     started = true;
+    let client: AuthClient;
+    try {
+      client = auth();
+    } catch {
+      // Missing configuration: say so instead of crashing the page.
+      return setState(UNAVAILABLE);
+    }
     // Fires once with the stored session (INITIAL_SESSION), then on every sign-in, refresh or sign-out.
-    auth().onAuthStateChange((_event, session) => {
+    client.onAuthStateChange((_event, session) => {
       const email = session?.user.email;
       if (!session) setState(SIGNED_OUT);
       else if (state.status !== "signed-in" || state.email !== email) {

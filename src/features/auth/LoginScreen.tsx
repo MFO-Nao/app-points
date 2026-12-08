@@ -124,7 +124,7 @@ export default function LoginScreen() {
       )}
 
       {error && (
-        <p role="alert" className="text-center font-bold text-[#993c1d]">
+        <p role="alert" className="text-danger text-center font-bold">
           {error}
         </p>
       )}

@@ -117,6 +117,16 @@ describe("authRepository", () => {
     expect(listener).toHaveBeenCalledTimes(3);
   });
 
+  it("reports Supabase as unavailable when it is not configured", () => {
+    const repository = createAuthRepository(() => {
+      throw new Error("NEXT_PUBLIC_SUPABASE_URL is missing");
+    });
+    const listener = vi.fn();
+    repository.subscribe(listener);
+    expect(repository.getState()).toEqual({ status: "unavailable" });
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
   it("signs out locally even when the network call fails", async () => {
     const { auth, emit, repository } = fakeAuth();
     repository.subscribe(() => {});
