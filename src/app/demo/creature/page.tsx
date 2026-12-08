@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Creature from "@/components/creature/Creature";
 import { PALETTES, STAGES } from "@/config/game";
+import CelebrationDemo from "@/features/celebration/CelebrationDemo";
 
 export const metadata: Metadata = {
   title: "Démo créature",
@@ -14,6 +15,7 @@ export default function CreatureDemoPage() {
         <h1 className="text-3xl font-extrabold tracking-tight">Toutes les créatures</h1>
         <p className="text-foreground/70">Touche une créature pour la faire réagir.</p>
       </header>
+      <CelebrationDemo />
       {PALETTES.map((palette) => (
         <section key={palette.id} aria-labelledby={`palette-${palette.id}`}>
           <h2 id={`palette-${palette.id}`} className="mb-3 text-xl font-bold">

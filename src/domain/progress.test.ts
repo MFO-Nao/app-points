@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { progressFor, stageFor, totalPoints } from "./progress";
+import { progressFor, stageCrossed, stageFor, totalPoints } from "./progress";
 
 const STAGES = [
   { id: "egg", threshold: 0 },
@@ -78,5 +78,28 @@ describe("progressFor", () => {
       pointsToNext: 0,
       ratio: 1,
     });
+  });
+});
+
+describe("stageCrossed", () => {
+  it("is null when no threshold is crossed", () => {
+    expect(stageCrossed(0, 10, STAGES)).toBeNull();
+    expect(stageCrossed(30, 40, STAGES)).toBeNull();
+    expect(stageCrossed(150, 160, STAGES)).toBeNull();
+    expect(stageCrossed(20, 20, STAGES)).toBeNull();
+  });
+
+  it("returns the stage reached right on its threshold", () => {
+    expect(stageCrossed(20, 30, STAGES)?.id).toBe("baby");
+    expect(stageCrossed(90, 100, STAGES)?.id).toBe("adult");
+  });
+
+  it("returns the highest stage when several thresholds are crossed at once", () => {
+    expect(stageCrossed(0, 120, STAGES)?.id).toBe("adult");
+  });
+
+  it("refuses invalid totals", () => {
+    expect(() => stageCrossed(-10, 10, STAGES)).toThrow(RangeError);
+    expect(() => stageCrossed(10, 1.5, STAGES)).toThrow(RangeError);
   });
 });

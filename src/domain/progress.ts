@@ -66,3 +66,17 @@ export function progressFor<S extends StageThreshold>(
     ratio: (total - stage.threshold) / (next.threshold - stage.threshold),
   };
 }
+
+/**
+ * Stage newly reached when the total goes from `before` to `after`, or null if no threshold was
+ * crossed. When several thresholds are crossed at once, returns the highest stage reached.
+ */
+export function stageCrossed<S extends StageThreshold>(
+  before: number,
+  after: number,
+  stages: readonly S[],
+): S | null {
+  const from = stageIndexFor(before, stages);
+  const to = stageIndexFor(after, stages);
+  return to > from ? stages[to] : null;
+}

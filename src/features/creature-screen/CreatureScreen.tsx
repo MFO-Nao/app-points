@@ -3,9 +3,10 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
 import ProgressGauge from "@/components/ui/ProgressGauge";
-import { PALETTES, STAGES, type CategoryId, type PaletteId } from "@/config/game";
+import { PALETTES, STAGES, type CategoryId, type PaletteId, type StageId } from "@/config/game";
 import { localPointsRepository } from "@/data/localPointsRepository";
-import { progressFor, totalPoints } from "@/domain/progress";
+import { progressFor, stageCrossed, totalPoints } from "@/domain/progress";
+import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
 import GivePointsSheet from "@/features/give-points/GivePointsSheet";
 
 /** Until children and their colors exist (US-09), the local creature is mint. */
@@ -22,6 +23,7 @@ export default function CreatureScreen() {
     noEventsOnServer,
   );
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [celebrated, setCelebrated] = useState<StageId | null>(null);
   const creature = useRef<CreatureHandle>(null);
 
   // Wait for the stored points rather than flash an egg with 0 points.
@@ -38,6 +40,9 @@ export default function CreatureScreen() {
     localPointsRepository.addEvent(categoryId);
     setSheetOpen(false);
     creature.current?.react();
+    const after = totalPoints(localPointsRepository.loadEvents());
+    const reached = stageCrossed(total, after, STAGES);
+    if (reached) setCelebrated(reached.id);
   }
 
   return (
@@ -73,6 +78,13 @@ export default function CreatureScreen() {
         Donner des points
       </button>
       <GivePointsSheet open={sheetOpen} onClose={() => setSheetOpen(false)} onGive={give} />
+      {celebrated && (
+        <EvolutionCelebration
+          stage={celebrated}
+          color={LOCAL_CREATURE_COLOR}
+          onClose={() => setCelebrated(null)}
+        />
+      )}
     </main>
   );
 }
