@@ -1,0 +1,46 @@
+/* Bottom sheet that slides up from the thumb zone. Animates transform and opacity only. */
+
+.sheet {
+  margin: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  padding: 0;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.sheet[open] {
+  animation: slide-up 0.25s ease-out;
+}
+
+.sheet::backdrop {
+  background: rgb(61 58 75 / 0.35);
+  animation: fade-in 0.25s ease-out;
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open],
+  .sheet::backdrop {
+    animation: none;
+  }
+}

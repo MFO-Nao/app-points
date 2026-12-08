@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PALETTES, STAGES } from "./game";
+import { CATEGORIES, PALETTES, STAGES } from "./game";
 
 describe("game config", () => {
   it("has 5 stages starting at 0 with increasing thresholds", () => {
@@ -17,6 +17,15 @@ describe("game config", () => {
       for (const tone of [palette.body, palette.dark, palette.light]) {
         expect(tone).toMatch(/^#[0-9a-f]{6}$/);
       }
+    }
+  });
+
+  it("has 3 categories with unique ids, each worth a positive whole number of points", () => {
+    expect(CATEGORIES).toHaveLength(3);
+    expect(new Set(CATEGORIES.map((category) => category.id)).size).toBe(3);
+    for (const category of CATEGORIES) {
+      expect(Number.isInteger(category.points)).toBe(true);
+      expect(category.points).toBeGreaterThan(0);
     }
   });
 });
