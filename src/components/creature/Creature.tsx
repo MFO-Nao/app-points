@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type AnimationEvent } from "react";
+import { useImperativeHandle, useRef, useState, type AnimationEvent, type Ref } from "react";
 import { PALETTES, STAGES, type PaletteId, type StageId } from "@/config/game";
 import styles from "./creature.module.css";
 import CreatureBody from "./CreatureBody";
@@ -23,16 +23,26 @@ const HEARTS_PER_TAP = 3;
 type Reaction = { id: number; kind: "jump" | "wobble" };
 type Heart = { id: number; x: number; y: number; delay: number };
 
+/** Lets a screen make the creature react, for example when a point is given. */
+export type CreatureHandle = { react: () => void };
+
 type CreatureProps = {
   stage: StageId;
   color: PaletteId;
   /** When true, the creature is a button that jumps (or wobbles, as an egg) when touched. */
   interactive?: boolean;
   className?: string;
+  ref?: Ref<CreatureHandle>;
 };
 
 /** The child's creature, drawn in SVG at a given stage and in a given color. Breathes and blinks at rest. */
-export default function Creature({ stage, color, interactive = false, className }: CreatureProps) {
+export default function Creature({
+  stage,
+  color,
+  interactive = false,
+  className,
+  ref,
+}: CreatureProps) {
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const [hearts, setHearts] = useState<Heart[]>([]);
   const nextId = useRef(0);
@@ -63,6 +73,8 @@ export default function Creature({ stage, color, interactive = false, className 
     }));
     setHearts((current) => [...current, ...added]);
   }
+
+  useImperativeHandle(ref, () => ({ react }));
 
   function endReaction(event: AnimationEvent<SVGGElement>) {
     if (event.target === event.currentTarget) setReaction(null);
