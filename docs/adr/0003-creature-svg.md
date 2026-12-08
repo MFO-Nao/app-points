@@ -12,7 +12,7 @@ La créature doit s'afficher à 5 stades et en 6 couleurs à partir de deux para
 - **Dessin en SVG par du code** dans `src/components/creature/`, repris du prototype `docs/reference/creature-v0.html` : `Creature.tsx` reçoit `stage` et `color`, `Egg.tsx` dessine l'œuf, `CreatureBody.tsx` le corps éclos. Les parties s'ajoutent avec les stades : oreilles et bras (petit), queue et taches (grand), ailes (adulte).
 - **Valeurs de jeu dans `src/config/game.ts`** : liste ordonnée des stades avec leur seuil, et les 6 palettes (corps, détails foncés, ventre clair). Les types `StageId` et `PaletteId` en sont déduits, donc un stade ou une couleur inconnus sont refusés à la compilation.
 - **Apparence dans le composant** : formes, taille de chaque stade, couleur des yeux, des joues et de l'ombre. Ce ne sont pas des valeurs de jeu mais la description de l'espèce ; une deuxième espèce serait un autre ensemble de parties.
-- **Composant statique**, rendu côté serveur, sans `"use client"` : les animations arriveront avec la US-04.
+- **Composant statique** à l'origine, sans `"use client"`. Depuis la US-04, il est client pour réagir au toucher (voir ADR 0004).
 - **Page de démonstration publique** `/demo/creature`, sans lien depuis l'app : elle montre les 30 combinaisons pour relire le visuel sur iPhone. Elle ne contient aucune donnée personnelle.
 
 ## Conséquences
