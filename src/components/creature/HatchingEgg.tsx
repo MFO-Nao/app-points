@@ -10,9 +10,9 @@ const BABY_SCALE = 0.62;
 const SHADOW = "#888780";
 
 /** Zigzag where the shell breaks, across the egg drawn by Egg (base at the origin). */
-const CRACK = "M-50,-60 L-36,-70 L-22,-58 L-8,-70 L6,-58 L20,-70 L34,-58 L50,-66";
-const TOP_HALF = `${CRACK} L50,-130 L-50,-130 Z`;
-const BOTTOM_HALF = `${CRACK} L50,10 L-50,10 Z`;
+const CRACK = "M-44,-62 L-32,-70 L-20,-58 L-8,-70 L4,-58 L16,-70 L28,-58 L44,-64";
+const TOP_HALF = `${CRACK} L50,-64 L50,-130 L-50,-130 L-50,-62 Z`;
+const BOTTOM_HALF = `${CRACK} L50,-64 L50,10 L-50,10 L-50,-62 Z`;
 
 type HatchingEggProps = {
   color: PaletteId;
