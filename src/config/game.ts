@@ -27,3 +27,13 @@ export const PALETTES = [
 
 export type PaletteId = (typeof PALETTES)[number]["id"];
 export type Palette = (typeof PALETTES)[number];
+
+/** Behaviors a parent can reward. Each one is worth a fixed number of points. */
+export const CATEGORIES = [
+  { id: "tidy-room", label: "Ranger sa chambre", points: 10 },
+  { id: "first-time-listening", label: "Écouter du premier coup", points: 10 },
+  { id: "heart", label: "Coup de cœur", points: 10 },
+] as const;
+
+export type CategoryId = (typeof CATEGORIES)[number]["id"];
+export type Category = (typeof CATEGORIES)[number];
