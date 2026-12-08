@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
+import { APP_DESCRIPTION, APP_NAME, theme } from "@/config/theme";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -8,12 +9,19 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "Éclo",
-  description: "Fais grandir ta créature grâce à tes bons comportements.",
+  title: APP_NAME,
+  description: APP_DESCRIPTION,
+  applicationName: APP_NAME,
+  // Home screen web app on iOS: standalone window, app name under the icon.
+  appleWebApp: {
+    capable: true,
+    title: APP_NAME,
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fff8f0",
+  themeColor: theme.background,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

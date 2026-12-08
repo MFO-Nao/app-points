@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+/* Keep in sync with src/config/theme.ts. */
 :root {
   --background: #fff8f0;
   --foreground: #3d3a4b;

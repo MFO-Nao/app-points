@@ -2,7 +2,7 @@
 
 ## Produit
 
-Web app familiale (PWA installée sur iPhone) : les parents donnent des points à leurs enfants pour leurs bons comportements, et chaque enfant fait grandir une créature virtuelle, de l'œuf à l'adulte, qui débloque des accessoires à des paliers fixes.
+**Éclo** est une web app familiale (PWA installée sur iPhone) : les parents donnent des points à leurs enfants pour leurs bons comportements, et chaque enfant fait grandir une créature virtuelle, de l'œuf à l'adulte, qui débloque des accessoires à des paliers fixes.
 
 Utilisateurs : 2 parents, chacun sur iPhone, dans une même famille. Les enfants n'ont pas de compte : ils regardent l'écran du parent et touchent leur créature.
 
@@ -56,15 +56,19 @@ src/
   app/                 # COUCHE INTERFACE : routes Next.js (App Router)
   features/            #   composants et hooks par fonctionnalité (give-points/, history/…)
   components/
+    brand/             #   EggIcon.tsx (icônes de l'app générées par next/og)
     creature/          #   Creature.tsx, parties SVG, accessoires, animations
     ui/                #   boutons, feuilles, jauges
   config/game.ts       # toutes les valeurs de jeu
+  config/theme.ts      # nom de l'app et couleurs de l'interface (miroir dans app/globals.css)
 e2e/                   # tests Playwright
 supabase/migrations/   # migrations SQL, RLS incluse
 docs/adr/              # décisions d'architecture (une note courte par décision)
 docs/reference/        # prototype créature V0 (référence visuelle)
-public/                # manifest, icônes PWA
+public/                # fichiers statiques (vide pour l'instant)
 ```
+
+PWA : le manifeste est généré par `src/app/manifest.ts`, les icônes par `src/app/icon.tsx` et `src/app/apple-icon.tsx` (voir `docs/adr/0002-pwa-icons.md`). Pas de fichier image à maintenir dans `public/`.
 
 Les frontières sont vérifiées par ESLint (`no-restricted-imports` dans `eslint.config.mjs`) : Supabase interdit hors de `src/data`, et React, Next.js et `src/data` interdits dans `src/domain`.
 
