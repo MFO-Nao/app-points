@@ -1,4 +1,5 @@
 import type { Palette } from "@/config/game";
+import styles from "./creature.module.css";
 
 /** Creature colors that do not depend on the palette. */
 const INK = "#2c2c2a";
@@ -22,7 +23,7 @@ export default function CreatureBody({
 }: CreatureBodyProps) {
   const { body, dark, light } = palette;
   return (
-    <g data-part="body">
+    <g data-part="creature">
       {hasWings && (
         <g data-part="wings">
           <ellipse
@@ -83,7 +84,7 @@ export default function CreatureBody({
         <ellipse cx="-24" cy="-5" rx="14" ry="8" fill={dark} />
         <ellipse cx="24" cy="-5" rx="14" ry="8" fill={dark} />
       </g>
-      <ellipse cx="0" cy="-60" rx="60" ry="56" fill={body} />
+      <ellipse data-part="body" cx="0" cy="-60" rx="60" ry="56" fill={body} />
       <ellipse data-part="belly" cx="0" cy="-42" rx="36" ry="30" fill={light} />
       {hasEarsAndArms && (
         <g data-part="arms">
@@ -104,10 +105,15 @@ export default function CreatureBody({
         fill={dark}
       />
       <g data-part="eyes">
-        <circle cx="-20" cy="-74" r="9" fill={INK} />
-        <circle cx="20" cy="-74" r="9" fill={INK} />
-        <circle cx="-17" cy="-77" r="3" fill={SHINE} />
-        <circle cx="23" cy="-77" r="3" fill={SHINE} />
+        {/* Only the pupils blink: the shines stay put, as in the V0 prototype. */}
+        <g data-part="pupils" className={styles.pupils}>
+          <circle cx="-20" cy="-74" r="9" fill={INK} />
+          <circle cx="20" cy="-74" r="9" fill={INK} />
+        </g>
+        <g data-part="eye-shine" fill={SHINE}>
+          <circle cx="-17" cy="-77" r="3" />
+          <circle cx="23" cy="-77" r="3" />
+        </g>
       </g>
       <g data-part="cheeks" fill={CHEEK} opacity="0.55">
         <ellipse cx="-36" cy="-58" rx="8" ry="5" />
