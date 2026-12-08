@@ -17,6 +17,10 @@ jobs:
     name: Lint, types, tests, build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Fake Supabase project: e2e tests intercept every Supabase call, nothing real is reached.
+      NEXT_PUBLIC_SUPABASE_URL: https://e2e-test.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: e2e-test-anon-key
     steps:
       - uses: actions/checkout@v7
 

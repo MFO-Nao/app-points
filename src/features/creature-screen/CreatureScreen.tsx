@@ -4,6 +4,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
 import ProgressGauge from "@/components/ui/ProgressGauge";
 import { PALETTES, STAGES, type CategoryId, type PaletteId, type StageId } from "@/config/game";
+import { authRepository } from "@/data/authRepository";
 import { localPointsRepository } from "@/data/localPointsRepository";
 import { progressFor, stageCrossed, totalPoints } from "@/domain/progress";
 import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
@@ -76,6 +77,13 @@ export default function CreatureScreen() {
         className="bg-foreground text-background mt-auto min-h-14 w-full rounded-2xl text-lg font-extrabold active:scale-[0.98]"
       >
         Donner des points
+      </button>
+      <button
+        type="button"
+        onClick={() => authRepository.signOut()}
+        className="text-foreground/60 -mt-2 min-h-11 px-4 font-bold underline underline-offset-4"
+      >
+        Se déconnecter
       </button>
       <GivePointsSheet open={sheetOpen} onClose={() => setSheetOpen(false)} onGive={give} />
       {celebrated && (
