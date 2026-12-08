@@ -40,7 +40,8 @@ function failureOf(error: AuthError): AuthFailure {
   if (error.code === "otp_expired" || error.status === 401 || error.status === 403) {
     return "invalid-code";
   }
-  if (error.name === "AuthRetryableFetchError" || !error.status) return "network";
+  // auth-js reports server errors (5xx) as retryable too; only status 0 means no network.
+  if (!error.status) return "network";
   return "unknown";
 }
 

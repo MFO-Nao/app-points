@@ -66,6 +66,7 @@ describe("authRepository", () => {
       "rate-limited",
     ],
     ["a network failure", new AuthRetryableFetchError("offline", 0), "network"],
+    ["a server error", new AuthRetryableFetchError("smtp failed", 500), "unknown"],
     ["any other error", new AuthApiError("boom", 500, "unexpected_failure"), "unknown"],
   ])("explains %s", async (_, error, reason) => {
     const { auth, repository } = fakeAuth();
