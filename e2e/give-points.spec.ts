@@ -82,3 +82,11 @@ test("tapping outside the sheet closes it without giving points", async ({ page 
   await expect(sheet).toBeHidden();
   await expect(total(page)).toHaveText("0 pts");
 });
+
+test("a quick double tap on a category gives the points once", async ({ page }) => {
+  await page.getByRole("button", { name: "Donner des points" }).click();
+  const sheet = page.getByRole("dialog", { name: "Donner des points" });
+  await sheet.getByRole("button", { name: new RegExp(`^${CATEGORIES[0].label}`) }).dblclick();
+  await expect(sheet).toBeHidden();
+  await expect(total(page)).toHaveText(`${CATEGORIES[0].points} pts`);
+});
