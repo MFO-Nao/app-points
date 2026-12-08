@@ -1,4 +1,8 @@
+"use client";
+
+import { useRef, useState, type AnimationEvent } from "react";
 import { PALETTES, STAGES, type PaletteId, type StageId } from "@/config/game";
+import styles from "./creature.module.css";
 import CreatureBody from "./CreatureBody";
 import Egg from "./Egg";
 
@@ -12,15 +16,27 @@ const STAGE_SCALE: Record<StageId, number> = {
 };
 
 const SHADOW = "#888780";
+const HEART = "#d85a30";
+const HEART_PATH = "M0 3 C0 -2 -7 -2 -7 3 C-7 7 0 10 0 13 C0 10 7 7 7 3 C7 -2 0 -2 0 3Z";
+const HEARTS_PER_TAP = 3;
+
+type Reaction = { id: number; kind: "jump" | "wobble" };
+type Heart = { id: number; x: number; y: number; delay: number };
 
 type CreatureProps = {
   stage: StageId;
   color: PaletteId;
+  /** When true, the creature is a button that jumps (or wobbles, as an egg) when touched. */
+  interactive?: boolean;
   className?: string;
 };
 
-/** The child's creature, drawn in SVG at a given stage and in a given color. */
-export default function Creature({ stage, color, className }: CreatureProps) {
+/** The child's creature, drawn in SVG at a given stage and in a given color. Breathes and blinks at rest. */
+export default function Creature({ stage, color, interactive = false, className }: CreatureProps) {
+  const [reaction, setReaction] = useState<Reaction | null>(null);
+  const [hearts, setHearts] = useState<Heart[]>([]);
+  const nextId = useRef(0);
+
   const palette = PALETTES.find((candidate) => candidate.id === color);
   const stageIndex = STAGES.findIndex((candidate) => candidate.id === stage);
   if (!palette) throw new Error(`Unknown creature color: ${color}`);
@@ -29,15 +45,41 @@ export default function Creature({ stage, color, className }: CreatureProps) {
   const scale = STAGE_SCALE[stage];
   const reached = (minimum: StageId) =>
     stageIndex >= STAGES.findIndex((candidate) => candidate.id === minimum);
+  const isEgg = stage === "egg";
 
-  return (
+  function react() {
+    const id = nextId.current;
+    nextId.current += HEARTS_PER_TAP;
+    // With reduced motion there is no jump or wobble, so no animationend would clear it.
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // A new key remounts the reaction group, so a tap during an animation restarts it.
+    if (!reducedMotion) setReaction({ id, kind: isEgg ? "wobble" : "jump" });
+    if (isEgg) return;
+    const added = Array.from({ length: HEARTS_PER_TAP }, (_, index) => ({
+      id: id + index,
+      x: 110 + Math.random() * 60,
+      y: 110 + Math.random() * 30,
+      delay: index * 120,
+    }));
+    setHearts((current) => [...current, ...added]);
+  }
+
+  function endReaction(event: AnimationEvent<SVGGElement>) {
+    if (event.target === event.currentTarget) setReaction(null);
+  }
+
+  function removeHeart(id: number) {
+    setHearts((current) => current.filter((heart) => heart.id !== id));
+  }
+
+  const svg = (
     <svg
       viewBox="0 0 280 260"
       role="img"
       aria-label={`Créature ${palette.label.toLowerCase()}, stade ${stageLabel.toLowerCase()}`}
       data-stage={stage}
       data-color={color}
-      className={className}
+      className={interactive ? styles.svg : className}
     >
       <ellipse
         data-part="shadow"
@@ -49,17 +91,49 @@ export default function Creature({ stage, color, className }: CreatureProps) {
         opacity="0.2"
       />
       <g transform={`translate(140 226) scale(${scale})`}>
-        {stage === "egg" ? (
-          <Egg palette={palette} />
-        ) : (
-          <CreatureBody
-            palette={palette}
-            hasEarsAndArms={reached("small")}
-            hasTailAndSpots={reached("big")}
-            hasWings={reached("adult")}
-          />
-        )}
+        <g
+          key={reaction?.id ?? "rest"}
+          data-reaction={reaction?.kind}
+          className={reaction ? styles[reaction.kind] : undefined}
+          onAnimationEnd={endReaction}
+        >
+          <g data-part="breathing" className={styles.breathe}>
+            {isEgg ? (
+              <Egg palette={palette} />
+            ) : (
+              <CreatureBody
+                palette={palette}
+                hasEarsAndArms={reached("small")}
+                hasTailAndSpots={reached("big")}
+                hasWings={reached("adult")}
+              />
+            )}
+          </g>
+        </g>
       </g>
+      {hearts.map((heart) => (
+        <g key={heart.id} transform={`translate(${heart.x} ${heart.y})`}>
+          <path
+            data-part="heart"
+            d={HEART_PATH}
+            fill={HEART}
+            className={styles.heart}
+            style={{ animationDelay: `${heart.delay}ms` }}
+            onAnimationEnd={() => removeHeart(heart.id)}
+          />
+        </g>
+      ))}
     </svg>
+  );
+
+  if (!interactive) return svg;
+  return (
+    <button
+      type="button"
+      onClick={react}
+      className={className ? `${styles.button} ${className}` : styles.button}
+    >
+      {svg}
+    </button>
   );
 }

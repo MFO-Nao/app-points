@@ -46,6 +46,20 @@ describe("Creature", () => {
     expect(scaleOf("big")).toBeLessThan(scaleOf("adult"));
   });
 
+  it("is a plain image by default and a button when interactive", () => {
+    expect(render("baby", "mint")).not.toContain("<button");
+    const markup = renderToStaticMarkup(<Creature stage="baby" color="mint" interactive />);
+    expect(markup).toMatch(/^<button type="button"[^>]*><svg[^>]*role="img"/);
+  });
+
+  it("blinks the pupils only, not the eye shines", () => {
+    const svg = render("baby", "mint");
+    const pupils = /<g data-part="pupils"[^>]*>(.*?)<\/g>/.exec(svg)?.[1] ?? "";
+    expect(pupils.match(/<circle/g)).toHaveLength(2);
+    expect(pupils).not.toContain("#ffffff");
+    expect(svg).toMatch(/<g data-part="eye-shine" fill="#ffffff">/);
+  });
+
   it("rejects an unknown color or stage", () => {
     expect(() => render("baby", "plaid" as PaletteId)).toThrow("Unknown creature color");
     expect(() => render("giant" as StageId, "mint")).toThrow("Unknown creature stage");
