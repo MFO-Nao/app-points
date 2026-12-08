@@ -70,6 +70,8 @@ public/                # fichiers statiques (vide pour l'instant)
 
 PWA : le manifeste est généré par `src/app/manifest.ts`, les icônes par `src/app/icon.tsx` et `src/app/apple-icon.tsx` (voir `docs/adr/0002-pwa-icons.md`). Pas de fichier image à maintenir dans `public/`.
 
+Créature : `<Creature stage color />` dessine la créature en SVG (voir `docs/adr/0003-creature-svg.md`). Les stades et palettes viennent de `game.ts`, les formes restent dans le composant. La page `/demo/creature` montre toutes les combinaisons pour relire le visuel.
+
 Les frontières sont vérifiées par ESLint (`no-restricted-imports` dans `eslint.config.mjs`) : Supabase interdit hors de `src/data`, et React, Next.js et `src/data` interdits dans `src/domain`.
 
 ## Conventions
