@@ -73,6 +73,8 @@ PWA : le manifeste est généré par `src/app/manifest.ts`, les icônes par `src
 
 Créature : `<Creature stage color />` dessine la créature en SVG (voir `docs/adr/0003-creature-svg.md`). Les stades et palettes viennent de `game.ts`, les formes restent dans le composant. Accessoires : 6, seuils dans `game.ts`, débloqués d'après le total (`src/domain/accessories.ts`, jamais stockés), dessinés par `AccessoryIcon` ; chaque déblocage a sa célébration, à la suite de celle du stade (voir `docs/adr/0012-accessories.md`). Garde-robe sur l'écran de l'enfant : la créature porte les accessoires choisis et débloqués (`src/domain/wardrobe.ts`), placés par stade par `CreatureAccessories`, un seul chapeau à la fois (voir `docs/adr/0013-wardrobe.md`). La page `/demo/creature` montre toutes les combinaisons pour relire le visuel.
 
+Sons : notes jouées par le téléphone avec la Web Audio API, sans fichier audio (`src/features/sound/sounds.ts`) : toucher, évolution, accessoire. Réglage « Sons » par téléphone, gardé dans le stockage local (voir `docs/adr/0014-sounds.md`).
+
 Connexion : code à 6 chiffres par e-mail avec Supabase Auth, session côté navigateur, `AuthGate` devant l'accueil (voir `docs/adr/0006-auth-otp.md`).
 
 Enfants : table `children` par famille (RLS : lecture, ajout, et modification de la seule colonne `accessories`, la tenue choisie), couleur vérifiée par l'app avec les palettes de `game.ts`, liste chargée par `ChildrenProvider` dans le layout et relue au retour au premier plan ; accueil = liste des enfants, `/enfants/nouveau`, `/enfants/<id>` (voir `docs/adr/0008-children.md` et `0013-wardrobe.md`).
