@@ -47,9 +47,13 @@ export function unlockAudioOnFirstTouch(): () => void {
       oscillator.connect(silence).connect(output.destination);
       oscillator.start();
       oscillator.stop(output.currentTime + 0.01);
-      void output.resume().then(() => {
-        if (output.state === "running") stop();
-      });
+      void output
+        .resume()
+        .then(() => {
+          if (output.state === "running") stop();
+        })
+        // Refused: try again on the next touch.
+        .catch(() => {});
     } catch {
       // Audio refused: try again on the next touch.
     }
@@ -65,7 +69,7 @@ export function playSound(name: SoundName): void {
   if (!output) return;
   try {
     // Suspended, or interrupted by a call or the background on iPhone.
-    if (output.state !== "running") void output.resume();
+    if (output.state !== "running") void output.resume().catch(() => {});
     const now = output.currentTime;
     for (const note of SOUNDS[name]) {
       const start = now + note.start;
