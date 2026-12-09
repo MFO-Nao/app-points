@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { EXISTING_FAMILY, fakeSupabaseFamily, type FakeFamily } from "./family";
 
 /**
  * Fake Supabase Auth: the browser's calls are intercepted, so tests never send a real e-mail.
@@ -36,8 +37,15 @@ function session() {
 
 export type FakeAuth = { codeRequests: string[] };
 
-/** Intercepts Supabase Auth calls. Only VALID_CODE signs in. */
-export async function fakeSupabaseAuth(page: Page): Promise<FakeAuth> {
+/**
+ * Intercepts Supabase Auth calls (only VALID_CODE signs in) and the family data calls.
+ * By default the parent already has a family; pass null for a parent without one.
+ */
+export async function fakeSupabaseAuth(
+  page: Page,
+  family: FakeFamily | null = EXISTING_FAMILY,
+): Promise<FakeAuth> {
+  await fakeSupabaseFamily(page, family);
   const fake: FakeAuth = { codeRequests: [] };
   await page.route("**/auth/v1/otp*", async (route) => {
     fake.codeRequests.push(route.request().postDataJSON().email);
@@ -62,12 +70,16 @@ export async function fakeSupabaseAuth(page: Page): Promise<FakeAuth> {
 }
 
 /** Signs in through the real sign-in screen, against the fake Supabase. */
-export async function signIn(page: Page) {
-  await fakeSupabaseAuth(page);
+export async function signIn(page: Page, family: FakeFamily | null = EXISTING_FAMILY) {
+  await fakeSupabaseAuth(page, family);
   await page.goto("/");
   await page.getByLabel("Ton adresse e-mail").fill(TEST_EMAIL);
   await page.getByRole("button", { name: "Recevoir un code" }).click();
   await page.getByLabel("Code reçu par e-mail").fill(VALID_CODE);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByRole("button", { name: "Donner des points" })).toBeVisible();
+  // A parent with a family lands on the creature, the others on the family screen.
+  const landing = family
+    ? page.getByRole("button", { name: "Donner des points" })
+    : page.getByRole("button", { name: "Créer notre famille" });
+  await expect(landing).toBeVisible();
 }
