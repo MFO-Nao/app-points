@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import Creature from "@/components/creature/Creature";
 import { PRIMARY, SECONDARY } from "@/components/ui/formStyles";
 import SettingsLink from "@/components/ui/SettingsLink";
-import { STAGES } from "@/config/game";
 import { APP_NAME } from "@/config/theme";
-import { stageFor } from "@/domain/progress";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { POINTS_LOAD_MESSAGES } from "@/features/points/pointsMessages";
+import ChildCard from "./ChildCard";
 import { useChildren } from "./ChildrenContext";
 import { CHILDREN_MESSAGES } from "./childrenMessages";
 
@@ -56,25 +54,11 @@ export default function ChildrenScreen() {
       ) : (
         <>
           <ul className="grid grid-cols-2 gap-4" aria-label="Enfants">
-            {children.map((child) => {
-              const total = totalOf(totals, child.id);
-              const stage = stageFor(total, STAGES);
-              return (
-                <li key={child.id}>
-                  <Link
-                    href={`/enfants/${child.id}`}
-                    aria-label={`${child.firstName}, ${stage.label.toLowerCase()}, ${total} points`}
-                    className="flex flex-col items-center gap-1 rounded-3xl bg-white px-3 pt-3 pb-4 active:scale-[0.98]"
-                  >
-                    <Creature stage={stage.id} color={child.color} className="w-full" />
-                    <span className="text-xl font-extrabold">{child.firstName}</span>
-                    <span className="text-foreground/70 text-sm">
-                      {stage.label} · {total} pts
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
+            {children.map((child) => (
+              <li key={child.id}>
+                <ChildCard child={child} total={totalOf(totals, child.id)} />
+              </li>
+            ))}
           </ul>
           <Link href="/enfants/nouveau" className={`${SECONDARY} self-center`}>
             Ajouter un enfant

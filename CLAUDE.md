@@ -77,7 +77,7 @@ Sons : notes jouées par le téléphone avec la Web Audio API, sans fichier audi
 
 Connexion : code à 6 chiffres par e-mail avec Supabase Auth, session côté navigateur, `AuthGate` devant l'accueil (voir `docs/adr/0006-auth-otp.md`).
 
-Enfants : table `children` par famille (RLS : lecture, ajout, et modification de la seule colonne `accessories`, la tenue choisie), couleur vérifiée par l'app avec les palettes de `game.ts`, liste chargée par `ChildrenProvider` dans le layout et relue au retour au premier plan ; accueil = liste des enfants, `/enfants/nouveau`, `/enfants/<id>` (voir `docs/adr/0008-children.md` et `0013-wardrobe.md`).
+Enfants : table `children` par famille (RLS : lecture, ajout, et modification de la seule colonne `accessories`, la tenue choisie), couleur vérifiée par l'app avec les palettes de `game.ts`, liste chargée par `ChildrenProvider` dans le layout et relue au retour au premier plan ; accueil = une carte par enfant (créature habillée, stade, jauge, points restants, `ChildCard`), `/enfants/nouveau`, `/enfants/<id>` (voir `docs/adr/0008-children.md` et `0013-wardrobe.md`).
 
 Famille : tables `families` et `family_members`, écriture uniquement par les fonctions SQL `create_family` et `join_family`, deux parents au plus, RLS testée sur PGlite dans `supabase/tests` (voir `docs/adr/0007-family.md`). `AuthGate` et `FamilyGate` vivent dans `src/app/(family)/layout.tsx`, partagé par l'accueil et `/reglages`.
 
