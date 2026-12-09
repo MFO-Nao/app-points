@@ -2,7 +2,13 @@
 
 import { createContext, useContext } from "react";
 import type { CategoryId } from "@/config/game";
-import type { PointEvent, PointsFailure, PointsResult, PointTotals } from "@/data/pointsRepository";
+import type {
+  PointEvent,
+  PointsFailure,
+  PointsResult,
+  PointTotals,
+  UndoResult,
+} from "@/data/pointsRepository";
 
 export type PointsState =
   | { status: "loading" }
@@ -16,7 +22,7 @@ export type PointsStore = {
   /** Records points for a child; once saved, the child's total includes them. */
   give(childId: string, categoryId: CategoryId): Promise<PointsResult<PointEvent>>;
   /** Undoes a point given by mistake; once done, the totals are read again. */
-  undo(id: string): Promise<PointsResult<void>>;
+  undo(id: string): Promise<UndoResult>;
 };
 
 /** A child's total: 0 until they get their first points. */

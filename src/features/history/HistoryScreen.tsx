@@ -16,6 +16,11 @@ type HistoryState =
   | { status: "failed"; reason: PointsFailure }
   | { status: "ready"; entries: HistoryEntry[]; hasMore: boolean };
 
+/** Only the parent who gave a point may undo it, within the window (the database checks it too). */
+function showsUndo(entry: HistoryEntry, now: Date): boolean {
+  return entry.by === "me" && canUndo(new Date(entry.givenAt), now, UNDO_WINDOW_MINUTES);
+}
+
 /** A child's points, newest first; a point just given by mistake can be undone for a while. */
 export default function HistoryScreen({ child }: { child: Child }) {
   const points = usePoints();
@@ -69,9 +74,7 @@ export default function HistoryScreen({ child }: { child: Child }) {
     // The buttons shown now; each one's time left is measured from this moment, since `now` may
     // date from an earlier render (0 when its window is already over: it goes at once).
     const left = state.entries
-      .filter(
-        (entry) => entry.by === "me" && canUndo(new Date(entry.givenAt), now, UNDO_WINDOW_MINUTES),
-      )
+      .filter((entry) => showsUndo(entry, now))
       .map((entry) => undoTimeLeft(new Date(entry.givenAt), new Date(), UNDO_WINDOW_MINUTES));
     if (left.length === 0) return;
     const timer = setTimeout(() => setNow(new Date()), Math.min(...left) + 50);
@@ -149,9 +152,7 @@ export default function HistoryScreen({ child }: { child: Child }) {
                 key={entry.id}
                 entry={entry}
                 now={now}
-                undoable={
-                  entry.by === "me" && canUndo(new Date(entry.givenAt), now, UNDO_WINDOW_MINUTES)
-                }
+                undoable={showsUndo(entry, now)}
                 undoing={undoing === entry.id}
                 onUndo={() => void undo(entry)}
               />

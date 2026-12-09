@@ -35,9 +35,14 @@ export type HistoryPage = { entries: HistoryEntry[]; hasMore: boolean };
 export const HISTORY_PAGE_SIZE = 30;
 
 /** What can go wrong, in terms the screen can explain. */
-export type PointsFailure = "network" | "unknown" | "too-late";
+export type PointsFailure = "network" | "unknown";
+
+/** Undoing can also be refused by the database: the window is over, or the point is not this parent's. */
+export type UndoFailure = PointsFailure | "too-late";
 
 export type PointsResult<T> = { ok: true; value: T } | { ok: false; reason: PointsFailure };
+
+export type UndoResult = { ok: true; value: undefined } | { ok: false; reason: UndoFailure };
 
 type DataClient = Pick<SupabaseClient, "from" | "channel" | "removeChannel" | "auth">;
 
@@ -49,7 +54,7 @@ export type PointsRepository = {
   /** A page of a child's points, newest first (page 0 is the most recent). */
   listHistory(childId: string, page: number): Promise<PointsResult<HistoryPage>>;
   /** Undoes a point; "too-late" when the database refuses (window over, or not this parent's). */
-  undoPoint(id: string): Promise<PointsResult<void>>;
+  undoPoint(id: string): Promise<UndoResult>;
   /**
    * Calls `onChange` whenever the family's points may have changed: a point given or removed on
    * any phone, or a connection (re)established after a gap. Returns a function that stops watching.
@@ -155,7 +160,7 @@ export function createPointsRepository(client: () => DataClient): PointsReposito
     }
   }
 
-  async function undoPoint(id: string): Promise<PointsResult<void>> {
+  async function undoPoint(id: string): Promise<UndoResult> {
     try {
       const { data, error, status } = await client()
         .from("point_events")
