@@ -17,6 +17,6 @@ Les parents se connectent avec leur e-mail, sans mot de passe (US-07). Un lien m
 
 ## Conséquences
 
-- Le service d'e-mail intégré de Supabase limite le nombre d'envois par heure. Suffisant pour deux parents ; un service d'envoi au palier gratuit pourra être branché si besoin.
+- Les e-mails partent par un SMTP personnalisé (Gmail avec un mot de passe d'application) : Supabase n'autorise la modification des modèles qu'avec un SMTP personnalisé. Gmail suffit pour quelques codes par jour ; un service d'envoi dédié demanderait un nom de domaine.
 - Tout e-mail peut créer un compte, sans accès à aucune donnée tant qu'il n'appartient à aucune famille. Les inscriptions pourront être désactivées dans Supabase une fois les comptes des parents créés.
 - La réception réelle du code et la persistance dans l'app installée se vérifient à la main sur iPhone.
