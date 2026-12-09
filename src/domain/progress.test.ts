@@ -1,26 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { progressFor, stageCrossed, stageFor, totalPoints } from "./progress";
+import { progressFor, stageCrossed, stageFor } from "./progress";
 
 const STAGES = [
   { id: "egg", threshold: 0 },
   { id: "baby", threshold: 30 },
   { id: "adult", threshold: 100 },
 ] as const;
-
-describe("totalPoints", () => {
-  it("is 0 without any entry", () => {
-    expect(totalPoints([])).toBe(0);
-  });
-
-  it("adds up the points of every entry", () => {
-    expect(totalPoints([{ points: 10 }, { points: 10 }, { points: 5 }])).toBe(25);
-  });
-
-  it("refuses negative or fractional points", () => {
-    expect(() => totalPoints([{ points: 10 }, { points: -10 }])).toThrow(RangeError);
-    expect(() => totalPoints([{ points: 1.5 }])).toThrow(RangeError);
-  });
-});
 
 describe("stageFor", () => {
   it.each([

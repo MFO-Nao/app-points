@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useRef, type MouseEvent, type SyntheticEvent } from "react";
 import { CATEGORIES, type CategoryId } from "@/config/game";
 import styles from "./give-points-sheet.module.css";
 
@@ -37,8 +37,14 @@ export default function GivePointsSheet({
   }, [open]);
 
   // A tap on the backdrop lands on the dialog itself, outside its content.
+  // While points are being saved, the sheet stays open: it must be able to say if they were not.
   function closeOnBackdrop(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget) onClose();
+    if (event.target === event.currentTarget && !busy) onClose();
+  }
+
+  // The Escape key (or a back gesture) asks the dialog to close: wait for the points too.
+  function keepOpenWhileBusy(event: SyntheticEvent<HTMLDialogElement>) {
+    if (busy) event.preventDefault();
   }
 
   return (
@@ -46,6 +52,7 @@ export default function GivePointsSheet({
       ref={dialog}
       aria-labelledby="give-points-title"
       className={styles.sheet}
+      onCancel={keepOpenWhileBusy}
       onClose={onClose}
       onClick={closeOnBackdrop}
     >

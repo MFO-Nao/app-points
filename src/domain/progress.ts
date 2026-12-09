@@ -1,10 +1,8 @@
 /**
- * Growth rules: total points, current stage and progress towards the next one.
- * Pure functions: the stages come in as a parameter (from src/config/game.ts in the app).
+ * Growth rules: current stage and progress towards the next one, from a total of points
+ * (summed by the database). Pure functions: the stages come in as a parameter
+ * (from src/config/game.ts in the app).
  */
-
-/** Anything that records points given to a child. */
-export type PointsEntry = { readonly points: number };
 
 /** A stage reached once the total of points is at least its threshold. */
 export type StageThreshold = { readonly threshold: number };
@@ -24,14 +22,6 @@ function assertWholePoints(value: number, what: string) {
   if (!Number.isInteger(value) || value < 0) {
     throw new RangeError(`${what} must be a whole number of points, 0 or more: ${value}`);
   }
-}
-
-/** Sum of the points of every entry. Points only ever add up. */
-export function totalPoints(entries: readonly PointsEntry[]): number {
-  return entries.reduce((total, entry) => {
-    assertWholePoints(entry.points, "Entry points");
-    return total + entry.points;
-  }, 0);
 }
 
 /** Index of the stage reached with this total. Stages must be sorted by increasing threshold. */

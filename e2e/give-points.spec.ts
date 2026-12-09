@@ -125,3 +125,22 @@ test("a quick double tap on a category gives the points once", async ({ page }) 
   await expect(total(page)).toHaveText(`${CATEGORIES[0].points} pts`);
   expect(fake.points.sent).toHaveLength(1);
 });
+
+test("the sheet stays open while points are being saved, to tell if they were not", async ({
+  page,
+}) => {
+  // The save answers late, with an error.
+  await page.route("**/rest/v1/point_events*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.fulfill({ status: 500, json: { message: "boom" } });
+  });
+  await page.getByRole("button", { name: "Donner des points" }).click();
+  const sheet = page.getByRole("dialog", { name: "Donner des points" });
+  await sheet.getByRole("button", { name: new RegExp(`^${CATEGORIES[0].label}`) }).click();
+  await page.mouse.click(20, 20);
+  await page.keyboard.press("Escape");
+
+  await expect(sheet.getByRole("alert")).toHaveText(/les points ne sont pas enregistrés/);
+  await expect(sheet).toBeVisible();
+  await expect(total(page)).toHaveText("0 pts");
+});
