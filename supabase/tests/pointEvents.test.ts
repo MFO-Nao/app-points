@@ -143,3 +143,36 @@ describe.each(GRANT_MODES)("on a Supabase project with %s default grants", (mode
     await expect(give(null, lea)).rejects.toThrow(/permission denied/);
   });
 });
+
+describe.each(GRANT_MODES)("child totals on a project with %s default grants", (mode) => {
+  async function totals(userId: string | null): Promise<Record<string, number>> {
+    return as(db, userId, async (tx) => {
+      const { rows } = await tx.query<{ child_id: string; total: number }>(
+        "select child_id, total from child_points",
+      );
+      return Object.fromEntries(rows.map((row) => [row.child_id, row.total]));
+    });
+  }
+
+  beforeEach(async () => {
+    db = await createDatabase(mode);
+    for (const user of [ALICE, BOB, CAROL]) await createUser(db, user);
+    const family = await createFamily(ALICE);
+    await as(db, BOB, (tx) => tx.query("select public.join_family($1)", [family.code]));
+    await createFamily(CAROL);
+    lea = await addChild(ALICE, "Léa");
+    tom = await addChild(CAROL, "Tom");
+  });
+
+  it("sums each child's points for the parents of the family only", async () => {
+    await give(ALICE, lea, 10);
+    await give(BOB, lea, 20);
+    await give(CAROL, tom, 5);
+    expect(await totals(BOB)).toEqual({ [lea]: 30 });
+    expect(await totals(CAROL)).toEqual({ [tom]: 5 });
+  });
+
+  it("is closed to visitors", async () => {
+    await expect(totals(null)).rejects.toThrow(/permission denied/);
+  });
+});
