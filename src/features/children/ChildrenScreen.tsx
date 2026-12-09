@@ -1,31 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import Creature from "@/components/creature/Creature";
 import { PRIMARY, SECONDARY } from "@/components/ui/formStyles";
 import SettingsLink from "@/components/ui/SettingsLink";
 import { STAGES } from "@/config/game";
 import { APP_NAME } from "@/config/theme";
-import { localPointsRepository } from "@/data/localPointsRepository";
-import { stageFor, totalPoints } from "@/domain/progress";
+import { stageFor } from "@/domain/progress";
+import { totalOf, usePoints } from "@/features/points/PointsContext";
+import { POINTS_LOAD_MESSAGES } from "@/features/points/pointsMessages";
 import { useChildren } from "./ChildrenContext";
 import { CHILDREN_MESSAGES } from "./childrenMessages";
-
-const noEventsOnServer = () => null;
 
 /** Home: every child of the family with their creature, and a way to add one. */
 export default function ChildrenScreen() {
   const { state, reload } = useChildren();
-  const events = useSyncExternalStore(
-    localPointsRepository.subscribe,
-    localPointsRepository.loadEvents,
-    noEventsOnServer,
-  );
+  const points = usePoints();
 
-  if (state.status === "loading" || events === null) {
+  if (state.status === "loading" || points.state.status === "loading") {
     return <main className="flex-1" aria-busy="true" />;
   }
+  // The children first: without them, the points have nothing to show.
+  const failure =
+    state.status === "failed"
+      ? { message: CHILDREN_MESSAGES[state.reason], retry: reload }
+      : points.state.status === "failed"
+        ? { message: POINTS_LOAD_MESSAGES[points.state.reason], retry: points.reload }
+        : null;
+  const children = state.status === "ready" ? state.children : [];
+  const totals = points.state.status === "ready" ? points.state.totals : {};
 
   return (
     <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -34,16 +37,16 @@ export default function ChildrenScreen() {
         <SettingsLink className="-mr-3" />
       </header>
 
-      {state.status === "failed" ? (
+      {failure ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
           <p role="alert" className="text-danger text-lg font-bold">
-            {CHILDREN_MESSAGES[state.reason]}
+            {failure.message}
           </p>
-          <button type="button" onClick={reload} className={PRIMARY}>
+          <button type="button" onClick={failure.retry} className={PRIMARY}>
             Réessayer
           </button>
         </div>
-      ) : state.children.length === 0 ? (
+      ) : children.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
           <p className="text-lg">Ajoute ton premier enfant : il choisira la couleur de son œuf.</p>
           <Link href="/enfants/nouveau" className={`${PRIMARY} flex items-center justify-center`}>
@@ -53,8 +56,8 @@ export default function ChildrenScreen() {
       ) : (
         <>
           <ul className="grid grid-cols-2 gap-4" aria-label="Enfants">
-            {state.children.map((child) => {
-              const total = totalPoints(events.filter((event) => event.childId === child.id));
+            {children.map((child) => {
+              const total = totalOf(totals, child.id);
               const stage = stageFor(total, STAGES);
               return (
                 <li key={child.id}>

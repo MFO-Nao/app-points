@@ -79,7 +79,7 @@ Enfants : table `children` par famille (RLS, lecture et ajout seulement), couleu
 
 Famille : tables `families` et `family_members`, écriture uniquement par les fonctions SQL `create_family` et `join_family`, deux parents au plus, RLS testée sur PGlite dans `supabase/tests` (voir `docs/adr/0007-family.md`). `AuthGate` et `FamilyGate` vivent dans `src/app/(family)/layout.tsx`, partagé par l'accueil et `/reglages`.
 
-Points (itération 1) : journal local par enfant dans `src/data/localPointsRepository.ts` (`eclo.pointEvents.v2`), provisoire jusqu'à la US-10 (voir `docs/adr/0005-local-points.md` et `0008-children.md`). Zod valide les données relues aux frontières de `src/data`.
+Points : table `point_events` (une ligne par point, famille, parent et date remplis par la base, RLS lecture et ajout), total par enfant calculé par la vue `child_points`, chargé par `PointsProvider` dans le layout ; la feuille attend l'enregistrement avant de faire réagir la créature (voir `docs/adr/0009-point-events.md`). Toute requête Supabase abandonne après 15 s (`fetchWithTimeout`). Zod valide les données relues aux frontières de `src/data`.
 
 Les frontières sont vérifiées par ESLint (`no-restricted-imports` dans `eslint.config.mjs`) : Supabase interdit hors de `src/data`, et React, Next.js et `src/data` interdits dans `src/domain`.
 

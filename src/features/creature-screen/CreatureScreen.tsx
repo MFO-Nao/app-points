@@ -1,55 +1,69 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
+import { PRIMARY } from "@/components/ui/formStyles";
 import ProgressGauge from "@/components/ui/ProgressGauge";
 import { PALETTES, STAGES, type CategoryId, type StageId } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
-import { localPointsRepository, type LocalPointEvent } from "@/data/localPointsRepository";
-import { progressFor, stageCrossed, totalPoints } from "@/domain/progress";
+import { progressFor, stageCrossed } from "@/domain/progress";
 import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
 import GivePointsSheet from "@/features/give-points/GivePointsSheet";
-
-/** Nothing to show on the server: points live in the phone's local storage. */
-const noEventsOnServer = () => null;
-
-function pointsOf(childId: string, events: readonly LocalPointEvent[]): number {
-  return totalPoints(events.filter((event) => event.childId === childId));
-}
+import { totalOf, usePoints } from "@/features/points/PointsContext";
+import { POINTS_GIVE_MESSAGES, POINTS_LOAD_MESSAGES } from "@/features/points/pointsMessages";
 
 /** A child's creature, its progress towards the next stage, and the « Donner des points » sheet. */
 export default function CreatureScreen({ child }: { child: Child }) {
-  const allEvents = useSyncExternalStore(
-    localPointsRepository.subscribe,
-    localPointsRepository.loadEvents,
-    noEventsOnServer,
-  );
+  const { state, reload, give: givePoints } = usePoints();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [celebrated, setCelebrated] = useState<StageId | null>(null);
   const creature = useRef<CreatureHandle>(null);
+  // Set at once, unlike state: a quick double tap must not give the points twice.
+  const sendingNow = useRef(false);
 
-  const total = useMemo(
-    () => (allEvents === null ? null : pointsOf(child.id, allEvents)),
-    [allEvents, child.id],
-  );
+  // Wait for the saved points rather than flash an egg with 0 points.
+  if (state.status === "loading") return <main className="flex-1" aria-busy="true" />;
+  if (state.status === "failed") {
+    return (
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
+        <p role="alert" className="text-danger text-lg font-bold">
+          {POINTS_LOAD_MESSAGES[state.reason]}
+        </p>
+        <button type="button" onClick={reload} className={PRIMARY}>
+          Réessayer
+        </button>
+      </main>
+    );
+  }
 
-  // Wait for the stored points rather than flash an egg with 0 points.
-  if (total === null) return <main className="flex-1" aria-busy="true" />;
-
-  const before: number = total;
-  const { stage, next, pointsToNext, ratio } = progressFor(before, STAGES);
+  const total = totalOf(state.totals, child.id);
+  const { stage, next, pointsToNext, ratio } = progressFor(total, STAGES);
   const palette = PALETTES.find((candidate) => candidate.id === child.color);
   const remaining = next
     ? `Encore ${pointsToNext} points avant ${next.label}`
     : "Forme finale atteinte";
 
-  function give(categoryId: CategoryId) {
-    localPointsRepository.addEvent(child.id, categoryId);
+  function openSheet() {
+    setError(null);
+    setSheetOpen(true);
+  }
+
+  async function give(categoryId: CategoryId) {
+    if (sendingNow.current) return;
+    sendingNow.current = true;
+    setSending(true);
+    setError(null);
+    const result = await givePoints(child.id, categoryId);
+    sendingNow.current = false;
+    setSending(false);
+    // Nothing was saved: the sheet stays open so the parent can try again.
+    if (!result.ok) return setError(POINTS_GIVE_MESSAGES[result.reason]);
     setSheetOpen(false);
     creature.current?.react();
-    const after = pointsOf(child.id, localPointsRepository.loadEvents());
-    const reached = stageCrossed(before, after, STAGES);
+    const reached = stageCrossed(total, total + result.value.points, STAGES);
     if (reached) setCelebrated(reached.id);
   }
 
@@ -89,12 +103,18 @@ export default function CreatureScreen({ child }: { child: Child }) {
       </section>
       <button
         type="button"
-        onClick={() => setSheetOpen(true)}
+        onClick={openSheet}
         className="bg-foreground text-background mt-auto min-h-14 w-full rounded-2xl text-lg font-extrabold active:scale-[0.98]"
       >
         Donner des points
       </button>
-      <GivePointsSheet open={sheetOpen} onClose={() => setSheetOpen(false)} onGive={give} />
+      <GivePointsSheet
+        open={sheetOpen}
+        busy={sending}
+        error={error}
+        onClose={() => setSheetOpen(false)}
+        onGive={(categoryId) => void give(categoryId)}
+      />
       {celebrated && (
         <EvolutionCelebration
           stage={celebrated}

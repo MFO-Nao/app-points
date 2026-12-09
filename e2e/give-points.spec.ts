@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIES, STAGES } from "../src/config/game";
-import { signInToChild } from "./support/auth";
+import { signInToChild, type FakeAuth } from "./support/auth";
+import { LEA } from "./support/children";
 
 async function give(page: Page, label: string) {
   await page.getByRole("button", { name: "Donner des points" }).click();
@@ -13,8 +14,10 @@ async function give(page: Page, label: string) {
 const gauge = (page: Page) => page.getByRole("progressbar");
 const total = (page: Page) => page.getByTestId("total");
 
+let fake: FakeAuth;
+
 test.beforeEach(async ({ page }) => {
-  await signInToChild(page);
+  fake = await signInToChild(page);
 });
 
 test("the sheet offers the 3 categories of the game config", async ({ page }) => {
@@ -62,17 +65,47 @@ test("crossing a stage threshold changes the creature's stage", async ({ page })
   );
 });
 
-test("points are kept in the phone's local storage", async ({ page }) => {
+test("each point given is saved in the database, and the total comes back after a reload", async ({
+  page,
+}) => {
   await give(page, CATEGORIES[1].label);
   await give(page, CATEGORIES[2].label);
   const expected = CATEGORIES[1].points + CATEGORIES[2].points;
   await expect(total(page)).toHaveText(`${expected} pts`);
+  // Only the child, the category and its points: the database fills in the parent and the time.
+  expect(fake.points.sent).toEqual([
+    { child_id: LEA.id, category_id: CATEGORIES[1].id, points: CATEGORIES[1].points },
+    { child_id: LEA.id, category_id: CATEGORIES[2].id, points: CATEGORIES[2].points },
+  ]);
 
   await page.reload();
 
   await expect(total(page)).toHaveText(`${expected} pts`);
-  const stored = await page.evaluate(() => localStorage.getItem("eclo.pointEvents.v2"));
-  expect(JSON.parse(stored ?? "[]")).toHaveLength(2);
+  expect(await page.evaluate(() => Object.keys(localStorage))).not.toContainEqual(
+    expect.stringMatching(/^eclo\.pointEvents/),
+  );
+});
+
+test("points that cannot be saved are not counted, and the parent can try again", async ({
+  page,
+}) => {
+  let failing = true;
+  await page.route("**/rest/v1/point_events*", (route) =>
+    failing ? route.fulfill({ status: 500, json: { message: "boom" } }) : route.fallback(),
+  );
+  await page.getByRole("button", { name: "Donner des points" }).click();
+  const sheet = page.getByRole("dialog", { name: "Donner des points" });
+  const category = sheet.getByRole("button", { name: new RegExp(`^${CATEGORIES[0].label}`) });
+  await category.click();
+
+  await expect(sheet.getByRole("alert")).toHaveText(/les points ne sont pas enregistrés/);
+  await expect(sheet).toBeVisible();
+  await expect(total(page)).toHaveText("0 pts");
+
+  failing = false;
+  await category.click();
+  await expect(sheet).toBeHidden();
+  await expect(total(page)).toHaveText(`${CATEGORIES[0].points} pts`);
 });
 
 test("tapping outside the sheet closes it without giving points", async ({ page }) => {
@@ -90,4 +123,24 @@ test("a quick double tap on a category gives the points once", async ({ page }) 
   await sheet.getByRole("button", { name: new RegExp(`^${CATEGORIES[0].label}`) }).dblclick();
   await expect(sheet).toBeHidden();
   await expect(total(page)).toHaveText(`${CATEGORIES[0].points} pts`);
+  expect(fake.points.sent).toHaveLength(1);
+});
+
+test("the sheet stays open while points are being saved, to tell if they were not", async ({
+  page,
+}) => {
+  // The save answers late, with an error.
+  await page.route("**/rest/v1/point_events*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.fulfill({ status: 500, json: { message: "boom" } });
+  });
+  await page.getByRole("button", { name: "Donner des points" }).click();
+  const sheet = page.getByRole("dialog", { name: "Donner des points" });
+  await sheet.getByRole("button", { name: new RegExp(`^${CATEGORIES[0].label}`) }).click();
+  await page.mouse.click(20, 20);
+  await page.keyboard.press("Escape");
+
+  await expect(sheet.getByRole("alert")).toHaveText(/les points ne sont pas enregistrés/);
+  await expect(sheet).toBeVisible();
+  await expect(total(page)).toHaveText("0 pts");
 });

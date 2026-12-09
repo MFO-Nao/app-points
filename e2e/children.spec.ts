@@ -121,3 +121,22 @@ test("a save that never answers gives up and lets the parent try again", async (
   });
   await expect(page.getByRole("button", { name: "Créer l'œuf" })).toBeEnabled();
 });
+
+test("the home page offers to try again when the points cannot be read", async ({ page }) => {
+  test.setTimeout(30_000);
+  await signIn(page, { points: [{ child_id: LEA.id, category_id: "heart", points: 30 }] });
+  let failing = true;
+  await page.route("**/rest/v1/child_points*", (route) =>
+    failing ? route.fulfill({ status: 500, json: { message: "boom" } }) : route.fallback(),
+  );
+  await page.reload();
+  await expect(page.getByRole("alert").filter({ hasText: "Un problème est survenu" })).toBeVisible({
+    timeout: 15_000,
+  });
+
+  failing = false;
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByRole("link", { name: /^Léa/ })).toHaveAccessibleName(
+    "Léa, bébé, 30 points",
+  );
+});

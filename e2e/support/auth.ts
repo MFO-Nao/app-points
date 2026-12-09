@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { fakeSupabaseChildren, LEA, type FakeChild } from "./children";
 import { EXISTING_FAMILY, fakeSupabaseFamily, type FakeFamily } from "./family";
+import { fakeSupabasePoints, type FakePointEvent, type FakePoints } from "./points";
 
 /**
  * Fake Supabase Auth: the browser's calls are intercepted, so tests never send a real e-mail.
@@ -36,10 +37,14 @@ function session() {
   };
 }
 
-export type FakeAuth = { codeRequests: string[] };
+export type FakeAuth = { codeRequests: string[]; points: FakePoints };
 
-/** What the fake Supabase holds: the parent's family (null for none) and its children. */
-export type FakeData = { family?: FakeFamily | null; children?: FakeChild[] };
+/** What the fake Supabase holds: the parent's family (null for none), its children and points. */
+export type FakeData = {
+  family?: FakeFamily | null;
+  children?: FakeChild[];
+  points?: FakePointEvent[];
+};
 
 /**
  * Intercepts Supabase Auth calls (only VALID_CODE signs in) and the data calls. By default
@@ -48,7 +53,8 @@ export type FakeData = { family?: FakeFamily | null; children?: FakeChild[] };
 export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise<FakeAuth> {
   await fakeSupabaseFamily(page, data.family === undefined ? EXISTING_FAMILY : data.family);
   await fakeSupabaseChildren(page, data.children ?? [LEA]);
-  const fake: FakeAuth = { codeRequests: [] };
+  const points = await fakeSupabasePoints(page, user.id, data.points);
+  const fake: FakeAuth = { codeRequests: [], points };
   await page.route("**/auth/v1/otp*", async (route) => {
     fake.codeRequests.push(route.request().postDataJSON().email);
     await route.fulfill({ json: {} });
@@ -72,8 +78,8 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
 }
 
 /** Signs in through the real sign-in screen, against the fake Supabase. */
-export async function signIn(page: Page, data: FakeData = {}) {
-  await fakeSupabaseAuth(page, data);
+export async function signIn(page: Page, data: FakeData = {}): Promise<FakeAuth> {
+  const fake = await fakeSupabaseAuth(page, data);
   await page.goto("/");
   await page.getByLabel("Ton adresse e-mail").fill(TEST_EMAIL);
   await page.getByRole("button", { name: "Recevoir un code" }).click();
@@ -85,6 +91,7 @@ export async function signIn(page: Page, data: FakeData = {}) {
       ? page.getByRole("button", { name: "Créer notre famille" })
       : page.getByRole("link", { name: "Réglages" });
   await expect(landing).toBeVisible();
+  return fake;
 }
 
 /** Opens a child's creature from the home page. */
@@ -95,7 +102,8 @@ export async function openChild(page: Page, firstName = LEA.first_name) {
 }
 
 /** Signs in, then opens the default child's creature. */
-export async function signInToChild(page: Page) {
-  await signIn(page);
+export async function signInToChild(page: Page, data: FakeData = {}): Promise<FakeAuth> {
+  const fake = await signIn(page, data);
   await openChild(page);
+  return fake;
 }
