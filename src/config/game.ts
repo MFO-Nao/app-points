@@ -37,3 +37,9 @@ export const CATEGORIES = [
 
 export type CategoryId = (typeof CATEGORIES)[number]["id"];
 export type Category = (typeof CATEGORIES)[number];
+
+/**
+ * A point given by mistake can be undone for this long after it was given (the only way points
+ * ever go down). The database applies the same limit: see the point_events undo migration.
+ */
+export const UNDO_WINDOW_MINUTES = 5;
