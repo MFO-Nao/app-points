@@ -14,15 +14,16 @@ export type StageId = (typeof STAGES)[number]["id"];
 
 /**
  * Accessories a creature earns along the way, between two stages. `threshold` is the total of
- * points that unlocks the accessory: unlocks are derived from the total, never stored.
+ * points that unlocks the accessory: unlocks are derived from the total, never stored. Accessories
+ * sharing a `slot` sit at the same place on the creature: wearing one takes the others off.
  */
 export const ACCESSORIES = [
-  { id: "bow", label: "Nœud", threshold: 60 },
-  { id: "beanie", label: "Bonnet", threshold: 100 },
-  { id: "glasses", label: "Lunettes rondes", threshold: 220 },
-  { id: "scarf", label: "Écharpe", threshold: 300 },
-  { id: "cape", label: "Cape", threshold: 550 },
-  { id: "flower-crown", label: "Couronne de fleurs", threshold: 680 },
+  { id: "bow", label: "Nœud", threshold: 60, slot: null },
+  { id: "beanie", label: "Bonnet", threshold: 100, slot: "hat" },
+  { id: "glasses", label: "Lunettes rondes", threshold: 220, slot: null },
+  { id: "scarf", label: "Écharpe", threshold: 300, slot: null },
+  { id: "cape", label: "Cape", threshold: 550, slot: null },
+  { id: "flower-crown", label: "Couronne de fleurs", threshold: 680, slot: "hat" },
 ] as const;
 
 export type AccessoryId = (typeof ACCESSORIES)[number]["id"];
