@@ -1,4 +1,4 @@
-// All game values live here: stages, thresholds and palettes.
+// All game values live here: stages, accessories, thresholds, palettes and categories.
 // Changing a value here must not require any other code change.
 
 /** Creature stages, in growth order. `threshold` is the total of points needed to reach the stage. */
@@ -11,6 +11,22 @@ export const STAGES = [
 ] as const;
 
 export type StageId = (typeof STAGES)[number]["id"];
+
+/**
+ * Accessories a creature earns along the way, between two stages. `threshold` is the total of
+ * points that unlocks the accessory: unlocks are derived from the total, never stored.
+ */
+export const ACCESSORIES = [
+  { id: "bow", label: "Nœud", threshold: 60 },
+  { id: "beanie", label: "Bonnet", threshold: 100 },
+  { id: "glasses", label: "Lunettes rondes", threshold: 220 },
+  { id: "scarf", label: "Écharpe", threshold: 300 },
+  { id: "cape", label: "Cape", threshold: 550 },
+  { id: "flower-crown", label: "Couronne de fleurs", threshold: 680 },
+] as const;
+
+export type AccessoryId = (typeof ACCESSORIES)[number]["id"];
+export type Accessory = (typeof ACCESSORIES)[number];
 
 /**
  * Colors a child can pick for their creature.

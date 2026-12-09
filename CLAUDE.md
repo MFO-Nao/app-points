@@ -71,7 +71,7 @@ public/                # fichiers statiques (vide pour l'instant)
 
 PWA : le manifeste est généré par `src/app/manifest.ts`, les icônes par `src/app/icon.tsx` et `src/app/apple-icon.tsx` (voir `docs/adr/0002-pwa-icons.md`). Pas de fichier image à maintenir dans `public/`.
 
-Créature : `<Creature stage color />` dessine la créature en SVG (voir `docs/adr/0003-creature-svg.md`). Les stades et palettes viennent de `game.ts`, les formes restent dans le composant. La page `/demo/creature` montre toutes les combinaisons pour relire le visuel.
+Créature : `<Creature stage color />` dessine la créature en SVG (voir `docs/adr/0003-creature-svg.md`). Les stades et palettes viennent de `game.ts`, les formes restent dans le composant. Accessoires : 6, seuils dans `game.ts`, débloqués d'après le total (`src/domain/accessories.ts`, jamais stockés), dessinés par `AccessoryIcon` ; chaque déblocage a sa célébration, à la suite de celle du stade (voir `docs/adr/0012-accessories.md`). La page `/demo/creature` montre toutes les combinaisons pour relire le visuel.
 
 Connexion : code à 6 chiffres par e-mail avec Supabase Auth, session côté navigateur, `AuthGate` devant l'accueil (voir `docs/adr/0006-auth-otp.md`).
 

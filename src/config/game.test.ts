@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, PALETTES, STAGES, UNDO_WINDOW_MINUTES } from "./game";
+import { ACCESSORIES, CATEGORIES, PALETTES, STAGES, UNDO_WINDOW_MINUTES } from "./game";
 
 describe("game config", () => {
   it("has 5 stages starting at 0 with increasing thresholds", () => {
@@ -7,6 +7,20 @@ describe("game config", () => {
     expect(STAGES[0].threshold).toBe(0);
     for (let i = 1; i < STAGES.length; i++) {
       expect(STAGES[i].threshold).toBeGreaterThan(STAGES[i - 1].threshold);
+    }
+  });
+
+  it("has 6 accessories with unique ids, earned between two stages after hatching", () => {
+    expect(ACCESSORIES).toHaveLength(6);
+    expect(new Set(ACCESSORIES.map((accessory) => accessory.id)).size).toBe(6);
+    const stageThresholds: number[] = STAGES.map((stage) => stage.threshold);
+    for (let i = 0; i < ACCESSORIES.length; i++) {
+      const { threshold } = ACCESSORIES[i];
+      expect(Number.isInteger(threshold)).toBe(true);
+      expect(threshold).toBeGreaterThan(STAGES[1].threshold);
+      // Never on a stage threshold: an accessory is a reward of its own, between evolutions.
+      expect(stageThresholds).not.toContain(threshold);
+      if (i > 0) expect(threshold).toBeGreaterThan(ACCESSORIES[i - 1].threshold);
     }
   });
 

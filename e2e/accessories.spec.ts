@@ -1,0 +1,112 @@
+import { expect, test, type Page } from "@playwright/test";
+import { ACCESSORIES, CATEGORIES, STAGES } from "../src/config/game";
+import { signInToChild } from "./support/auth";
+import { LEA } from "./support/children";
+
+const [bow, beanie, glasses, scarf] = ACCESSORIES;
+const small = STAGES[2];
+const category = CATEGORIES[0];
+const OTHER_PARENT = "00000000-0000-4000-8000-000000000002";
+
+async function give(page: Page) {
+  await page.getByRole("button", { name: "Donner des points" }).click();
+  await page
+    .getByRole("dialog", { name: "Donner des points" })
+    .getByRole("button", { name: new RegExp(`^${category.label}`) })
+    .click();
+}
+
+/** Points the child already has in the database when the app loads, as one line. */
+function startingWith(points: number) {
+  return { points: [{ child_id: LEA.id, category_id: category.id, points }] };
+}
+
+const accessoryCelebration = (page: Page) =>
+  page.getByRole("dialog", { name: "Nouvel accessoire !" });
+const strip = (page: Page) => page.getByRole("list", { name: "Accessoires de Léa" });
+
+test("reaching a threshold unlocks the accessory with a celebration", async ({ page }) => {
+  await signInToChild(page, startingWith(bow.threshold - category.points));
+  await expect(strip(page)).toHaveCount(0);
+
+  await give(page);
+
+  const dialog = accessoryCelebration(page);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId("celebration-accessory")).toHaveText(bow.label);
+  await expect(dialog.locator(`[data-accessory="${bow.id}"]`)).toBeVisible();
+
+  await dialog.click();
+  await expect(dialog).toBeHidden();
+  await expect(strip(page).getByRole("listitem")).toHaveText([bow.label]);
+});
+
+test("the accessories already unlocked are listed, without a celebration", async ({ page }) => {
+  await signInToChild(page, startingWith(scarf.threshold));
+  await expect(strip(page).getByRole("listitem")).toHaveText(
+    [bow, beanie, glasses, scarf].map((accessory) => accessory.label),
+  );
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("points from the other phone crossing several thresholds: the stage, then each accessory", async ({
+  page,
+}) => {
+  const fake = await signInToChild(page, startingWith(beanie.threshold - category.points));
+  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+
+  // 90 → 230: the small stage (150), the beanie (100) and the glasses (220), all at once.
+  fake.realtime.insert(
+    fake.points.add({
+      child_id: LEA.id,
+      category_id: category.id,
+      points: glasses.threshold + 10 - (beanie.threshold - category.points),
+      given_by: OTHER_PARENT,
+    }),
+  );
+
+  const evolution = page.getByRole("dialog", { name: "Ta créature a grandi !" });
+  await expect(evolution.getByTestId("celebration-stage")).toHaveText(small.label, {
+    timeout: 5000,
+  });
+  await evolution.click();
+
+  for (const accessory of [beanie, glasses]) {
+    const dialog = accessoryCelebration(page);
+    await expect(dialog.getByTestId("celebration-accessory")).toHaveText(accessory.label);
+    await dialog.click();
+  }
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(strip(page).getByRole("listitem")).toHaveText(
+    [bow, beanie, glasses].map((accessory) => accessory.label),
+  );
+});
+
+test("no accessory celebration when no threshold is crossed", async ({ page }) => {
+  await signInToChild(page, startingWith(bow.threshold));
+  await give(page);
+  await expect(page.getByTestId("total")).toHaveText(`${bow.threshold + category.points} pts`);
+  await expect(accessoryCelebration(page)).toHaveCount(0);
+});
+
+test("the same accessory crossed again while celebrated is celebrated again", async ({ page }) => {
+  const fake = await signInToChild(page, startingWith(bow.threshold - category.points));
+  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+  await give(page);
+  const dialog = accessoryCelebration(page);
+  await expect(dialog.getByTestId("celebration-accessory")).toHaveText(bow.label);
+
+  // Meanwhile, the point is undone, then points cross the threshold again.
+  const undone = fake.points.events.pop();
+  fake.realtime.remove(undone?.id ?? "");
+  await expect(page.getByTestId("total")).toHaveText(`${bow.threshold - category.points} pts`);
+  fake.realtime.insert(
+    fake.points.add({ child_id: LEA.id, category_id: category.id, points: category.points }),
+  );
+  await expect(page.getByTestId("total")).toHaveText(`${bow.threshold} pts`);
+
+  await dialog.click();
+  await expect(dialog.getByTestId("celebration-accessory")).toHaveText(bow.label);
+  await dialog.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
