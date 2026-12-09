@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIES, PALETTES } from "../src/config/game";
 import { openChild, signIn } from "./support/auth";
+import { LEA } from "./support/children";
 
 const colors = (page: Page) => page.getByRole("radiogroup", { name: "Couleur de l'œuf" });
 const preview = (page: Page) => page.getByTestId("egg-preview").getByRole("img");
@@ -83,4 +84,23 @@ test("an unknown child address says so", async ({ page }) => {
   await signIn(page);
   await page.goto("/enfants/00000000-0000-4000-8000-0000000000ff");
   await expect(page.getByRole("alert").filter({ hasText: "pas dans ta famille" })).toBeVisible();
+});
+
+test("a child page that cannot load the children offers to try again", async ({ page }) => {
+  test.setTimeout(30_000);
+  await signIn(page);
+  // Reads fail until the parent asks again (the client retries a failed read on its own).
+  let failing = true;
+  await page.route("**/rest/v1/children*", (route) =>
+    failing ? route.fulfill({ status: 500, json: { message: "boom" } }) : route.fallback(),
+  );
+  await page.goto(`/enfants/${LEA.id}`);
+  await expect(page.getByRole("alert").filter({ hasText: "Un problème est survenu" })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText("pas dans ta famille")).toHaveCount(0);
+
+  failing = false;
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Léa" })).toBeVisible();
 });

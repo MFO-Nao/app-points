@@ -11,7 +11,7 @@ Chaque enfant choisit la couleur de son œuf à sa création (US-09). Les deux p
 
 - **Table `children`** (prénom, couleur, famille). La famille est remplie par la base (`default my_family_id()`) : l'app n'envoie jamais d'identifiant de famille.
 - **RLS par famille** : un parent lit et ajoute les enfants de sa famille, rien d'autre. Pas de modification ni de suppression en V1. Droits explicites (`select`, `insert` pour `authenticated`), tests dans les deux modes de droits par défaut (voir ADR 0007).
-- **La couleur n'est pas listée en SQL** : les palettes sont des valeurs de jeu, qui vivent seulement dans `src/config/game.ts`. La base exige un identifiant non vide ; l'app refuse une couleur inconnue à l'écriture et à la lecture (Zod).
+- **La couleur n'est pas listée en SQL** : les palettes sont des valeurs de jeu, qui vivent seulement dans `src/config/game.ts`. La base exige un identifiant non vide ; l'app refuse une couleur inconnue à l'écriture et à la lecture (Zod). Conséquence : un seul enfant à la couleur inconnue fait échouer toute la liste. Ne jamais renommer ni retirer l'`id` d'une palette de `game.ts` sans migration des données de `children`.
 - **Prénom** : 1 à 30 caractères, sans espaces autour (`src/domain/child.ts`, même règle en SQL).
 - **Liste partagée** : `ChildrenProvider` charge les enfants une fois dans le layout `(family)` ; l'ajout d'un enfant l'insère dans la liste sans tout relire.
 - **Routes** : l'accueil liste les enfants ; `/enfants/nouveau` (prénom, 6 couleurs, aperçu de l'œuf) ; `/enfants/<id>` ouvre la créature de l'enfant, lu dans l'adresse côté navigateur.

@@ -31,10 +31,16 @@ export default function ChildrenProvider({ children }: { children: ReactNode }) 
         void load();
       },
       added(child: Child) {
+        // Without a loaded list, the new child alone would hide the others: read them all again.
+        if (state.status !== "ready") {
+          setState({ status: "loading" });
+          void load();
+          return;
+        }
         setState((current) =>
           current.status === "ready"
             ? { status: "ready", children: [...current.children, child] }
-            : { status: "ready", children: [child] },
+            : current,
         );
       },
     }),
