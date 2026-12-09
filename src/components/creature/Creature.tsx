@@ -1,7 +1,14 @@
 "use client";
 
 import { useImperativeHandle, useRef, useState, type AnimationEvent, type Ref } from "react";
-import { PALETTES, STAGES, type AccessoryId, type PaletteId, type StageId } from "@/config/game";
+import {
+  ACCESSORIES,
+  PALETTES,
+  STAGES,
+  type AccessoryId,
+  type PaletteId,
+  type StageId,
+} from "@/config/game";
 import styles from "./creature.module.css";
 import CreatureAccessories from "./CreatureAccessories";
 import CreatureBody from "./CreatureBody";
@@ -60,6 +67,12 @@ export default function Creature({
   const reached = (minimum: StageId) =>
     stageIndex >= STAGES.findIndex((candidate) => candidate.id === minimum);
   const isEgg = stage === "egg";
+  const wornLabels = isEgg
+    ? []
+    : ACCESSORIES.filter((accessory) => accessories.includes(accessory.id)).map((accessory) =>
+        accessory.label.toLowerCase(),
+      );
+  const wornLabel = wornLabels.length > 0 ? `, avec ${wornLabels.join(", ")}` : "";
 
   function react() {
     const id = nextId.current;
@@ -92,7 +105,7 @@ export default function Creature({
     <svg
       viewBox="0 0 280 260"
       role="img"
-      aria-label={`Créature ${palette.label.toLowerCase()}, stade ${stageLabel.toLowerCase()}`}
+      aria-label={`Créature ${palette.label.toLowerCase()}, stade ${stageLabel.toLowerCase()}${wornLabel}`}
       data-stage={stage}
       data-color={color}
       className={interactive ? styles.svg : className}

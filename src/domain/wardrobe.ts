@@ -31,17 +31,19 @@ export function wornAccessories<A extends WardrobeAccessory>(
  * The choice after a tap on an accessory: taken off if chosen, put on otherwise, taking off the
  * other accessories of its slot. Unknown ids are dropped.
  */
-export function toggleAccessory(
+export function toggleAccessory<A extends WardrobeAccessory>(
   chosen: readonly string[],
   id: string,
-  accessories: readonly WardrobeAccessory[],
-): string[] {
-  const known = chosen.filter((other) => accessories.some((accessory) => accessory.id === other));
+  accessories: readonly A[],
+): A["id"][] {
+  const known = chosen.filter((other): other is A["id"] =>
+    accessories.some((accessory) => accessory.id === other),
+  );
   const accessory = accessories.find((candidate) => candidate.id === id);
   if (!accessory) return known;
   if (known.includes(id)) return known.filter((other) => other !== id);
   const sameSlot = (other: string) =>
     accessory.slot !== null &&
     accessories.find((candidate) => candidate.id === other)?.slot === accessory.slot;
-  return [...known.filter((other) => !sameSlot(other)), id];
+  return [...known.filter((other) => !sameSlot(other)), accessory.id];
 }

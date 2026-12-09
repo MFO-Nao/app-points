@@ -7,7 +7,8 @@ test("demo page shows every creature stage in every color", async ({ page }) => 
   const response = await page.goto("/demo/creature");
   expect(response?.ok()).toBe(true);
 
-  await expect(page.getByRole("img", { name: /^Créature / })).toHaveCount(30);
+  // 30 plain creatures, then the 4 stages after the egg for each accessory and the full outfit.
+  await expect(page.getByRole("img", { name: /^Créature / })).toHaveCount(30 + 7 * 4);
   for (const color of COLORS) {
     for (const stage of STAGES) {
       await expect(
