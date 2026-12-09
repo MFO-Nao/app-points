@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIES, STAGES } from "../src/config/game";
+import { signIn } from "./support/auth";
 
 async function give(page: Page, label: string) {
   await page.getByRole("button", { name: "Donner des points" }).click();
@@ -13,7 +14,7 @@ const gauge = (page: Page) => page.getByRole("progressbar");
 const total = (page: Page) => page.getByTestId("total");
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await signIn(page);
 });
 
 test("the sheet offers the 3 categories of the game config", async ({ page }) => {

@@ -12,6 +12,17 @@ npx playwright install webkit   # une seule fois, pour les tests e2e
 npm run dev
 ```
 
+## Supabase
+
+L'app utilise Supabase (offre gratuite) pour la connexion par code à 6 chiffres.
+
+1. Copier `.env.example` en `.env.local` (jamais commité) et y mettre l'URL du projet et la clé `anon` (Project Settings > API). Jamais la clé `service_role`.
+2. Dans Authentication > Emails > Templates > Magic Link, afficher le code `{{ .Token }}` au lieu du lien (voir `docs/adr/0006-auth-otp.md`).
+3. Dans Authentication > Providers > Email, longueur du code : 6.
+4. Sur Vercel, définir les deux mêmes variables pour Production et Preview.
+
+Les tests e2e n'appellent jamais le vrai Supabase : ils simulent ses réponses.
+
 ## Contrôles
 
 ```bash

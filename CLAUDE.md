@@ -72,6 +72,8 @@ PWA : le manifeste est généré par `src/app/manifest.ts`, les icônes par `src
 
 Créature : `<Creature stage color />` dessine la créature en SVG (voir `docs/adr/0003-creature-svg.md`). Les stades et palettes viennent de `game.ts`, les formes restent dans le composant. La page `/demo/creature` montre toutes les combinaisons pour relire le visuel.
 
+Connexion : code à 6 chiffres par e-mail avec Supabase Auth, session côté navigateur, `AuthGate` devant l'accueil (voir `docs/adr/0006-auth-otp.md`).
+
 Points (itération 1) : journal local dans `src/data/localPointsRepository.ts`, provisoire jusqu'à la US-10 (voir `docs/adr/0005-local-points.md`). Zod valide les données relues aux frontières de `src/data`.
 
 Les frontières sont vérifiées par ESLint (`no-restricted-imports` dans `eslint.config.mjs`) : Supabase interdit hors de `src/data`, et React, Next.js et `src/data` interdits dans `src/domain`.

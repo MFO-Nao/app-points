@@ -4,11 +4,13 @@
 :root {
   --background: #fff8f0;
   --foreground: #3d3a4b;
+  --danger: #993c1d;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-danger: var(--danger);
   --font-sans: var(--font-nunito);
 }
 

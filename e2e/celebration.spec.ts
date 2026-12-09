@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIES, STAGES } from "../src/config/game";
+import { signIn } from "./support/auth";
 
 const [egg, baby, small] = STAGES;
 const category = CATEGORIES[0];
@@ -30,7 +31,7 @@ test("hatching: the egg cracks and splits open, then a tap closes the celebratio
   page,
 }) => {
   await startWith(page, baby.threshold - category.points);
-  await page.goto("/");
+  await signIn(page);
   await expect(page.getByRole("img", { name: /stade œuf$/ })).toBeVisible();
 
   await give(page);
@@ -53,7 +54,7 @@ test("hatching: the egg cracks and splits open, then a tap closes the celebratio
 
 test("a later stage gets its own announcement", async ({ page }) => {
   await startWith(page, small.threshold - category.points);
-  await page.goto("/");
+  await signIn(page);
 
   await give(page);
 
@@ -66,7 +67,7 @@ test("a later stage gets its own announcement", async ({ page }) => {
 });
 
 test("no celebration when no threshold is crossed", async ({ page }) => {
-  await page.goto("/");
+  await signIn(page);
   await give(page);
   await expect(page.getByTestId("total")).toHaveText(`${category.points} pts`);
   await expect(
