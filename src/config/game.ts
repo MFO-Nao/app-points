@@ -1,5 +1,13 @@
 // All game values live here: stages, accessories, thresholds, palettes and categories.
 // Changing a value here must not require any other code change.
+//
+// To change the rhythm of the game, edit the thresholds and points below, then run
+// `npm test` and `npm run check:config`. The config test (game.test.ts) checks the rules:
+// - stage thresholds start at 0 and go up;
+// - accessory thresholds go up, after hatching, never on a stage threshold;
+// - category points are whole numbers above 0.
+// Stages and unlocked accessories are derived from the total: nothing stored needs updating.
+// Only UNDO_WINDOW_MINUTES is also written in the database (see its comment).
 
 /** Creature stages, in growth order. `threshold` is the total of points needed to reach the stage. */
 export const STAGES = [

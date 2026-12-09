@@ -53,6 +53,10 @@ jobs:
       - name: End-to-end tests
         run: npm run test:e2e
 
+      # Last: it rebuilds the app with other game values (US-17), then restores game.ts.
+      - name: Game values only in game.ts
+        run: npm run check:config
+
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
