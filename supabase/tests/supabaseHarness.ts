@@ -20,7 +20,7 @@ const OPEN_DEFAULT_GRANTS = `
   alter default privileges in schema public grant all on functions to anon, authenticated;
 `;
 
-/** The parts of a Supabase database the migrations rely on: auth.uid() and the API roles. */
+/** The parts of a Supabase database the migrations rely on: auth.uid(), the API roles, Realtime. */
 const SUPABASE_BASE = `
   create role anon nologin;
   create role authenticated nologin;
@@ -32,6 +32,7 @@ const SUPABASE_BASE = `
   grant usage on schema auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
   grant usage on schema public to anon, authenticated;
+  create publication supabase_realtime;
 `;
 
 /** A fresh database with every migration applied, in file name order. */

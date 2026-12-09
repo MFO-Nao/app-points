@@ -176,3 +176,13 @@ describe.each(GRANT_MODES)("child totals on a project with %s default grants", (
     await expect(totals(null)).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("realtime", () => {
+  it("sends the points given to the other parent's phone", async () => {
+    db = await createDatabase("closed");
+    const { rows } = await db.query<{ tablename: string }>(
+      "select tablename from pg_publication_tables where pubname = 'supabase_realtime'",
+    );
+    expect(rows.map((row) => row.tablename)).toEqual(["point_events"]);
+  });
+});
