@@ -104,3 +104,20 @@ test("a child page that cannot load the children offers to try again", async ({ 
   await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Léa" })).toBeVisible();
 });
+
+test("a save that never answers gives up and lets the parent try again", async ({ page }) => {
+  test.setTimeout(45_000);
+  await signIn(page, { children: [] });
+  await page.getByRole("link", { name: "Ajouter un enfant" }).click();
+  // The request stays unanswered, like a stalled connection.
+  await page.route("**/rest/v1/children*", (route) =>
+    route.request().method() === "POST" ? undefined : route.fallback(),
+  );
+  await page.getByLabel("Prénom").fill("Zoé");
+  await page.getByRole("button", { name: "Créer l'œuf" }).click();
+  await expect(page.getByRole("button", { name: "Création…" })).toBeDisabled();
+  await expect(page.getByRole("alert").filter({ hasText: "Pas de connexion" })).toBeVisible({
+    timeout: 25_000,
+  });
+  await expect(page.getByRole("button", { name: "Créer l'œuf" })).toBeEnabled();
+});
