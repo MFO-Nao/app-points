@@ -3,8 +3,8 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
 import ProgressGauge from "@/components/ui/ProgressGauge";
+import SettingsLink from "@/components/ui/SettingsLink";
 import { PALETTES, STAGES, type CategoryId, type PaletteId, type StageId } from "@/config/game";
-import { authRepository } from "@/data/authRepository";
 import { localPointsRepository } from "@/data/localPointsRepository";
 import { progressFor, stageCrossed, totalPoints } from "@/domain/progress";
 import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
@@ -47,8 +47,9 @@ export default function CreatureScreen() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-6 px-6 pt-10 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-6 px-6 pt-10 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <h1 className="sr-only">Ma créature</h1>
+      <SettingsLink className="absolute top-2 right-3" />
       <Creature
         ref={creature}
         stage={stage.id}
@@ -77,13 +78,6 @@ export default function CreatureScreen() {
         className="bg-foreground text-background mt-auto min-h-14 w-full rounded-2xl text-lg font-extrabold active:scale-[0.98]"
       >
         Donner des points
-      </button>
-      <button
-        type="button"
-        onClick={() => authRepository.signOut()}
-        className="text-foreground/60 -mt-2 min-h-11 px-4 font-bold underline underline-offset-4"
-      >
-        Se déconnecter
       </button>
       <GivePointsSheet open={sheetOpen} onClose={() => setSheetOpen(false)} onGive={give} />
       {celebrated && (
