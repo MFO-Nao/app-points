@@ -6,7 +6,7 @@ test("a signed-out parent sees the sign-in screen", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Éclo" })).toBeVisible();
   await expect(page.getByLabel("Ton adresse e-mail")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Donner des points" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Réglages" })).toHaveCount(0);
 });
 
 test("the code field is made for typing a 6-digit code received by e-mail", async ({ page }) => {
@@ -38,11 +38,11 @@ test("a wrong code is explained and does not sign in", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveText(
     /code est faux ou a expiré/,
   );
-  await expect(page.getByRole("button", { name: "Donner des points" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Réglages" })).toHaveCount(0);
 
   await page.getByLabel("Code reçu par e-mail").fill(VALID_CODE);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByRole("button", { name: "Donner des points" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Réglages" })).toBeVisible();
 });
 
 test("an invalid e-mail is refused before any request", async ({ page }) => {
@@ -63,7 +63,7 @@ test("the session stays open after the app is closed and reopened", async ({ pag
   const reopened = await context.newPage();
   await fakeSupabaseAuth(reopened);
   await reopened.goto("/");
-  await expect(reopened.getByRole("button", { name: "Donner des points" })).toBeVisible();
+  await expect(reopened.getByRole("link", { name: "Réglages" })).toBeVisible();
   await expect(reopened.getByLabel("Ton adresse e-mail")).toHaveCount(0);
 });
 

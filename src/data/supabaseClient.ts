@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { fetchWithTimeout } from "./fetchWithTimeout";
 
 const envSchema = z.object({
   url: z.url({ message: "NEXT_PUBLIC_SUPABASE_URL must be the project URL (see .env.example)" }),
@@ -20,6 +21,8 @@ export function getSupabase(): SupabaseClient {
     anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   });
   client = createClient(env.url, env.anonKey, {
+    // Every request, the session refresh included, gives up after a while instead of hanging.
+    global: { fetch: fetchWithTimeout() },
     auth: {
       // Keep the session in the installed app's storage and refresh it in the background.
       persistSession: true,

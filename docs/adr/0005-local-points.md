@@ -20,3 +20,7 @@ L'itération 1 doit montrer la mécanique aux enfants sans backend (US-05) : don
 - Les points vivent dans un seul navigateur : Safari et l'app installée ont chacun leur stockage, et iOS peut l'effacer après 7 jours sans ouverture de l'app. Acceptable pour tester la mécanique, pas pour l'usage réel.
 - La US-10 remplacera ce repository par un repository Supabase de même forme, puis supprimera le stockage local.
 - La créature locale est menthe en attendant le choix de couleur (US-09).
+
+## Suite (US-09)
+
+Le journal passe en `eclo.pointEvents.v2` : chaque point porte le `childId` de l'enfant. Les points de la v1 sont laissés de côté (voir ADR 0008).

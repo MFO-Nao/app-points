@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIES, STAGES } from "../src/config/game";
-import { signIn } from "./support/auth";
+import { signInToChild } from "./support/auth";
+import { LEA } from "./support/children";
 
 const [egg, baby, small] = STAGES;
 const category = CATEGORIES[0];
@@ -16,12 +17,13 @@ async function give(page: Page) {
 /** Stores points in the local journal before the app loads. */
 async function startWith(page: Page, points: number) {
   const events = Array.from({ length: points / category.points }, () => ({
+    childId: LEA.id,
     categoryId: category.id,
     points: category.points,
     givenAt: "2026-12-08T10:00:00.000Z",
   }));
   await page.addInitScript((journal) => {
-    localStorage.setItem("eclo.pointEvents.v1", journal);
+    localStorage.setItem("eclo.pointEvents.v2", journal);
   }, JSON.stringify(events));
 }
 
@@ -31,7 +33,7 @@ test("hatching: the egg cracks and splits open, then a tap closes the celebratio
   page,
 }) => {
   await startWith(page, baby.threshold - category.points);
-  await signIn(page);
+  await signInToChild(page);
   await expect(page.getByRole("img", { name: /stade œuf$/ })).toBeVisible();
 
   await give(page);
@@ -54,7 +56,7 @@ test("hatching: the egg cracks and splits open, then a tap closes the celebratio
 
 test("a later stage gets its own announcement", async ({ page }) => {
   await startWith(page, small.threshold - category.points);
-  await signIn(page);
+  await signInToChild(page);
 
   await give(page);
 
@@ -67,7 +69,7 @@ test("a later stage gets its own announcement", async ({ page }) => {
 });
 
 test("no celebration when no threshold is crossed", async ({ page }) => {
-  await signIn(page);
+  await signInToChild(page);
   await give(page);
   await expect(page.getByTestId("total")).toHaveText(`${category.points} pts`);
   await expect(

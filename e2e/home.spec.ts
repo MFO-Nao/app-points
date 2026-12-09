@@ -8,8 +8,10 @@ test("home page is in French and titled Éclo", async ({ page }) => {
   await expect(page).toHaveTitle("Éclo");
 });
 
-test("once signed in, home is the creature screen", async ({ page }) => {
+test("once signed in, home lists the family's children with their creature", async ({ page }) => {
   await signIn(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Ma créature" })).toBeAttached();
-  await expect(page.getByRole("button", { name: "Donner des points" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Éclo" })).toBeVisible();
+  const lea = page.getByRole("link", { name: /^Léa/ });
+  await expect(lea).toBeVisible();
+  await expect(lea.getByRole("img", { name: "Créature menthe, stade œuf" })).toBeVisible();
 });

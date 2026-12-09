@@ -1,0 +1,81 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import Creature from "@/components/creature/Creature";
+import { INPUT, PRIMARY } from "@/components/ui/formStyles";
+import { PALETTES, type PaletteId } from "@/config/game";
+import { childrenRepository } from "@/data/childrenRepository";
+import { FIRST_NAME_MAX_LENGTH } from "@/domain/child";
+import { useChildren } from "./ChildrenContext";
+import { CHILDREN_MESSAGES } from "./childrenMessages";
+import ColorPicker from "./ColorPicker";
+
+/** First name and egg color, with the egg drawn in the chosen color as a preview. */
+export default function NewChildForm() {
+  const router = useRouter();
+  const { added } = useChildren();
+  const [firstName, setFirstName] = useState("");
+  const [color, setColor] = useState<PaletteId>(PALETTES[0].id);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await childrenRepository.addChild(firstName, color);
+    if (!result.ok) {
+      setBusy(false);
+      return setError(CHILDREN_MESSAGES[result.reason]);
+    }
+    added(result.value);
+    router.push("/");
+  }
+
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <header className="flex items-center gap-2">
+        <Link
+          href="/"
+          aria-label="Retour à l'accueil"
+          className="-ml-3 flex min-h-11 min-w-11 items-center justify-center text-3xl font-extrabold"
+        >
+          ‹
+        </Link>
+        <h1 className="text-3xl font-extrabold tracking-tight">Nouvel œuf</h1>
+      </header>
+
+      <form onSubmit={submit} className="flex flex-1 flex-col gap-6" noValidate>
+        <div data-testid="egg-preview" className="mx-auto w-40">
+          <Creature stage="egg" color={color} className="w-full" />
+        </div>
+        <label className="flex flex-col gap-2">
+          <span className="font-bold">Prénom</span>
+          <input
+            type="text"
+            name="first-name"
+            autoComplete="off"
+            autoCapitalize="words"
+            maxLength={FIRST_NAME_MAX_LENGTH + 10}
+            required
+            value={firstName}
+            onChange={(event) => setFirstName(event.target.value)}
+            className={INPUT}
+          />
+        </label>
+        <ColorPicker value={color} onChange={setColor} />
+        {error && (
+          <p role="alert" className="text-danger text-center font-bold">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={busy} className={`${PRIMARY} mt-auto`}>
+          {busy ? "Création…" : "Créer l'œuf"}
+        </button>
+      </form>
+    </main>
+  );
+}

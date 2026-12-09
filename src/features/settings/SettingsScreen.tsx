@@ -20,7 +20,7 @@ export default function SettingsScreen() {
       <header className="flex items-center gap-2">
         <Link
           href="/"
-          aria-label="Retour à la créature"
+          aria-label="Retour à l'accueil"
           className="-ml-3 flex min-h-11 min-w-11 items-center justify-center text-3xl font-extrabold"
         >
           ‹

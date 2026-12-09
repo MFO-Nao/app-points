@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { fakeSupabaseChildren, LEA, type FakeChild } from "./children";
 import { EXISTING_FAMILY, fakeSupabaseFamily, type FakeFamily } from "./family";
 
 /**
@@ -37,15 +38,16 @@ function session() {
 
 export type FakeAuth = { codeRequests: string[] };
 
+/** What the fake Supabase holds: the parent's family (null for none) and its children. */
+export type FakeData = { family?: FakeFamily | null; children?: FakeChild[] };
+
 /**
- * Intercepts Supabase Auth calls (only VALID_CODE signs in) and the family data calls.
- * By default the parent already has a family; pass null for a parent without one.
+ * Intercepts Supabase Auth calls (only VALID_CODE signs in) and the data calls. By default
+ * the parent has a family with one child, Léa.
  */
-export async function fakeSupabaseAuth(
-  page: Page,
-  family: FakeFamily | null = EXISTING_FAMILY,
-): Promise<FakeAuth> {
-  await fakeSupabaseFamily(page, family);
+export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise<FakeAuth> {
+  await fakeSupabaseFamily(page, data.family === undefined ? EXISTING_FAMILY : data.family);
+  await fakeSupabaseChildren(page, data.children ?? [LEA]);
   const fake: FakeAuth = { codeRequests: [] };
   await page.route("**/auth/v1/otp*", async (route) => {
     fake.codeRequests.push(route.request().postDataJSON().email);
@@ -70,16 +72,30 @@ export async function fakeSupabaseAuth(
 }
 
 /** Signs in through the real sign-in screen, against the fake Supabase. */
-export async function signIn(page: Page, family: FakeFamily | null = EXISTING_FAMILY) {
-  await fakeSupabaseAuth(page, family);
+export async function signIn(page: Page, data: FakeData = {}) {
+  await fakeSupabaseAuth(page, data);
   await page.goto("/");
   await page.getByLabel("Ton adresse e-mail").fill(TEST_EMAIL);
   await page.getByRole("button", { name: "Recevoir un code" }).click();
   await page.getByLabel("Code reçu par e-mail").fill(VALID_CODE);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  // A parent with a family lands on the creature, the others on the family screen.
-  const landing = family
-    ? page.getByRole("button", { name: "Donner des points" })
-    : page.getByRole("button", { name: "Créer notre famille" });
+  // A parent with a family lands on the children, the others on the family screen.
+  const landing =
+    data.family === null
+      ? page.getByRole("button", { name: "Créer notre famille" })
+      : page.getByRole("link", { name: "Réglages" });
   await expect(landing).toBeVisible();
+}
+
+/** Opens a child's creature from the home page. */
+export async function openChild(page: Page, firstName = LEA.first_name) {
+  await page.getByRole("link", { name: new RegExp(`^${firstName}\\b`) }).click();
+  await expect(page.getByRole("heading", { level: 1, name: firstName })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Donner des points" })).toBeVisible();
+}
+
+/** Signs in, then opens the default child's creature. */
+export async function signInToChild(page: Page) {
+  await signIn(page);
+  await openChild(page);
 }

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIES, STAGES } from "../src/config/game";
-import { signIn } from "./support/auth";
+import { signInToChild } from "./support/auth";
 
 async function give(page: Page, label: string) {
   await page.getByRole("button", { name: "Donner des points" }).click();
@@ -14,7 +14,7 @@ const gauge = (page: Page) => page.getByRole("progressbar");
 const total = (page: Page) => page.getByTestId("total");
 
 test.beforeEach(async ({ page }) => {
-  await signIn(page);
+  await signInToChild(page);
 });
 
 test("the sheet offers the 3 categories of the game config", async ({ page }) => {
@@ -71,7 +71,7 @@ test("points are kept in the phone's local storage", async ({ page }) => {
   await page.reload();
 
   await expect(total(page)).toHaveText(`${expected} pts`);
-  const stored = await page.evaluate(() => localStorage.getItem("eclo.pointEvents.v1"));
+  const stored = await page.evaluate(() => localStorage.getItem("eclo.pointEvents.v2"));
   expect(JSON.parse(stored ?? "[]")).toHaveLength(2);
 });
 

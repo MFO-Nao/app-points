@@ -1,0 +1,123 @@
+import { expect, test, type Page } from "@playwright/test";
+import { CATEGORIES, PALETTES } from "../src/config/game";
+import { openChild, signIn } from "./support/auth";
+import { LEA } from "./support/children";
+
+const colors = (page: Page) => page.getByRole("radiogroup", { name: "Couleur de l'œuf" });
+const preview = (page: Page) => page.getByTestId("egg-preview").getByRole("img");
+
+test("a family without children is invited to add one", async ({ page }) => {
+  await signIn(page, { children: [] });
+  await page.getByRole("link", { name: "Ajouter un enfant" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Nouvel œuf" })).toBeVisible();
+});
+
+test("the form offers the 6 colors of the game, with an egg preview", async ({ page }) => {
+  await signIn(page, { children: [] });
+  await page.getByRole("link", { name: "Ajouter un enfant" }).click();
+
+  await expect(colors(page).getByRole("radio")).toHaveCount(PALETTES.length);
+  await expect(colors(page).getByRole("radio", { checked: true })).toHaveAccessibleName(
+    PALETTES[0].label,
+  );
+  for (const palette of PALETTES) {
+    const swatch = colors(page).getByRole("radio", { name: palette.label });
+    await swatch.click();
+    await expect(swatch).toHaveAttribute("aria-checked", "true");
+    await expect(preview(page)).toHaveAccessibleName(
+      `Créature ${palette.label.toLowerCase()}, stade œuf`,
+    );
+  }
+  // Large enough for a finger.
+  const box = await colors(page).getByRole("radio").first().boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(44);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+});
+
+test("the new child appears on the home page with an egg of their color", async ({ page }) => {
+  await signIn(page, { children: [] });
+  await page.getByRole("link", { name: "Ajouter un enfant" }).click();
+  await page.getByLabel("Prénom").fill("  Zoé ");
+  await colors(page).getByRole("radio", { name: "Corail" }).click();
+  await page.getByRole("button", { name: "Créer l'œuf" }).click();
+
+  const zoe = page.getByRole("link", { name: /^Zoé/ });
+  await expect(zoe).toBeVisible();
+  await expect(zoe.getByRole("img", { name: "Créature corail, stade œuf" })).toBeVisible();
+  await expect(zoe).toHaveAccessibleName("Zoé, œuf, 0 points");
+});
+
+test("an empty first name is refused", async ({ page }) => {
+  await signIn(page, { children: [] });
+  await page.getByRole("link", { name: "Ajouter un enfant" }).click();
+  await page.getByLabel("Prénom").fill("   ");
+  await page.getByRole("button", { name: "Créer l'œuf" }).click();
+  // Next.js's route announcer is an alert too: look for this one by its text.
+  await expect(page.getByRole("alert").filter({ hasText: "Écris le prénom" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Nouvel œuf" })).toBeVisible();
+});
+
+test("each child has their own creature and points", async ({ page }) => {
+  await signIn(page, {
+    children: [
+      { id: "00000000-0000-4000-8000-0000000000c1", first_name: "Léa", color: "mint" },
+      { id: "00000000-0000-4000-8000-0000000000c2", first_name: "Tom", color: "sky" },
+    ],
+  });
+  await openChild(page, "Tom");
+  await expect(page.getByRole("img", { name: "Créature ciel, stade œuf" })).toBeVisible();
+  await page.getByRole("button", { name: "Donner des points" }).click();
+  await page
+    .getByRole("dialog", { name: "Donner des points" })
+    .getByRole("button", { name: new RegExp(`^${CATEGORIES[0].label}`) })
+    .click();
+  await expect(page.getByTestId("total")).toHaveText(`${CATEGORIES[0].points} pts`);
+
+  await page.getByRole("link", { name: "Retour aux enfants" }).click();
+  await expect(page.getByRole("link", { name: /^Tom/ })).toHaveAccessibleName(
+    `Tom, œuf, ${CATEGORIES[0].points} points`,
+  );
+  await expect(page.getByRole("link", { name: /^Léa/ })).toHaveAccessibleName("Léa, œuf, 0 points");
+});
+
+test("an unknown child address says so", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/enfants/00000000-0000-4000-8000-0000000000ff");
+  await expect(page.getByRole("alert").filter({ hasText: "pas dans ta famille" })).toBeVisible();
+});
+
+test("a child page that cannot load the children offers to try again", async ({ page }) => {
+  test.setTimeout(30_000);
+  await signIn(page);
+  // Reads fail until the parent asks again (the client retries a failed read on its own).
+  let failing = true;
+  await page.route("**/rest/v1/children*", (route) =>
+    failing ? route.fulfill({ status: 500, json: { message: "boom" } }) : route.fallback(),
+  );
+  await page.goto(`/enfants/${LEA.id}`);
+  await expect(page.getByRole("alert").filter({ hasText: "Un problème est survenu" })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText("pas dans ta famille")).toHaveCount(0);
+
+  failing = false;
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Léa" })).toBeVisible();
+});
+
+test("a save that never answers gives up and lets the parent try again", async ({ page }) => {
+  test.setTimeout(45_000);
+  await signIn(page, { children: [] });
+  await page.getByRole("link", { name: "Ajouter un enfant" }).click();
+  // The request stays unanswered, like a stalled connection.
+  await page.route("**/rest/v1/children*", (route) =>
+    route.request().method() === "POST" ? undefined : route.fallback(),
+  );
+  await page.getByLabel("Prénom").fill("Zoé");
+  await page.getByRole("button", { name: "Créer l'œuf" }).click();
+  await expect(page.getByRole("button", { name: "Création…" })).toBeDisabled();
+  await expect(page.getByRole("alert").filter({ hasText: "Pas de connexion" })).toBeVisible({
+    timeout: 25_000,
+  });
+  await expect(page.getByRole("button", { name: "Créer l'œuf" })).toBeEnabled();
+});

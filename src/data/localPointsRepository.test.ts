@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { createLocalPointsRepository, type KeyValueStorage } from "./localPointsRepository";
 
-const KEY = "eclo.pointEvents.v1";
+const KEY = "eclo.pointEvents.v2";
+const CHILD = "0b5c3d6e-7f80-4a91-b2c3-d4e5f6a7b8c9";
 const NOW = new Date("2026-12-08T10:00:00.000Z");
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -18,13 +19,24 @@ describe("localPointsRepository", () => {
     expect(createLocalPointsRepository(memoryStorage()).loadEvents()).toEqual([]);
   });
 
-  it("records the points of the category with the date, and keeps them in storage", () => {
+  it("leaves behind the points of v1, given before children existed", () => {
+    const v1 = JSON.stringify([{ categoryId: "heart", points: 10, givenAt: NOW }]);
+    const storage = memoryStorage({ "eclo.pointEvents.v1": v1 });
+    expect(createLocalPointsRepository(storage).loadEvents()).toEqual([]);
+  });
+
+  it("records the points of the category for the child, with the date, in storage", () => {
     const storage = memoryStorage();
     const repository = createLocalPointsRepository(storage, () => NOW);
 
-    const event = repository.addEvent("heart");
+    const event = repository.addEvent(CHILD, "heart");
 
-    expect(event).toEqual({ categoryId: "heart", points: 10, givenAt: NOW.toISOString() });
+    expect(event).toEqual({
+      childId: CHILD,
+      categoryId: "heart",
+      points: 10,
+      givenAt: NOW.toISOString(),
+    });
     expect(repository.loadEvents()).toEqual([event]);
     expect(JSON.parse(storage.items.get(KEY) ?? "")).toEqual([event]);
     // A new repository on the same storage (the app reopened) reads the points back.
@@ -35,7 +47,7 @@ describe("localPointsRepository", () => {
     const repository = createLocalPointsRepository(memoryStorage());
     const before = repository.loadEvents();
     expect(repository.loadEvents()).toBe(before);
-    repository.addEvent("tidy-room");
+    repository.addEvent(CHILD, "tidy-room");
     expect(repository.loadEvents()).not.toBe(before);
     expect(repository.loadEvents()).toHaveLength(1);
   });
@@ -44,17 +56,23 @@ describe("localPointsRepository", () => {
     const repository = createLocalPointsRepository(memoryStorage());
     const listener = vi.fn();
     const unsubscribe = repository.subscribe(listener);
-    repository.addEvent("first-time-listening");
+    repository.addEvent(CHILD, "first-time-listening");
     unsubscribe();
-    repository.addEvent("first-time-listening");
+    repository.addEvent(CHILD, "first-time-listening");
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it.each([
     ["not JSON", "{oops"],
     ["not a list", JSON.stringify({ points: 10 })],
-    ["negative points", JSON.stringify([{ categoryId: "heart", points: -10, givenAt: NOW }])],
-    ["unknown category", JSON.stringify([{ categoryId: "chores", points: 10, givenAt: NOW }])],
+    [
+      "negative points",
+      JSON.stringify([{ childId: CHILD, categoryId: "heart", points: -10, givenAt: NOW }]),
+    ],
+    [
+      "unknown category",
+      JSON.stringify([{ childId: CHILD, categoryId: "chores", points: 10, givenAt: NOW }]),
+    ],
   ])("starts from an empty journal when stored data is %s", (_, raw) => {
     expect(createLocalPointsRepository(memoryStorage({ [KEY]: raw })).loadEvents()).toEqual([]);
   });
@@ -70,13 +88,13 @@ describe("localPointsRepository", () => {
     };
     for (const storage of [null, failing]) {
       const repository = createLocalPointsRepository(storage);
-      repository.addEvent("heart");
+      repository.addEvent(CHILD, "heart");
       expect(repository.loadEvents()).toHaveLength(1);
     }
   });
 
   it("refuses an unknown category", () => {
     const repository = createLocalPointsRepository(memoryStorage());
-    expect(() => repository.addEvent("chores" as never)).toThrow("Unknown category");
+    expect(() => repository.addEvent(CHILD, "chores" as never)).toThrow("Unknown category");
   });
 });
