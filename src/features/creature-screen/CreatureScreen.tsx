@@ -5,13 +5,26 @@ import { useEffect, useRef, useState } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
 import { PRIMARY } from "@/components/ui/formStyles";
 import ProgressGauge from "@/components/ui/ProgressGauge";
-import { PALETTES, STAGES, type CategoryId, type StageId } from "@/config/game";
+import AccessoryIcon from "@/components/creature/AccessoryIcon";
+import {
+  ACCESSORIES,
+  PALETTES,
+  STAGES,
+  type AccessoryId,
+  type CategoryId,
+  type StageId,
+} from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
+import { accessoriesCrossed, unlockedAccessories } from "@/domain/accessories";
 import { progressFor, stageCrossed } from "@/domain/progress";
+import AccessoryCelebration from "@/features/celebration/AccessoryCelebration";
 import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
 import GivePointsSheet from "@/features/give-points/GivePointsSheet";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { POINTS_GIVE_MESSAGES, POINTS_LOAD_MESSAGES } from "@/features/points/pointsMessages";
+
+/** A celebration waiting to be shown, once the ones before it are closed. */
+type Celebration = { kind: "stage"; id: StageId } | { kind: "accessory"; id: AccessoryId };
 
 /** A child's creature, its progress towards the next stage, and the « Donner des points » sheet. */
 export default function CreatureScreen({ child }: { child: Child }) {
@@ -19,7 +32,8 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [celebrated, setCelebrated] = useState<StageId | null>(null);
+  // Shown one at a time: the new stage first, then each accessory in threshold order.
+  const [celebrations, setCelebrations] = useState<Celebration[]>([]);
   const creature = useRef<CreatureHandle>(null);
   // Set at once, unlike state: a quick double tap must not give the points twice.
   const sendingNow = useRef(false);
@@ -34,7 +48,12 @@ export default function CreatureScreen({ child }: { child: Child }) {
     if (seen !== null && total !== null && total > seen) {
       setReactions((count) => count + 1);
       const reached = stageCrossed(seen, total, STAGES);
-      if (reached) setCelebrated(reached.id);
+      const unlocked = accessoriesCrossed(seen, total, ACCESSORIES);
+      const added: Celebration[] = [
+        ...(reached ? [{ kind: "stage", id: reached.id } as const] : []),
+        ...unlocked.map((accessory) => ({ kind: "accessory", id: accessory.id }) as const),
+      ];
+      if (added.length > 0) setCelebrations((queue) => [...queue, ...added]);
     }
   }
   useEffect(() => {
@@ -58,6 +77,9 @@ export default function CreatureScreen({ child }: { child: Child }) {
 
   const { stage, next, pointsToNext, ratio } = progressFor(total ?? 0, STAGES);
   const palette = PALETTES.find((candidate) => candidate.id === child.color);
+  const accessories = unlockedAccessories(total ?? 0, ACCESSORIES);
+  const celebration = celebrations[0];
+  const closeCelebration = () => setCelebrations((queue) => queue.slice(1));
   const remaining = next
     ? `Encore ${pointsToNext} points avant ${next.label}`
     : "Forme finale atteinte";
@@ -121,6 +143,24 @@ export default function CreatureScreen({ child }: { child: Child }) {
         />
         <p className="text-foreground/70">{remaining}</p>
       </section>
+      {accessories.length > 0 && (
+        <section aria-labelledby="accessories-title" className="flex w-full flex-col gap-2">
+          <h2 id="accessories-title" className="text-lg font-bold">
+            Accessoires
+          </h2>
+          <ul className="flex flex-wrap gap-2" aria-label={`Accessoires de ${child.firstName}`}>
+            {accessories.map((accessory) => (
+              <li
+                key={accessory.id}
+                className="flex w-20 flex-col items-center gap-1 rounded-2xl bg-white p-2 text-center text-xs font-bold"
+              >
+                <AccessoryIcon id={accessory.id} decorative className="size-12" />
+                {accessory.label}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <button
         type="button"
         onClick={openSheet}
@@ -135,11 +175,20 @@ export default function CreatureScreen({ child }: { child: Child }) {
         onClose={() => setSheetOpen(false)}
         onGive={(categoryId) => void give(categoryId)}
       />
-      {celebrated && (
+      {celebration?.kind === "stage" && (
         <EvolutionCelebration
-          stage={celebrated}
+          key={`stage-${celebration.id}`}
+          stage={celebration.id}
           color={child.color}
-          onClose={() => setCelebrated(null)}
+          onClose={closeCelebration}
+        />
+      )}
+      {celebration?.kind === "accessory" && (
+        <AccessoryCelebration
+          key={`accessory-${celebration.id}`}
+          accessory={celebration.id}
+          color={child.color}
+          onClose={closeCelebration}
         />
       )}
     </main>
