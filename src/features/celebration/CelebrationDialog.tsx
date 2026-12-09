@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { playSound } from "@/features/sound/soundPlayer";
+import type { SoundName } from "@/features/sound/sounds";
 import styles from "./celebration.module.css";
 
 /**
@@ -22,6 +24,8 @@ type CelebrationDialogProps = {
   title: string;
   /** The three confetti colours. */
   tones: readonly [string, string, string];
+  /** Played as the celebration opens, if sounds are on. */
+  sound: SoundName;
   onClose: () => void;
   children: ReactNode;
 };
@@ -30,6 +34,7 @@ type CelebrationDialogProps = {
 export default function CelebrationDialog({
   title,
   tones,
+  sound,
   onClose,
   children,
 }: CelebrationDialogProps) {
@@ -41,7 +46,8 @@ export default function CelebrationDialog({
     if (!element || element.open) return;
     element.showModal();
     heading.current?.focus();
-  }, []);
+    playSound(sound);
+  }, [sound]);
 
   return (
     <dialog

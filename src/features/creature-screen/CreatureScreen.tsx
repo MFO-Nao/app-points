@@ -23,6 +23,7 @@ import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
 import GivePointsSheet from "@/features/give-points/GivePointsSheet";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { POINTS_GIVE_MESSAGES, POINTS_LOAD_MESSAGES } from "@/features/points/pointsMessages";
+import { playSound } from "@/features/sound/soundPlayer";
 import Wardrobe from "@/features/wardrobe/Wardrobe";
 import { WARDROBE_MESSAGES } from "@/features/wardrobe/wardrobeMessages";
 
@@ -142,6 +143,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
         stage={stage.id}
         color={child.color}
         accessories={worn}
+        onTouch={() => playSound("tap")}
         interactive
         className="w-full max-w-xs"
       />

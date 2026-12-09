@@ -39,6 +39,8 @@ type CreatureProps = {
   color: PaletteId;
   /** Accessories to wear (only those unlocked: see src/domain/wardrobe). An egg wears nothing. */
   accessories?: readonly AccessoryId[];
+  /** Called when the child touches the creature (an interactive one), for example to play a sound. */
+  onTouch?: () => void;
   /** When true, the creature is a button that jumps (or wobbles, as an egg) when touched. */
   interactive?: boolean;
   className?: string;
@@ -51,6 +53,7 @@ export default function Creature({
   color,
   accessories = [],
   interactive = false,
+  onTouch,
   className,
   ref,
 }: CreatureProps) {
@@ -163,7 +166,10 @@ export default function Creature({
   return (
     <button
       type="button"
-      onClick={react}
+      onClick={() => {
+        react();
+        onTouch?.();
+      }}
       className={className ? `${styles.button} ${className}` : styles.button}
     >
       {svg}

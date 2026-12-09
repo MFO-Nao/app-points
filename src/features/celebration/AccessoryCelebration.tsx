@@ -26,6 +26,7 @@ export default function AccessoryCelebration({
     <CelebrationDialog
       title="Nouvel accessoire !"
       tones={[palette.body, palette.dark, ACCENT]}
+      sound="accessory"
       onClose={onClose}
     >
       <div className={`${styles.grow} w-full max-w-60`}>

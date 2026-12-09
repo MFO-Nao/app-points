@@ -25,6 +25,7 @@ export default function EvolutionCelebration({ stage, color, onClose }: Evolutio
     <CelebrationDialog
       title={hatching ? "Ton œuf a éclos !" : "Ta créature a grandi !"}
       tones={[palette.body, palette.dark, ACCENT]}
+      sound="evolution"
       onClose={onClose}
     >
       {hatching ? (
