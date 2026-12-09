@@ -9,9 +9,13 @@ const total = (page: Page) => page.getByTestId("total");
 
 /** The other parent gives points: the database gets the row and Realtime announces it. */
 function otherParentGives(fake: FakeAuth, points = category.points) {
-  const row = { child_id: LEA.id, category_id: category.id, points };
-  fake.points.events.push(row);
-  fake.realtime.insert({ ...row, given_by: OTHER_PARENT, given_at: new Date().toISOString() });
+  const row = fake.points.add({
+    child_id: LEA.id,
+    category_id: category.id,
+    points,
+    given_by: OTHER_PARENT,
+  });
+  fake.realtime.insert(row);
 }
 
 async function waitForRealtime(fake: FakeAuth) {
@@ -71,7 +75,7 @@ test("coming back to the front catches up on points missed in the background", a
   await waitForRealtime(fake);
 
   // Given while this phone slept: no Realtime message reached it.
-  fake.points.events.push({ child_id: LEA.id, category_id: category.id, points: category.points });
+  fake.points.add({ child_id: LEA.id, category_id: category.id, points: category.points });
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 
   await expect(total(page)).toHaveText(`${category.points} pts`, { timeout: 5000 });

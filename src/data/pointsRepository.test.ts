@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CATEGORIES } from "@/config/game";
-import { createPointsRepository } from "./pointsRepository";
+import { createPointsRepository, HISTORY_PAGE_SIZE } from "./pointsRepository";
 
 const LEA = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
 const TOM = "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e";
@@ -141,11 +141,11 @@ describe("pointsRepository.watchPoints", () => {
   const FAMILY = "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b";
 
   function fakeRealtime() {
-    let onChange: (() => void) | undefined;
+    const listeners: (() => void)[] = [];
     let onStatus: ((status: string) => void) | undefined;
     const channel = {
       on: vi.fn((_type: string, _filter: unknown, callback: () => void) => {
-        onChange = callback;
+        listeners.push(callback);
         return channel;
       }),
       subscribe: vi.fn((callback: (status: string) => void) => {
@@ -157,7 +157,8 @@ describe("pointsRepository.watchPoints", () => {
     return {
       client,
       channel,
-      change: () => onChange?.(),
+      /** Fires the listener registered in position `index` (0: new points, 1: undone points). */
+      change: (index: number) => listeners[index]?.(),
       status: (status: string) => onStatus?.(status),
       repository: createPointsRepository(() => client as never),
     };
@@ -171,11 +172,23 @@ describe("pointsRepository.watchPoints", () => {
     expect(realtime.client.channel).toHaveBeenCalledWith(`points:${FAMILY}`);
     expect(realtime.channel.on).toHaveBeenCalledWith(
       "postgres_changes",
-      { event: "*", schema: "public", table: "point_events", filter: `family_id=eq.${FAMILY}` },
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "point_events",
+        filter: `family_id=eq.${FAMILY}`,
+      },
       expect.any(Function),
     );
-    realtime.change();
-    expect(listener).toHaveBeenCalledTimes(1);
+    // Undone points cannot be filtered by family: they are heard unfiltered, and only cause a read.
+    expect(realtime.channel.on).toHaveBeenCalledWith(
+      "postgres_changes",
+      { event: "DELETE", schema: "public", table: "point_events" },
+      expect.any(Function),
+    );
+    realtime.change(0);
+    realtime.change(1);
+    expect(listener).toHaveBeenCalledTimes(2);
 
     stop();
     expect(realtime.client.removeChannel).toHaveBeenCalledWith(realtime.channel);
@@ -192,5 +205,126 @@ describe("pointsRepository.watchPoints", () => {
     expect(listener).toHaveBeenCalledTimes(1);
     realtime.status("SUBSCRIBED");
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("pointsRepository.listHistory and undoPoint", () => {
+  const OTHER = "6f7a8b9c-0d1e-4f2a-8b3c-4d5e6f7a8b9c";
+
+  /** A chainable fake of the query builder for reads and deletes, with a signed-in parent. */
+  function fakeHistoryClient(response: Response | Error, me: string | null = PARENT) {
+    const answer = vi.fn(async () => {
+      if (response instanceof Error) throw response;
+      return response;
+    });
+    const builder = {
+      select: vi.fn(() => builder),
+      eq: vi.fn(() => builder),
+      order: vi.fn(() => builder),
+      delete: vi.fn(() => builder),
+      range: vi.fn(answer),
+      then: (resolve: (value: Response) => unknown, reject: (error: unknown) => unknown) =>
+        answer().then(resolve, reject),
+    };
+    const client = {
+      from: vi.fn(() => builder),
+      auth: {
+        getSession: vi.fn(async () => ({
+          data: { session: me ? { user: { id: me } } : null },
+        })),
+      },
+    };
+    return { client, builder, repository: createPointsRepository(() => client as never) };
+  }
+
+  const event = (id: string, givenBy: string | null) => ({ ...row, id, given_by: givenBy });
+  const ids = (count: number) =>
+    Array.from(
+      { length: count },
+      (_, index) => `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+    );
+
+  it("lists a child's points newest first, telling who gave each one", async () => {
+    const [mine, theirs, unknown] = ids(3);
+    const { client, builder, repository } = fakeHistoryClient(
+      ok([event(mine, PARENT), event(theirs, OTHER), event(unknown, null)]),
+    );
+    const result = await repository.listHistory(LEA, 0);
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        hasMore: false,
+        entries: [
+          expect.objectContaining({ id: mine, by: "me", points: row.points }),
+          expect.objectContaining({ id: theirs, by: "other" }),
+          expect.objectContaining({ id: unknown, by: "unknown" }),
+        ],
+      },
+    });
+    expect(client.from).toHaveBeenCalledWith("point_events");
+    expect(builder.eq).toHaveBeenCalledWith("child_id", LEA);
+    expect(builder.order).toHaveBeenNthCalledWith(1, "given_at", { ascending: false });
+    expect(builder.range).toHaveBeenCalledWith(0, HISTORY_PAGE_SIZE);
+  });
+
+  it("reads one row more than a page to know whether older points remain", async () => {
+    const rows = ids(HISTORY_PAGE_SIZE + 1).map((id) => event(id, OTHER));
+    const { builder, repository } = fakeHistoryClient(ok(rows), null);
+    const result = await repository.listHistory(LEA, 2);
+    expect(result.ok && result.value.entries).toHaveLength(HISTORY_PAGE_SIZE);
+    expect(result.ok && result.value.hasMore).toBe(true);
+    expect(result.ok && result.value.entries[0].by).toBe("other");
+    expect(builder.range).toHaveBeenCalledWith(2 * HISTORY_PAGE_SIZE, 3 * HISTORY_PAGE_SIZE);
+  });
+
+  it("refuses a history that does not look like points, and tells failures apart", async () => {
+    expect(await fakeHistoryClient(ok([{ id: "nope" }])).repository.listHistory(LEA, 0)).toEqual({
+      ok: false,
+      reason: "unknown",
+    });
+    expect(await fakeHistoryClient(failed(0)).repository.listHistory(LEA, 0)).toEqual({
+      ok: false,
+      reason: "network",
+    });
+    expect(await fakeHistoryClient(failed(500)).repository.listHistory(LEA, 0)).toEqual({
+      ok: false,
+      reason: "unknown",
+    });
+    expect(
+      await fakeHistoryClient(new TypeError("offline")).repository.listHistory(LEA, 0),
+    ).toEqual({ ok: false, reason: "network" });
+  });
+
+  it("undoes a point by its id", async () => {
+    const { builder, repository } = fakeHistoryClient(ok([{ id: EVENT_ID }]));
+    expect(await repository.undoPoint(EVENT_ID)).toEqual({ ok: true, value: undefined });
+    expect(builder.delete).toHaveBeenCalled();
+    expect(builder.eq).toHaveBeenCalledWith("id", EVENT_ID);
+    expect(builder.select).toHaveBeenCalledWith("id");
+  });
+
+  it("says it is too late when the database deletes nothing", async () => {
+    expect(await fakeHistoryClient(ok([])).repository.undoPoint(EVENT_ID)).toEqual({
+      ok: false,
+      reason: "too-late",
+    });
+    expect(await fakeHistoryClient(ok(null)).repository.undoPoint(EVENT_ID)).toEqual({
+      ok: false,
+      reason: "too-late",
+    });
+  });
+
+  it("tells a network failure from a server error when undoing", async () => {
+    expect(await fakeHistoryClient(failed(0)).repository.undoPoint(EVENT_ID)).toEqual({
+      ok: false,
+      reason: "network",
+    });
+    expect(await fakeHistoryClient(failed(500)).repository.undoPoint(EVENT_ID)).toEqual({
+      ok: false,
+      reason: "unknown",
+    });
+    expect(
+      await fakeHistoryClient(new TypeError("offline")).repository.undoPoint(EVENT_ID),
+    ).toEqual({ ok: false, reason: "network" });
   });
 });

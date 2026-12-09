@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, PALETTES, STAGES } from "./game";
+import { CATEGORIES, PALETTES, STAGES, UNDO_WINDOW_MINUTES } from "./game";
 
 describe("game config", () => {
   it("has 5 stages starting at 0 with increasing thresholds", () => {
@@ -27,5 +27,9 @@ describe("game config", () => {
       expect(Number.isInteger(category.points)).toBe(true);
       expect(category.points).toBeGreaterThan(0);
     }
+  });
+
+  it("lets a point be undone for 5 minutes", () => {
+    expect(UNDO_WINDOW_MINUTES).toBe(5);
   });
 });

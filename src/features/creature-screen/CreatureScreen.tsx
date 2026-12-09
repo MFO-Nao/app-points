@@ -92,6 +92,12 @@ export default function CreatureScreen({ child }: { child: Child }) {
           ‹
         </Link>
         <h1 className="text-3xl font-extrabold tracking-tight">{child.firstName}</h1>
+        <Link
+          href={`/enfants/${child.id}/historique`}
+          className="-mr-3 ml-auto flex min-h-11 items-center px-3 font-bold underline underline-offset-4"
+        >
+          Historique
+        </Link>
       </header>
       <Creature
         ref={creature}

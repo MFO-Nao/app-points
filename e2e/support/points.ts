@@ -1,22 +1,60 @@
 import type { Page } from "@playwright/test";
+import { UNDO_WINDOW_MINUTES } from "../../src/config/game";
 
-/** Fake Supabase data API for the family's points: the totals view and the points given. */
+/** Fake Supabase data API for the family's points: totals, points given, history and undo. */
 
-export type FakePointEvent = { child_id: string; category_id: string; points: number };
+/** A point in the fake database; the id, the parent and the time get defaults. */
+export type FakePointEvent = {
+  id?: string;
+  child_id: string;
+  category_id: string;
+  points: number;
+  given_by?: string | null;
+  given_at?: string;
+};
+
+type Row = Required<FakePointEvent>;
 
 export type FakePoints = {
   /** Every point the fake database holds, the starting ones first. */
-  events: FakePointEvent[];
+  events: Row[];
   /** The bodies the app sent to point_events, in order. */
   sent: unknown[];
+  /** Adds a point as if given elsewhere; returns the stored row. */
+  add(event: FakePointEvent): Row;
 };
+
+const eventId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+/** PostgREST's `column=eq.value` parameters. */
+function eq(url: URL, column: string): string | undefined {
+  return url.searchParams.get(column)?.replace(/^eq\./, "");
+}
 
 export async function fakeSupabasePoints(
   page: Page,
   parentId: string,
   start: FakePointEvent[] = [],
 ): Promise<FakePoints> {
-  const fake: FakePoints = { events: [...start], sent: [] };
+  let created = 0;
+  const fake: FakePoints = {
+    events: [],
+    sent: [],
+    add(event) {
+      created++;
+      const row: Row = {
+        id: event.id ?? eventId(created),
+        given_by: event.given_by === undefined ? parentId : event.given_by,
+        // Spread one millisecond apart, so the order is the order of creation.
+        given_at: event.given_at ?? new Date(Date.now() + created).toISOString(),
+        ...event,
+      } as Row;
+      fake.events.push(row);
+      return row;
+    },
+  };
+  for (const event of start) fake.add(event);
+
   await page.route("**/rest/v1/child_points*", (route) => {
     const totals = new Map<string, number>();
     for (const event of fake.events) {
@@ -26,24 +64,36 @@ export async function fakeSupabasePoints(
       json: [...totals].map(([child_id, total]) => ({ child_id, total })),
     });
   });
+
   await page.route("**/rest/v1/point_events*", async (route) => {
-    if (route.request().method() !== "POST") return route.fallback();
-    const body = route.request().postDataJSON();
-    fake.sent.push(body);
-    const { child_id, category_id, points } = body;
-    fake.events.push({ child_id, category_id, points });
-    // .single() asks PostgREST for one object rather than a list.
-    await route.fulfill({
-      status: 201,
-      json: {
-        id: `00000000-0000-4000-8000-${String(fake.events.length).padStart(12, "0")}`,
-        child_id,
-        category_id,
-        points,
-        given_by: parentId,
-        given_at: new Date().toISOString(),
-      },
-    });
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "POST") {
+      const body = request.postDataJSON();
+      fake.sent.push(body);
+      const { child_id, category_id, points } = body;
+      // .single() asks PostgREST for one object rather than a list.
+      return route.fulfill({ status: 201, json: fake.add({ child_id, category_id, points }) });
+    }
+    if (request.method() === "DELETE") {
+      // Like the database's policy: this parent's own point, within the undo window.
+      const id = eq(url, "id");
+      const index = fake.events.findIndex(
+        (event) =>
+          event.id === id &&
+          event.given_by === parentId &&
+          Date.now() - Date.parse(event.given_at) < UNDO_WINDOW_MINUTES * 60_000,
+      );
+      const removed = index >= 0 ? fake.events.splice(index, 1) : [];
+      return route.fulfill({ json: removed.map((event) => ({ id: event.id })) });
+    }
+    // History: one child's points, newest first, one page at a time.
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const limit = Number(url.searchParams.get("limit") ?? 1000);
+    const rows = fake.events
+      .filter((event) => event.child_id === eq(url, "child_id"))
+      .sort((a, b) => b.given_at.localeCompare(a.given_at));
+    return route.fulfill({ json: rows.slice(offset, offset + limit) });
   });
   return fake;
 }

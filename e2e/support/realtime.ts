@@ -13,6 +13,8 @@ type Joined = { topic: string; joinRef: string | null; ids: number[] };
 export type FakeRealtime = {
   /** Sends a new point_events row to every channel the app joined. */
   insert(record: Record<string, unknown>): void;
+  /** Announces that a point_events row was deleted (undone). */
+  remove(id: string): void;
   /** How many channels the app is listening to now. */
   joined(): number;
 };
@@ -45,28 +47,33 @@ export async function fakeSupabaseRealtime(page: Page): Promise<FakeRealtime> {
     });
   });
 
+  /** Sends a change to every channel the app joined; each channel keeps the ones it listens to. */
+  function send(type: "INSERT" | "DELETE", change: Record<string, unknown>) {
+    const data = {
+      schema: "public",
+      table: "point_events",
+      commit_timestamp: new Date().toISOString(),
+      type,
+      columns: [],
+      ...change,
+      errors: null,
+    };
+    for (const channel of channels) {
+      const message = [
+        channel.joinRef,
+        null,
+        channel.topic,
+        "postgres_changes",
+        { ids: channel.ids, data },
+      ];
+      for (const ws of sockets) ws.send(JSON.stringify(message));
+    }
+  }
+
   return {
-    insert(record) {
-      const data = {
-        schema: "public",
-        table: "point_events",
-        commit_timestamp: new Date().toISOString(),
-        type: "INSERT",
-        columns: [],
-        record,
-        errors: null,
-      };
-      for (const channel of channels) {
-        const message = [
-          channel.joinRef,
-          null,
-          channel.topic,
-          "postgres_changes",
-          { ids: channel.ids, data },
-        ];
-        for (const ws of sockets) ws.send(JSON.stringify(message));
-      }
-    },
+    insert: (record) => send("INSERT", { record }),
+    // Like Supabase: a deleted row only carries its id.
+    remove: (id) => send("DELETE", { old_record: { id } }),
     joined: () => channels.length,
   };
 }
