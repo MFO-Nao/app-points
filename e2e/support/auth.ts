@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { fakeSupabaseChildren, LEA, type FakeChild } from "./children";
 import { EXISTING_FAMILY, fakeSupabaseFamily, type FakeFamily } from "./family";
 import { fakeSupabasePoints, type FakePointEvent, type FakePoints } from "./points";
+import { fakeSupabaseRealtime, type FakeRealtime } from "./realtime";
 
 /**
  * Fake Supabase Auth: the browser's calls are intercepted, so tests never send a real e-mail.
@@ -37,7 +38,7 @@ function session() {
   };
 }
 
-export type FakeAuth = { codeRequests: string[]; points: FakePoints };
+export type FakeAuth = { codeRequests: string[]; points: FakePoints; realtime: FakeRealtime };
 
 /** What the fake Supabase holds: the parent's family (null for none), its children and points. */
 export type FakeData = {
@@ -54,7 +55,8 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
   await fakeSupabaseFamily(page, data.family === undefined ? EXISTING_FAMILY : data.family);
   await fakeSupabaseChildren(page, data.children ?? [LEA]);
   const points = await fakeSupabasePoints(page, user.id, data.points);
-  const fake: FakeAuth = { codeRequests: [], points };
+  const realtime = await fakeSupabaseRealtime(page);
+  const fake: FakeAuth = { codeRequests: [], points, realtime };
   await page.route("**/auth/v1/otp*", async (route) => {
     fake.codeRequests.push(route.request().postDataJSON().email);
     await route.fulfill({ json: {} });
