@@ -19,11 +19,11 @@ export type StageId = (typeof STAGES)[number]["id"];
  */
 export const ACCESSORIES = [
   { id: "bow", label: "Nœud", threshold: 60, slot: null },
-  { id: "beanie", label: "Bonnet", threshold: 100, slot: "hat" },
-  { id: "glasses", label: "Lunettes rondes", threshold: 220, slot: null },
-  { id: "scarf", label: "Écharpe", threshold: 300, slot: null },
-  { id: "cape", label: "Cape", threshold: 550, slot: null },
-  { id: "flower-crown", label: "Couronne de fleurs", threshold: 680, slot: "hat" },
+  { id: "glasses", label: "Lunettes rondes", threshold: 100, slot: null },
+  { id: "beanie", label: "Bonnet", threshold: 200, slot: "hat" },
+  { id: "flower", label: "Fleur", threshold: 280, slot: null },
+  { id: "scarf", label: "Écharpe", threshold: 500, slot: null },
+  { id: "crown", label: "Couronne", threshold: 650, slot: "hat" },
 ] as const;
 
 export type AccessoryId = (typeof ACCESSORIES)[number]["id"];

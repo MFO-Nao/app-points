@@ -34,42 +34,31 @@ export const ACCESSORY_DRAWINGS: Record<AccessoryId, ReactNode> = {
       <rect x="-4" y="-22" width="6" height="18" fill="#e6f1fb" />
     </>
   ),
-  cape: (
+  flower: (
     <>
-      <path d="M-18,-30 L18,-30 L38,36 Q0,46 -38,36 Z" fill="#7f77dd" />
-      <path d="M-24,-34 Q0,-20 24,-34 L20,-24 Q0,-12 -20,-24 Z" fill="#534ab7" />
-      <circle cy="-22" r="6" fill="#fac775" />
+      {[0, 72, 144, 216, 288].map((angle) => (
+        <circle
+          key={angle}
+          cx={Math.round(1600 * Math.cos(((angle - 90) * Math.PI) / 180)) / 100}
+          cy={Math.round(1600 * Math.sin(((angle - 90) * Math.PI) / 180)) / 100}
+          r="14"
+          fill="#fac775"
+        />
+      ))}
+      <circle r="11" fill="#d85a30" />
+      <circle cx="-3" cy="-3" r="3" fill="#faece7" />
     </>
   ),
-  "flower-crown": (
+  crown: (
     <>
-      <path
-        d="M-40,8 Q0,-14 40,8"
-        stroke="#639922"
-        strokeWidth="6"
-        fill="none"
-        strokeLinecap="round"
-      />
-      {[
-        { x: -30, y: 0, petals: "#ed93b1" },
-        { x: -15, y: -6, petals: "#fac775" },
-        { x: 0, y: -8, petals: "#ed93b1" },
-        { x: 15, y: -6, petals: "#fac775" },
-        { x: 30, y: 0, petals: "#ed93b1" },
-      ].map((flower) => (
-        <g key={flower.x} transform={`translate(${flower.x} ${flower.y})`}>
-          {[0, 72, 144, 216, 288].map((angle) => (
-            <circle
-              key={angle}
-              cx={Math.round(600 * Math.cos((angle * Math.PI) / 180)) / 100}
-              cy={Math.round(600 * Math.sin((angle * Math.PI) / 180)) / 100}
-              r="5"
-              fill={flower.petals}
-            />
-          ))}
-          <circle r="3.5" fill="#faeeda" />
-        </g>
-      ))}
+      <path d="M-34,14 L-38,-24 L-18,-6 L0,-32 L18,-6 L38,-24 L34,14 Z" fill="#fac775" />
+      <rect x="-36" y="6" width="72" height="12" rx="5" fill="#ef9f27" />
+      <circle cx="-38" cy="-26" r="6" fill="#fac775" />
+      <circle cy="-34" r="7" fill="#fac775" />
+      <circle cx="38" cy="-26" r="6" fill="#fac775" />
+      <circle cy="12" r="5" fill="#d4537e" />
+      <circle cx="-20" cy="12" r="4" fill="#378add" />
+      <circle cx="20" cy="12" r="4" fill="#378add" />
     </>
   ),
 };

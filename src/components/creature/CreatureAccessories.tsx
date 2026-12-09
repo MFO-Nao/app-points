@@ -7,87 +7,59 @@ type Placement = { x: number; y: number; sx: number; sy?: number; rotate?: numbe
 type WornStage = Exclude<StageId, "egg">;
 
 /**
- * Placement of each accessory at each stage after the egg, and whether it is drawn behind the
- * body. The body keeps its proportions from stage to stage (the whole drawing is scaled), but ears
- * appear at the small stage: the beanie narrows so the ears still show.
- * Part of the creature's look, not a game value.
+ * Placement of each accessory at each stage after the egg. The body keeps its proportions from
+ * stage to stage (the whole drawing is scaled), but ears appear at the small stage: the hats narrow
+ * so the ears still show. Part of the creature's look, not a game value.
  */
-const PLACEMENTS: Record<AccessoryId, { behind: boolean; at: Record<WornStage, Placement> }> = {
+const PLACEMENTS: Record<AccessoryId, Record<WornStage, Placement>> = {
   bow: {
-    behind: false,
-    at: {
-      baby: { x: 46, y: -90, sx: 0.4, rotate: 20 },
-      small: { x: 46, y: -90, sx: 0.4, rotate: 20 },
-      big: { x: 46, y: -90, sx: 0.4, rotate: 20 },
-      adult: { x: 46, y: -90, sx: 0.4, rotate: 20 },
-    },
-  },
-  beanie: {
-    behind: false,
-    at: {
-      baby: { x: 0, y: -117, sx: 1.1 },
-      small: { x: 0, y: -112, sx: 0.92 },
-      big: { x: 0, y: -112, sx: 0.92 },
-      adult: { x: 0, y: -112, sx: 0.92 },
-    },
+    baby: { x: 46, y: -90, sx: 0.4, rotate: 20 },
+    small: { x: 46, y: -90, sx: 0.4, rotate: 20 },
+    big: { x: 46, y: -90, sx: 0.4, rotate: 20 },
+    adult: { x: 46, y: -90, sx: 0.4, rotate: 20 },
   },
   glasses: {
-    behind: false,
-    at: {
-      baby: { x: 0, y: -74, sx: 0.95 },
-      small: { x: 0, y: -74, sx: 0.95 },
-      big: { x: 0, y: -74, sx: 0.95 },
-      adult: { x: 0, y: -74, sx: 0.95 },
-    },
+    baby: { x: 0, y: -74, sx: 0.95 },
+    small: { x: 0, y: -74, sx: 0.95 },
+    big: { x: 0, y: -74, sx: 0.95 },
+    adult: { x: 0, y: -74, sx: 0.95 },
+  },
+  beanie: {
+    baby: { x: 0, y: -117, sx: 1.1 },
+    small: { x: 0, y: -112, sx: 0.92 },
+    big: { x: 0, y: -112, sx: 0.92 },
+    adult: { x: 0, y: -112, sx: 0.92 },
+  },
+  // On the other side of the head from the bow, so both can be worn.
+  flower: {
+    baby: { x: -44, y: -92, sx: 0.4, rotate: -15 },
+    small: { x: -44, y: -92, sx: 0.4, rotate: -15 },
+    big: { x: -44, y: -92, sx: 0.4, rotate: -15 },
+    adult: { x: -44, y: -92, sx: 0.4, rotate: -15 },
   },
   scarf: {
-    behind: false,
-    at: {
-      baby: { x: 0, y: -31, sx: 1.15 },
-      small: { x: 0, y: -31, sx: 1.15 },
-      big: { x: 0, y: -31, sx: 1.15 },
-      adult: { x: 0, y: -31, sx: 1.15 },
-    },
+    baby: { x: 0, y: -31, sx: 1.15 },
+    small: { x: 0, y: -31, sx: 1.15 },
+    big: { x: 0, y: -31, sx: 1.15 },
+    adult: { x: 0, y: -31, sx: 1.15 },
   },
-  cape: {
-    behind: true,
-    at: {
-      baby: { x: 0, y: -56, sx: 2, sy: 1 },
-      small: { x: 0, y: -56, sx: 2, sy: 1 },
-      big: { x: 0, y: -56, sx: 2, sy: 1 },
-      adult: { x: 0, y: -56, sx: 2, sy: 1 },
-    },
-  },
-  "flower-crown": {
-    behind: false,
-    at: {
-      baby: { x: 0, y: -110, sx: 0.95 },
-      small: { x: 0, y: -114, sx: 1 },
-      big: { x: 0, y: -114, sx: 1 },
-      adult: { x: 0, y: -114, sx: 1 },
-    },
+  crown: {
+    baby: { x: 0, y: -114, sx: 0.8 },
+    small: { x: 0, y: -116, sx: 0.8 },
+    big: { x: 0, y: -116, sx: 0.8 },
+    adult: { x: 0, y: -116, sx: 0.8 },
   },
 };
 
 type CreatureAccessoriesProps = {
   accessories: readonly AccessoryId[];
   stage: WornStage;
-  /** The accessories drawn behind the body (the cape), or the ones drawn over it. */
-  layer: "behind" | "front";
 };
 
 /** The accessories a creature wears, each in its place for the stage, in the game's order. */
-export default function CreatureAccessories({
-  accessories,
-  stage,
-  layer,
-}: CreatureAccessoriesProps) {
-  return ACCESSORIES.filter(
-    (accessory) =>
-      accessories.includes(accessory.id) &&
-      PLACEMENTS[accessory.id].behind === (layer === "behind"),
-  ).map(({ id }) => {
-    const { x, y, sx, sy = sx, rotate = 0 } = PLACEMENTS[id].at[stage];
+export default function CreatureAccessories({ accessories, stage }: CreatureAccessoriesProps) {
+  return ACCESSORIES.filter((accessory) => accessories.includes(accessory.id)).map(({ id }) => {
+    const { x, y, sx, sy = sx, rotate = 0 } = PLACEMENTS[id][stage];
     return (
       <g
         key={id}

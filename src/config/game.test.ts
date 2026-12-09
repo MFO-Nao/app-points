@@ -16,7 +16,7 @@ describe("game config", () => {
     // Both hats sit on the head: wearing one takes the other off.
     expect(
       ACCESSORIES.filter((accessory) => accessory.slot === "hat").map((accessory) => accessory.id),
-    ).toEqual(["beanie", "flower-crown"]);
+    ).toEqual(["beanie", "crown"]);
     const stageThresholds: number[] = STAGES.map((stage) => stage.threshold);
     for (let i = 0; i < ACCESSORIES.length; i++) {
       const { threshold } = ACCESSORIES[i];

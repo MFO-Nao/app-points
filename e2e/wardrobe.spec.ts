@@ -3,7 +3,9 @@ import { ACCESSORIES, CATEGORIES, STAGES } from "../src/config/game";
 import { signInToChild } from "./support/auth";
 import { LEA } from "./support/children";
 
-const [bow, beanie, glasses, scarf, cape, crown] = ACCESSORIES;
+const [bow, second] = ACCESSORIES;
+const hats = ACCESSORIES.filter((accessory) => accessory.slot === "hat");
+const [beanie, crown] = hats;
 const category = CATEGORIES[0];
 
 /** Léa with this total of points, and this outfit chosen. */
@@ -14,6 +16,9 @@ function lea(total: number, accessories: string[] = []) {
   };
 }
 
+/** The end of the creature's name when it wears these accessories. */
+const wearing = (...worn: { label: string }[]) =>
+  new RegExp(`, avec ${worn.map(({ label }) => label.toLowerCase()).join(", ")}$`);
 const creature = (page: Page) => page.getByRole("img", { name: /^Créature / });
 const wardrobe = (page: Page) => page.getByRole("list", { name: "Accessoires de Léa" });
 const tile = (page: Page, label: string) =>
@@ -22,13 +27,13 @@ const tile = (page: Page, label: string) =>
 test("a tap puts an unlocked accessory on, another takes it off, and both are saved", async ({
   page,
 }) => {
-  const fake = await signInToChild(page, lea(beanie.threshold));
+  const fake = await signInToChild(page, lea(bow.threshold));
   await expect(tile(page, bow.label)).toHaveAttribute("aria-pressed", "false");
   await expect(creature(page).locator("[data-accessory]")).toHaveCount(0);
 
   await tile(page, bow.label).click();
   await expect(tile(page, bow.label)).toHaveAttribute("aria-pressed", "true");
-  await expect(creature(page)).toHaveAccessibleName(/, avec nœud$/);
+  await expect(creature(page)).toHaveAccessibleName(wearing(bow));
   await expect(creature(page).locator(`[data-accessory="${bow.id}"]`)).toHaveCount(1);
 
   await tile(page, bow.label).click();
@@ -40,9 +45,9 @@ test("a tap puts an unlocked accessory on, another takes it off, and both are sa
 test("locked accessories show the points that unlock them, and cannot be put on", async ({
   page,
 }) => {
-  await signInToChild(page, lea(beanie.threshold));
-  await expect(wardrobe(page).getByRole("button")).toHaveText([bow.label, beanie.label]);
-  for (const accessory of [glasses, scarf, cape, crown]) {
+  await signInToChild(page, lea(second.threshold));
+  await expect(wardrobe(page).getByRole("button")).toHaveText([bow.label, second.label]);
+  for (const accessory of ACCESSORIES.slice(2)) {
     const locked = wardrobe(page).locator(`[data-accessory="${accessory.id}"]`);
     await expect(locked.getByTestId("threshold")).toHaveText(`${accessory.threshold} pts`);
     await expect(
@@ -54,7 +59,7 @@ test("locked accessories show the points that unlock them, and cannot be put on"
   }
 });
 
-test("the beanie and the flower crown take each other off", async ({ page }) => {
+test("the two hats take each other off", async ({ page }) => {
   const fake = await signInToChild(page, lea(crown.threshold, [bow.id]));
   await tile(page, beanie.label).click();
   await tile(page, crown.label).click();
@@ -62,7 +67,7 @@ test("the beanie and the flower crown take each other off", async ({ page }) => 
   await expect(tile(page, crown.label)).toHaveAttribute("aria-pressed", "true");
   await expect(tile(page, beanie.label)).toHaveAttribute("aria-pressed", "false");
   await expect(tile(page, bow.label)).toHaveAttribute("aria-pressed", "true");
-  await expect(creature(page)).toHaveAccessibleName(/, avec nœud, couronne de fleurs$/);
+  await expect(creature(page)).toHaveAccessibleName(wearing(bow, crown));
   await expect.poll(() => fake.children.outfits.at(-1)).toEqual([bow.id, crown.id]);
 });
 
@@ -83,13 +88,13 @@ test("an outfit that cannot be saved is put back, with a message", async ({ page
 });
 
 test("the saved outfit is worn, except accessories locked again", async ({ page }) => {
-  // Glasses chosen earlier, but a point was undone since: they are locked again.
-  await signInToChild(page, lea(glasses.threshold - category.points, [bow.id, glasses.id]));
-  await expect(creature(page)).toHaveAccessibleName(/, avec nœud$/);
+  // The second accessory chosen earlier, but a point was undone since: they are locked again.
+  await signInToChild(page, lea(second.threshold - category.points, [bow.id, second.id]));
+  await expect(creature(page)).toHaveAccessibleName(wearing(bow));
   await expect(tile(page, bow.label)).toHaveAttribute("aria-pressed", "true");
   await expect(
-    wardrobe(page).locator(`[data-accessory="${glasses.id}"]`).getByTestId("threshold"),
-  ).toHaveText(`${glasses.threshold} pts`);
+    wardrobe(page).locator(`[data-accessory="${second.id}"]`).getByTestId("threshold"),
+  ).toHaveText(`${second.threshold} pts`);
 });
 
 test("an outfit changed on the other phone shows when the app comes back", async ({ page }) => {
@@ -100,7 +105,7 @@ test("an outfit changed on the other phone shows when the app comes back", async
   fake.children.list[0].accessories = [beanie.id];
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 
-  await expect(creature(page)).toHaveAccessibleName(/, avec bonnet$/);
+  await expect(creature(page)).toHaveAccessibleName(wearing(beanie));
   await expect(tile(page, beanie.label)).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -124,9 +129,7 @@ test("quick taps are saved in order, so the last outfit is kept", async ({ page 
   expect(fake.children.list[0].accessories).toEqual([beanie.id]);
 });
 
-test("every accessory is drawn at every stage after the egg, the cape behind the body", async ({
-  page,
-}) => {
+test("every accessory is drawn at every stage after the egg, over the body", async ({ page }) => {
   await page.goto("/demo/creature");
   for (const accessory of ACCESSORIES) {
     for (const stage of STAGES.slice(1)) {
@@ -137,14 +140,14 @@ test("every accessory is drawn at every stage after the egg, the cape behind the
       await expect(dressed).toBeVisible();
       const drawn = dressed.locator(`[data-accessory="${accessory.id}"]`);
       await expect(drawn).toHaveCount(1);
-      // Drawn before the body is drawn behind it: only the cape is.
+      // Drawn after the body, so nothing hides it.
       const behind = await drawn.evaluate((element) => {
         const body = element.closest("svg")?.querySelector('[data-part="creature"]');
         return (
           !!body && !!(element.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING)
         );
       });
-      expect(behind, `${accessory.id} at ${stage.id}`).toBe(accessory.id === cape.id);
+      expect(behind, `${accessory.id} at ${stage.id}`).toBe(false);
     }
   }
 });
