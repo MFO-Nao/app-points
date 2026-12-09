@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
 import { PRIMARY } from "@/components/ui/formStyles";
 import ProgressGauge from "@/components/ui/ProgressGauge";
@@ -24,6 +24,23 @@ export default function CreatureScreen({ child }: { child: Child }) {
   // Set at once, unlike state: a quick double tap must not give the points twice.
   const sendingNow = useRef(false);
 
+  // The creature celebrates every rise of the total, whichever phone gave the points.
+  const total = state.status === "ready" ? totalOf(state.totals, child.id) : null;
+  const [seen, setSeen] = useState(total);
+  const [reactions, setReactions] = useState(0);
+  if (total !== seen) {
+    // Adjusting state while rendering, as React recommends for values derived from props.
+    setSeen(total);
+    if (seen !== null && total !== null && total > seen) {
+      setReactions((count) => count + 1);
+      const reached = stageCrossed(seen, total, STAGES);
+      if (reached) setCelebrated(reached.id);
+    }
+  }
+  useEffect(() => {
+    if (reactions > 0) creature.current?.react();
+  }, [reactions]);
+
   // Wait for the saved points rather than flash an egg with 0 points.
   if (state.status === "loading") return <main className="flex-1" aria-busy="true" />;
   if (state.status === "failed") {
@@ -39,8 +56,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
     );
   }
 
-  const total = totalOf(state.totals, child.id);
-  const { stage, next, pointsToNext, ratio } = progressFor(total, STAGES);
+  const { stage, next, pointsToNext, ratio } = progressFor(total ?? 0, STAGES);
   const palette = PALETTES.find((candidate) => candidate.id === child.color);
   const remaining = next
     ? `Encore ${pointsToNext} points avant ${next.label}`
@@ -61,10 +77,8 @@ export default function CreatureScreen({ child }: { child: Child }) {
     setSending(false);
     // Nothing was saved: the sheet stays open so the parent can try again.
     if (!result.ok) return setError(POINTS_GIVE_MESSAGES[result.reason]);
+    // The new total makes the creature react, as for points given on the other phone.
     setSheetOpen(false);
-    creature.current?.react();
-    const reached = stageCrossed(total, total + result.value.points, STAGES);
-    if (reached) setCelebrated(reached.id);
   }
 
   return (
