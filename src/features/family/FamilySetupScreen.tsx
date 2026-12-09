@@ -23,6 +23,13 @@ export default function FamilySetupScreen({ onReady }: { onReady: (family: Famil
     setBusy(true);
     setError(null);
     const result = await familyRepository.createFamily();
+    if (!result.ok && result.reason === "already-in-family") {
+      // An earlier tap created the family but its answer was lost: show that family.
+      const existing = await familyRepository.loadMyFamily();
+      setBusy(false);
+      if (existing.ok && existing.value) return setCreated(existing.value);
+      return setError(FAMILY_MESSAGES[existing.ok ? "unknown" : existing.reason]);
+    }
     setBusy(false);
     if (result.ok) setCreated(result.value);
     else setError(FAMILY_MESSAGES[result.reason]);

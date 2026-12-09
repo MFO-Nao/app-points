@@ -24,6 +24,30 @@ test("creating a family shows its code, also found in the settings", async ({ pa
   await expect(page.getByTestId("parent-count")).toHaveText(/1 parent pour l'instant/);
 });
 
+test("a family created by a lost earlier tap is shown instead of an error", async ({ page }) => {
+  await signIn(page, null);
+  // The family is created on the server, but the network drops before the app reads it
+  // back (supabase-js retries, so every read fails until the parent taps again).
+  let creations = 0;
+  await page.route("**/rest/v1/rpc/create_family*", async (route) => {
+    creations += 1;
+    await route.fallback();
+  });
+  await page.route("**/rest/v1/families*", (route) =>
+    creations === 1 ? route.abort("internetdisconnected") : route.fallback(),
+  );
+  const create = page.getByRole("button", { name: "Créer notre famille" });
+  await create.click();
+  // After supabase-js's 3 retries, 1 + 2 + 4 seconds apart.
+  await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveText(/Pas de connexion/, {
+    timeout: 15_000,
+  });
+
+  await create.click();
+  await expect(page.getByText("Ta famille est créée")).toBeVisible();
+  await expect(page.getByTestId("family-code")).toHaveText(FAMILY_CODE);
+});
+
 test("the second parent joins with the code, typed in any case", async ({ page }) => {
   await signIn(page, null);
   await page.getByRole("button", { name: "J'ai un code" }).click();
