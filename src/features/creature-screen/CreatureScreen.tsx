@@ -23,8 +23,8 @@ import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
 import GivePointsSheet from "@/features/give-points/GivePointsSheet";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { POINTS_GIVE_MESSAGES, POINTS_LOAD_MESSAGES } from "@/features/points/pointsMessages";
-import Wardrobe from "@/features/wardrobe/Wardrobe";
 import { playSound } from "@/features/sound/soundPlayer";
+import Wardrobe from "@/features/wardrobe/Wardrobe";
 import { WARDROBE_MESSAGES } from "@/features/wardrobe/wardrobeMessages";
 
 /** A celebration waiting to be shown, once the ones before it are closed; `rise` numbers the

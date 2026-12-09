@@ -7,6 +7,10 @@ import type { Page } from "@playwright/test";
 export async function fakeAudio(page: Page) {
   await page.addInitScript(() => {
     const played: number[] = [];
+    // The event being handled each time the app asks the audio to start (null outside one).
+    const resumedDuring: (string | null)[] = [];
+    (window as unknown as { __resumedDuring: typeof resumedDuring }).__resumedDuring =
+      resumedDuring;
     (window as unknown as { __played: number[] }).__played = played;
     const param = () => ({
       value: 0,
@@ -21,6 +25,7 @@ export async function fakeAudio(page: Page) {
       currentTime = 0;
       destination = {};
       resume() {
+        resumedDuring.push(window.event?.type ?? null);
         this.state = "running";
         return Promise.resolve();
       }
@@ -33,7 +38,10 @@ export async function fakeAudio(page: Page) {
           type: "sine",
           frequency,
           connect: (node: unknown) => node,
-          start: () => played.push(frequency.value),
+          // The silent note that starts the audio has no frequency set: it is not a sound.
+          start: () => {
+            if (frequency.value > 0) played.push(frequency.value);
+          },
           stop: () => {},
         };
       }
@@ -43,5 +51,10 @@ export async function fakeAudio(page: Page) {
   return {
     /** Starting frequencies of the notes played so far. */
     played: () => page.evaluate(() => (window as unknown as { __played: number[] }).__played),
+    /** For each start of the audio, the event it happened in (Safari only allows a touch). */
+    resumedDuring: () =>
+      page.evaluate(
+        () => (window as unknown as { __resumedDuring: (string | null)[] }).__resumedDuring,
+      ),
   };
 }

@@ -1,4 +1,4 @@
-import { browserStorage } from "./legacyLocalPoints";
+import { browserStorage } from "./browserStorage";
 
 /**
  * Whether the app plays sounds, chosen in the settings. Kept on the phone: each parent chooses

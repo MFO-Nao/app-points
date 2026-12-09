@@ -39,6 +39,10 @@ test("a new stage plays the fanfare, a new accessory the chime", async ({ page }
   await signInToChild(page, startingWith(baby.threshold - category.points));
   await give(page);
   await expect(page.getByRole("dialog", { name: "Ton œuf a éclos !" })).toBeVisible();
+  // The fanfare plays after the points are saved, out of the touch: the audio was started
+  // during a touch Safari accepts, before that.
+  const starts = await audio.resumedDuring();
+  expect(["click", "touchend"]).toContain(starts[0]);
   await expect.poll(audio.played).toEqual(notes("evolution"));
   await page.getByRole("dialog", { name: "Ton œuf a éclos !" }).click();
 

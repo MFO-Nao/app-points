@@ -3,7 +3,9 @@ import { SOUNDS, type SoundName } from "./sounds";
 
 /**
  * Plays the app's sounds with the Web Audio API, unless they are turned off in the settings.
- * Safari only lets a page make sound after a touch: the audio is started on the first one.
+ * Safari only lets a page make sound after a touch (a `touchend` or a `click`, not a
+ * `pointerdown`): the audio is started on the first one, whether sounds are on or not, so that
+ * sounds played later, out of a touch (a celebration), are heard.
  */
 
 type AudioContextClass = typeof AudioContext;
@@ -25,13 +27,35 @@ function audio(): AudioContext | null {
   return context;
 }
 
-/** Starts the audio on the first touch, as Safari requires. Call once, in the browser. */
-export function unlockAudioOnFirstTouch(): void {
-  const unlock = () => {
-    if (soundSetting.isOn()) void audio()?.resume();
-    document.removeEventListener("pointerdown", unlock);
-  };
-  document.addEventListener("pointerdown", unlock);
+const UNLOCKING_EVENTS = ["touchend", "click"] as const;
+
+/**
+ * Starts the audio on the first touch that Safari accepts, and keeps trying on the next touches
+ * until it runs. Returns a function that stops listening.
+ */
+export function unlockAudioOnFirstTouch(): () => void {
+  const stop = () =>
+    UNLOCKING_EVENTS.forEach((type) => document.removeEventListener(type, unlock, true));
+  function unlock() {
+    const output = audio();
+    if (!output) return stop();
+    try {
+      // A silent note played during the touch is what lets Safari make sound afterwards.
+      const silence = output.createGain();
+      silence.gain.value = 0;
+      const oscillator = output.createOscillator();
+      oscillator.connect(silence).connect(output.destination);
+      oscillator.start();
+      oscillator.stop(output.currentTime + 0.01);
+      void output.resume().then(() => {
+        if (output.state === "running") stop();
+      });
+    } catch {
+      // Audio refused: try again on the next touch.
+    }
+  }
+  UNLOCKING_EVENTS.forEach((type) => document.addEventListener(type, unlock, true));
+  return stop;
 }
 
 /** Plays a sound, if sounds are on. Never fails: a phone without audio simply stays quiet. */
@@ -40,7 +64,8 @@ export function playSound(name: SoundName): void {
   const output = audio();
   if (!output) return;
   try {
-    if (output.state === "suspended") void output.resume();
+    // Suspended, or interrupted by a call or the background on iPhone.
+    if (output.state !== "running") void output.resume();
     const now = output.currentTime;
     for (const note of SOUNDS[name]) {
       const start = now + note.start;

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { CategoryId } from "@/config/game";
-import { browserStorage, forgetLocalPoints } from "@/data/legacyLocalPoints";
+import { browserStorage } from "@/data/browserStorage";
+import { forgetLocalPoints } from "@/data/legacyLocalPoints";
 import { pointsRepository } from "@/data/pointsRepository";
 import { useFamily } from "@/features/family/FamilyContext";
 import { PointsContext, type PointsState } from "./PointsContext";
