@@ -5,11 +5,22 @@ import { PGlite } from "@electric-sql/pglite";
 const migrationsDir = join(import.meta.dirname, "..", "migrations");
 
 /**
- * The parts of a Supabase database the migrations rely on: the auth schema with
- * auth.uid(), the anon and authenticated roles, and Supabase's default grants
- * (every new table and function in public is open to both roles until a migration
- * revokes it). Keeping those grants means the tests catch a missing revoke.
+ * How a Supabase project hands new tables and functions to the API roles:
+ * - "open": older projects grant everything in public to anon and authenticated, so a
+ *   missing revoke leaves a hole;
+ * - "closed": recent projects grant nothing on new tables, so a missing grant leaves
+ *   parents unable to read their own data.
+ * Migrations must be right in both, so the tests run in both.
  */
+export const GRANT_MODES = ["open", "closed"] as const;
+export type GrantMode = (typeof GRANT_MODES)[number];
+
+const OPEN_DEFAULT_GRANTS = `
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant all on functions to anon, authenticated;
+`;
+
+/** The parts of a Supabase database the migrations rely on: auth.uid() and the API roles. */
 const SUPABASE_BASE = `
   create role anon nologin;
   create role authenticated nologin;
@@ -21,14 +32,13 @@ const SUPABASE_BASE = `
   grant usage on schema auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
   grant usage on schema public to anon, authenticated;
-  alter default privileges in schema public grant all on tables to anon, authenticated;
-  alter default privileges in schema public grant all on functions to anon, authenticated;
 `;
 
 /** A fresh database with every migration applied, in file name order. */
-export async function createDatabase(): Promise<PGlite> {
+export async function createDatabase(mode: GrantMode): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(SUPABASE_BASE);
+  if (mode === "open") await db.exec(OPEN_DEFAULT_GRANTS);
   for (const file of readdirSync(migrationsDir)
     .filter((f) => f.endsWith(".sql"))
     .sort()) {
