@@ -63,6 +63,7 @@ src/
   config/theme.ts      # nom de l'app et couleurs de l'interface (miroir dans app/globals.css)
 e2e/                   # tests Playwright
 supabase/migrations/   # migrations SQL, RLS incluse
+supabase/tests/        # tests des migrations et de la RLS sur PGlite (Postgres dans Node)
 docs/adr/              # décisions d'architecture (une note courte par décision)
 docs/reference/        # prototype créature V0 (référence visuelle)
 public/                # fichiers statiques (vide pour l'instant)
@@ -73,6 +74,8 @@ PWA : le manifeste est généré par `src/app/manifest.ts`, les icônes par `src
 Créature : `<Creature stage color />` dessine la créature en SVG (voir `docs/adr/0003-creature-svg.md`). Les stades et palettes viennent de `game.ts`, les formes restent dans le composant. La page `/demo/creature` montre toutes les combinaisons pour relire le visuel.
 
 Connexion : code à 6 chiffres par e-mail avec Supabase Auth, session côté navigateur, `AuthGate` devant l'accueil (voir `docs/adr/0006-auth-otp.md`).
+
+Famille : tables `families` et `family_members`, écriture uniquement par les fonctions SQL `create_family` et `join_family`, deux parents au plus, RLS testée sur PGlite dans `supabase/tests` (voir `docs/adr/0007-family.md`). `AuthGate` et `FamilyGate` vivent dans `src/app/(family)/layout.tsx`, partagé par l'accueil et `/reglages`.
 
 Points (itération 1) : journal local dans `src/data/localPointsRepository.ts`, provisoire jusqu'à la US-10 (voir `docs/adr/0005-local-points.md`). Zod valide les données relues aux frontières de `src/data`.
 

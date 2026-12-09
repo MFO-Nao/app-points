@@ -8,7 +8,8 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/**/*.test.{ts,tsx}"],
+    // supabase/tests: migrations and row level security, on Postgres running in Node (PGlite).
+    include: ["src/**/*.test.{ts,tsx}", "supabase/tests/**/*.test.ts"],
     environment: "node",
     coverage: {
       provider: "v8",

@@ -67,8 +67,10 @@ test("the session stays open after the app is closed and reopened", async ({ pag
   await expect(reopened.getByLabel("Ton adresse e-mail")).toHaveCount(0);
 });
 
-test("signing out goes back to the sign-in screen", async ({ page }) => {
+test("signing out, from the settings, goes back to the sign-in screen", async ({ page }) => {
   await signIn(page);
+  await expect(page.getByRole("button", { name: "Se déconnecter" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Réglages" }).click();
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await expect(page.getByLabel("Ton adresse e-mail")).toBeVisible();
   await page.reload();
