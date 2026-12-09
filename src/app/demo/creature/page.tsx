@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
+import AccessoryIcon from "@/components/creature/AccessoryIcon";
 import Creature from "@/components/creature/Creature";
-import { PALETTES, STAGES } from "@/config/game";
+import { ACCESSORIES, PALETTES, STAGES } from "@/config/game";
 import CelebrationDemo from "@/features/celebration/CelebrationDemo";
 
 export const metadata: Metadata = {
   title: "Démo créature",
 };
 
-/** Every stage in every color, to review the creature's look. */
+/** Every stage in every color, and every accessory, to review the creature's look. */
 export default function CreatureDemoPage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8">
@@ -16,6 +17,23 @@ export default function CreatureDemoPage() {
         <p className="text-foreground/70">Touche une créature pour la faire réagir.</p>
       </header>
       <CelebrationDemo />
+      <section aria-labelledby="accessories">
+        <h2 id="accessories" className="mb-3 text-xl font-bold">
+          Accessoires
+        </h2>
+        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+          {ACCESSORIES.map((accessory) => (
+            <li key={accessory.id}>
+              <figure className="flex flex-col items-center gap-1 rounded-2xl bg-white/70 p-2">
+                <AccessoryIcon id={accessory.id} decorative className="size-20" />
+                <figcaption className="text-foreground/70 text-center text-sm">
+                  {accessory.label} · {accessory.threshold} pts
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </section>
       {PALETTES.map((palette) => (
         <section key={palette.id} aria-labelledby={`palette-${palette.id}`}>
           <h2 id={`palette-${palette.id}`} className="mb-3 text-xl font-bold">
