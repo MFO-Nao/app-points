@@ -4,14 +4,15 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { PRIMARY, SECONDARY } from "@/components/ui/formStyles";
 import CreatureScreen from "@/features/creature-screen/CreatureScreen";
+import HistoryScreen from "@/features/history/HistoryScreen";
 import { useChildren } from "./ChildrenContext";
 import { CHILDREN_MESSAGES } from "./childrenMessages";
 
 const SCREEN =
   "mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 px-6 text-center";
 
-/** The creature of the child named in the address (/enfants/<id>). */
-export default function ChildScreen() {
+/** A screen of the child named in the address: their creature (/enfants/<id>) or history. */
+export default function ChildScreen({ view }: { view: "creature" | "history" }) {
   const { childId } = useParams<{ childId: string }>();
   const { state, reload } = useChildren();
 
@@ -41,5 +42,5 @@ export default function ChildScreen() {
       </main>
     );
   }
-  return <CreatureScreen child={child} />;
+  return view === "history" ? <HistoryScreen child={child} /> : <CreatureScreen child={child} />;
 }

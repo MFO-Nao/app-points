@@ -15,6 +15,8 @@ export type PointsStore = {
   reload(): void;
   /** Records points for a child; once saved, the child's total includes them. */
   give(childId: string, categoryId: CategoryId): Promise<PointsResult<PointEvent>>;
+  /** Undoes a point given by mistake; once done, the totals are read again. */
+  undo(id: string): Promise<PointsResult<void>>;
 };
 
 /** A child's total: 0 until they get their first points. */

@@ -82,6 +82,12 @@ export default function PointsProvider({ children }: { children: ReactNode }) {
         }
         return result;
       },
+      async undo(id: string) {
+        const result = await pointsRepository.undoPoint(id);
+        // The database knows how many points the undone line was worth: read the totals again.
+        if (result.ok) await load(true);
+        return result;
+      },
     }),
     [state, load],
   );

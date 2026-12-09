@@ -6,5 +6,5 @@ export const instant = false;
 
 /** The child is read from the address in the browser, once the family's children are loaded. */
 export default function ChildPage() {
-  return <ChildScreen />;
+  return <ChildScreen view="creature" />;
 }
