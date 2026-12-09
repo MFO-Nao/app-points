@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { INPUT, PRIMARY, SECONDARY } from "@/components/ui/formStyles";
 import { APP_NAME } from "@/config/theme";
 import { authRepository, type AuthFailure } from "@/data/authRepository";
 
@@ -11,12 +12,6 @@ const MESSAGES: Record<AuthFailure, string> = {
   network: "Pas de connexion. Vérifie le réseau et réessaie.",
   unknown: "Un problème est survenu. Réessaie dans un instant.",
 };
-
-const INPUT =
-  "min-h-14 w-full rounded-2xl border-2 border-transparent bg-white px-5 text-lg outline-none focus:border-foreground/40";
-const PRIMARY =
-  "bg-foreground text-background min-h-14 w-full rounded-2xl text-lg font-extrabold active:scale-[0.98] disabled:opacity-60";
-const SECONDARY = "min-h-11 font-bold underline underline-offset-4";
 
 /** Two steps: the parent types their e-mail, then the 6-digit code received by e-mail. */
 export default function LoginScreen() {
