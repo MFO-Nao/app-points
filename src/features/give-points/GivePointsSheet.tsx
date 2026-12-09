@@ -6,34 +6,35 @@ import styles from "./give-points-sheet.module.css";
 
 type GivePointsSheetProps = {
   open: boolean;
+  /** Points are being saved: the categories wait, so a double tap gives them only once. */
+  busy: boolean;
+  /** Why the last points could not be saved, or null. */
+  error: string | null;
   onClose: () => void;
   onGive: (categoryId: CategoryId) => void;
 };
 
 /** « Donner des points » sheet: one big button per category of the game config. */
-export default function GivePointsSheet({ open, onClose, onGive }: GivePointsSheetProps) {
+export default function GivePointsSheet({
+  open,
+  busy,
+  error,
+  onClose,
+  onGive,
+}: GivePointsSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  // One point per opening: a quick double tap must not give the points twice.
-  const given = useRef(false);
 
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
     if (open && !element.open) {
-      given.current = false;
       element.showModal();
       // Focus the title, not the first category: no button looks selected, and VoiceOver reads the title.
       title.current?.focus();
     }
     if (!open && element.open) element.close();
   }, [open]);
-
-  function give(categoryId: CategoryId) {
-    if (given.current) return;
-    given.current = true;
-    onGive(categoryId);
-  }
 
   // A tap on the backdrop lands on the dialog itself, outside its content.
   function closeOnBackdrop(event: MouseEvent<HTMLDialogElement>) {
@@ -48,7 +49,10 @@ export default function GivePointsSheet({ open, onClose, onGive }: GivePointsShe
       onClose={onClose}
       onClick={closeOnBackdrop}
     >
-      <div className="flex flex-col gap-3 px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div
+        aria-busy={busy}
+        className="flex flex-col gap-3 px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+      >
         <h2
           ref={title}
           id="give-points-title"
@@ -57,13 +61,19 @@ export default function GivePointsSheet({ open, onClose, onGive }: GivePointsShe
         >
           Donner des points
         </h2>
+        {error && (
+          <p role="alert" className="text-danger text-center font-bold">
+            {error}
+          </p>
+        )}
         <ul className="flex flex-col gap-3">
           {CATEGORIES.map((category) => (
             <li key={category.id}>
               <button
                 type="button"
-                onClick={() => give(category.id)}
-                className="flex min-h-14 w-full items-center justify-between rounded-2xl bg-white px-5 text-left text-lg font-bold active:scale-[0.98]"
+                disabled={busy}
+                onClick={() => onGive(category.id)}
+                className="flex min-h-14 w-full items-center justify-between rounded-2xl bg-white px-5 text-left text-lg font-bold active:scale-[0.98] disabled:opacity-60"
               >
                 <span>{category.label}</span>
                 <span className="text-foreground/60">+{category.points}</span>
