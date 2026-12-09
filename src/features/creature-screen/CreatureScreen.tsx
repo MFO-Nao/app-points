@@ -1,24 +1,26 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
 import ProgressGauge from "@/components/ui/ProgressGauge";
-import SettingsLink from "@/components/ui/SettingsLink";
-import { PALETTES, STAGES, type CategoryId, type PaletteId, type StageId } from "@/config/game";
-import { localPointsRepository } from "@/data/localPointsRepository";
+import { PALETTES, STAGES, type CategoryId, type StageId } from "@/config/game";
+import type { Child } from "@/data/childrenRepository";
+import { localPointsRepository, type LocalPointEvent } from "@/data/localPointsRepository";
 import { progressFor, stageCrossed, totalPoints } from "@/domain/progress";
 import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
 import GivePointsSheet from "@/features/give-points/GivePointsSheet";
 
-/** Until children and their colors exist (US-09), the local creature is mint. */
-const LOCAL_CREATURE_COLOR: PaletteId = "mint";
-
 /** Nothing to show on the server: points live in the phone's local storage. */
 const noEventsOnServer = () => null;
 
-/** One creature, its progress towards the next stage, and the « Donner des points » sheet. */
-export default function CreatureScreen() {
-  const events = useSyncExternalStore(
+function pointsOf(childId: string, events: readonly LocalPointEvent[]): number {
+  return totalPoints(events.filter((event) => event.childId === childId));
+}
+
+/** A child's creature, its progress towards the next stage, and the « Donner des points » sheet. */
+export default function CreatureScreen({ child }: { child: Child }) {
+  const allEvents = useSyncExternalStore(
     localPointsRepository.subscribe,
     localPointsRepository.loadEvents,
     noEventsOnServer,
@@ -27,33 +29,46 @@ export default function CreatureScreen() {
   const [celebrated, setCelebrated] = useState<StageId | null>(null);
   const creature = useRef<CreatureHandle>(null);
 
-  // Wait for the stored points rather than flash an egg with 0 points.
-  if (events === null) return <main className="flex-1" aria-busy="true" />;
+  const total = useMemo(
+    () => (allEvents === null ? null : pointsOf(child.id, allEvents)),
+    [allEvents, child.id],
+  );
 
-  const total = totalPoints(events);
-  const { stage, next, pointsToNext, ratio } = progressFor(total, STAGES);
-  const palette = PALETTES.find((candidate) => candidate.id === LOCAL_CREATURE_COLOR);
+  // Wait for the stored points rather than flash an egg with 0 points.
+  if (total === null) return <main className="flex-1" aria-busy="true" />;
+
+  const before: number = total;
+  const { stage, next, pointsToNext, ratio } = progressFor(before, STAGES);
+  const palette = PALETTES.find((candidate) => candidate.id === child.color);
   const remaining = next
     ? `Encore ${pointsToNext} points avant ${next.label}`
     : "Forme finale atteinte";
 
   function give(categoryId: CategoryId) {
-    localPointsRepository.addEvent(categoryId);
+    localPointsRepository.addEvent(child.id, categoryId);
     setSheetOpen(false);
     creature.current?.react();
-    const after = totalPoints(localPointsRepository.loadEvents());
-    const reached = stageCrossed(total, after, STAGES);
+    const after = pointsOf(child.id, localPointsRepository.loadEvents());
+    const reached = stageCrossed(before, after, STAGES);
     if (reached) setCelebrated(reached.id);
   }
 
   return (
-    <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-6 px-6 pt-10 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <h1 className="sr-only">Ma créature</h1>
-      <SettingsLink className="absolute top-2 right-3" />
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-6 px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <header className="flex w-full items-center gap-2">
+        <Link
+          href="/"
+          aria-label="Retour aux enfants"
+          className="-ml-3 flex min-h-11 min-w-11 items-center justify-center text-3xl font-extrabold"
+        >
+          ‹
+        </Link>
+        <h1 className="text-3xl font-extrabold tracking-tight">{child.firstName}</h1>
+      </header>
       <Creature
         ref={creature}
         stage={stage.id}
-        color={LOCAL_CREATURE_COLOR}
+        color={child.color}
         interactive
         className="w-full max-w-xs"
       />
@@ -83,7 +98,7 @@ export default function CreatureScreen() {
       {celebrated && (
         <EvolutionCelebration
           stage={celebrated}
-          color={LOCAL_CREATURE_COLOR}
+          color={child.color}
           onClose={() => setCelebrated(null)}
         />
       )}
