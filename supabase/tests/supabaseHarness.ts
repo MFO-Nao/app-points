@@ -1,0 +1,59 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+
+const migrationsDir = join(import.meta.dirname, "..", "migrations");
+
+/**
+ * The parts of a Supabase database the migrations rely on: the auth schema with
+ * auth.uid(), the anon and authenticated roles, and Supabase's default grants
+ * (every new table and function in public is open to both roles until a migration
+ * revokes it). Keeping those grants means the tests catch a missing revoke.
+ */
+const SUPABASE_BASE = `
+  create role anon nologin;
+  create role authenticated nologin;
+  create schema auth;
+  create table auth.users (id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as $$
+    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  $$;
+  grant usage on schema auth to anon, authenticated;
+  grant execute on function auth.uid() to anon, authenticated;
+  grant usage on schema public to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant all on functions to anon, authenticated;
+`;
+
+/** A fresh database with every migration applied, in file name order. */
+export async function createDatabase(): Promise<PGlite> {
+  const db = new PGlite();
+  await db.exec(SUPABASE_BASE);
+  for (const file of readdirSync(migrationsDir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()) {
+    await db.exec(readFileSync(join(migrationsDir, file), "utf8"));
+  }
+  return db;
+}
+
+export async function createUser(db: PGlite, id: string): Promise<string> {
+  await db.query("insert into auth.users (id) values ($1)", [id]);
+  return id;
+}
+
+/**
+ * Runs queries as a signed-in parent, the way PostgREST does: role authenticated
+ * and the user id in the JWT claims. Pass null for a visitor with the anon key.
+ */
+export async function as<T>(
+  db: PGlite,
+  userId: string | null,
+  run: (tx: Pick<PGlite, "query">) => Promise<T>,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.exec(`set local role ${userId ? "authenticated" : "anon"}`);
+    await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [userId ?? ""]);
+    return run(tx);
+  });
+}
