@@ -136,3 +136,61 @@ describe("pointsRepository.givePoints", () => {
     });
   });
 });
+
+describe("pointsRepository.watchPoints", () => {
+  const FAMILY = "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b";
+
+  function fakeRealtime() {
+    let onChange: (() => void) | undefined;
+    let onStatus: ((status: string) => void) | undefined;
+    const channel = {
+      on: vi.fn((_type: string, _filter: unknown, callback: () => void) => {
+        onChange = callback;
+        return channel;
+      }),
+      subscribe: vi.fn((callback: (status: string) => void) => {
+        onStatus = callback;
+        return channel;
+      }),
+    };
+    const client = { channel: vi.fn(() => channel), removeChannel: vi.fn(async () => "ok") };
+    return {
+      client,
+      channel,
+      change: () => onChange?.(),
+      status: (status: string) => onStatus?.(status),
+      repository: createPointsRepository(() => client as never),
+    };
+  }
+
+  it("listens to the family's point changes, and stops when asked", () => {
+    const realtime = fakeRealtime();
+    const listener = vi.fn();
+    const stop = realtime.repository.watchPoints(FAMILY, listener);
+
+    expect(realtime.client.channel).toHaveBeenCalledWith(`points:${FAMILY}`);
+    expect(realtime.channel.on).toHaveBeenCalledWith(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "point_events", filter: `family_id=eq.${FAMILY}` },
+      expect.any(Function),
+    );
+    realtime.change();
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    stop();
+    expect(realtime.client.removeChannel).toHaveBeenCalledWith(realtime.channel);
+  });
+
+  it("asks for a fresh read each time the connection is (re)established", () => {
+    const realtime = fakeRealtime();
+    const listener = vi.fn();
+    realtime.repository.watchPoints(FAMILY, listener);
+
+    realtime.status("SUBSCRIBED");
+    realtime.status("CHANNEL_ERROR");
+    realtime.status("TIMED_OUT");
+    expect(listener).toHaveBeenCalledTimes(1);
+    realtime.status("SUBSCRIBED");
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+});

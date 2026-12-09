@@ -26,13 +26,18 @@ export type PointsFailure = "network" | "unknown";
 
 export type PointsResult<T> = { ok: true; value: T } | { ok: false; reason: PointsFailure };
 
-type DataClient = Pick<SupabaseClient, "from">;
+type DataClient = Pick<SupabaseClient, "from" | "channel" | "removeChannel">;
 
 export type PointsRepository = {
   /** Each child's total, summed by the database. */
   listTotals(): Promise<PointsResult<PointTotals>>;
   /** Records the points of a category for a child. */
   givePoints(childId: string, categoryId: CategoryId): Promise<PointsResult<PointEvent>>;
+  /**
+   * Calls `onChange` whenever the family's points may have changed: a point given or removed on
+   * any phone, or a connection (re)established after a gap. Returns a function that stops watching.
+   */
+  watchPoints(familyId: string, onChange: () => void): () => void;
 };
 
 const EVENT_COLUMNS = "id, child_id, category_id, points, given_by, given_at";
@@ -101,7 +106,26 @@ export function createPointsRepository(client: () => DataClient): PointsReposito
     }
   }
 
-  return { listTotals, givePoints };
+  function watchPoints(familyId: string, onChange: () => void) {
+    const data = client();
+    // Realtime applies row level security too; the filter only spares other families' traffic.
+    const channel = data
+      .channel(`points:${familyId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "point_events", filter: `family_id=eq.${familyId}` },
+        () => onChange(),
+      )
+      .subscribe((status) => {
+        // Changes made while the connection was down are not replayed: read again once it is up.
+        if (status === "SUBSCRIBED") onChange();
+      });
+    return () => {
+      void data.removeChannel(channel);
+    };
+  }
+
+  return { listTotals, givePoints, watchPoints };
 }
 
 /** Shared repository for the app. */
