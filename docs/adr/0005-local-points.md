@@ -1,6 +1,6 @@
 # 0005 · Points en local : journal dans le stockage du téléphone, validé par Zod
 
-- Statut : acceptée (provisoire jusqu'à la US-10)
+- Statut : remplacée par l'ADR 0009 (US-10)
 - Date : 2026-12-08
 
 ## Contexte
@@ -24,3 +24,7 @@ L'itération 1 doit montrer la mécanique aux enfants sans backend (US-05) : don
 ## Suite (US-09)
 
 Le journal passe en `eclo.pointEvents.v2` : chaque point porte le `childId` de l'enfant. Les points de la v1 sont laissés de côté (voir ADR 0008).
+
+## Suite (US-10)
+
+Remplacée par l'ADR 0009 : les points sont dans la table `point_events` de Supabase. Le journal local est supprimé et ses clés sont effacées du téléphone, sans transfert (points de test de l'itération 1).
