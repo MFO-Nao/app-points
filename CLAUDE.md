@@ -71,11 +71,11 @@ public/                # fichiers statiques (vide pour l'instant)
 
 PWA : le manifeste est généré par `src/app/manifest.ts`, les icônes par `src/app/icon.tsx` et `src/app/apple-icon.tsx` (voir `docs/adr/0002-pwa-icons.md`). Pas de fichier image à maintenir dans `public/`.
 
-Créature : `<Creature stage color />` dessine la créature en SVG (voir `docs/adr/0003-creature-svg.md`). Les stades et palettes viennent de `game.ts`, les formes restent dans le composant. Accessoires : 6, seuils dans `game.ts`, débloqués d'après le total (`src/domain/accessories.ts`, jamais stockés), dessinés par `AccessoryIcon` ; chaque déblocage a sa célébration, à la suite de celle du stade (voir `docs/adr/0012-accessories.md`). La page `/demo/creature` montre toutes les combinaisons pour relire le visuel.
+Créature : `<Creature stage color />` dessine la créature en SVG (voir `docs/adr/0003-creature-svg.md`). Les stades et palettes viennent de `game.ts`, les formes restent dans le composant. Accessoires : 6, seuils dans `game.ts`, débloqués d'après le total (`src/domain/accessories.ts`, jamais stockés), dessinés par `AccessoryIcon` ; chaque déblocage a sa célébration, à la suite de celle du stade (voir `docs/adr/0012-accessories.md`). Garde-robe sur l'écran de l'enfant : la créature porte les accessoires choisis et débloqués (`src/domain/wardrobe.ts`), placés par stade par `CreatureAccessories`, un seul chapeau à la fois (voir `docs/adr/0013-wardrobe.md`). La page `/demo/creature` montre toutes les combinaisons pour relire le visuel.
 
 Connexion : code à 6 chiffres par e-mail avec Supabase Auth, session côté navigateur, `AuthGate` devant l'accueil (voir `docs/adr/0006-auth-otp.md`).
 
-Enfants : table `children` par famille (RLS, lecture et ajout seulement), couleur vérifiée par l'app avec les palettes de `game.ts`, liste chargée par `ChildrenProvider` dans le layout ; accueil = liste des enfants, `/enfants/nouveau`, `/enfants/<id>` (voir `docs/adr/0008-children.md`).
+Enfants : table `children` par famille (RLS : lecture, ajout, et modification de la seule colonne `accessories`, la tenue choisie), couleur vérifiée par l'app avec les palettes de `game.ts`, liste chargée par `ChildrenProvider` dans le layout et relue au retour au premier plan ; accueil = liste des enfants, `/enfants/nouveau`, `/enfants/<id>` (voir `docs/adr/0008-children.md` et `0013-wardrobe.md`).
 
 Famille : tables `families` et `family_members`, écriture uniquement par les fonctions SQL `create_family` et `join_family`, deux parents au plus, RLS testée sur PGlite dans `supabase/tests` (voir `docs/adr/0007-family.md`). `AuthGate` et `FamilyGate` vivent dans `src/app/(family)/layout.tsx`, partagé par l'accueil et `/reglages`.
 

@@ -1,0 +1,23 @@
+# 0013 · Garde-robe : le choix de l'enfant enregistré, l'affichage dérivé
+
+- Statut : acceptée
+- Date : 2026-12-09
+
+## Contexte
+
+L'enfant choisit les accessoires que porte sa créature (US-14). Il regarde l'écran de l'un ou l'autre parent : la tenue doit être la même sur les deux téléphones. Les accessoires débloqués restent dérivés du total (ADR 0012).
+
+## Décision
+
+- **Seul le choix est stocké** : colonne `children.accessories` (liste d'identifiants, vide au départ). Les parents n'ont le droit de modifier que cette colonne, pour les enfants de leur famille (policy RLS `update`). La base n'exige que des identifiants simples ; l'app ignore ceux que le jeu ne connaît pas.
+- **Porté = choisi et débloqué** : `wornAccessories` dans `src/domain/wardrobe.ts`. Un accessoire reverrouillé par une annulation n'est plus dessiné mais reste choisi : il revient quand le seuil est repassé. L'œuf ne porte rien.
+- **Un emplacement par chapeau** : `slot: "hat"` dans `game.ts` pour le Bonnet et la Couronne de fleurs. `toggleAccessory` retire l'autre accessoire du même emplacement ; les autres se combinent.
+- **Affiché tout de suite** : `ChildrenProvider.dress` change la tenue à l'écran, l'enregistre, et remet l'ancienne avec un message si l'enregistrement échoue.
+- **Synchronisation simple** : la liste des enfants est relue au retour au premier plan. Pas de Realtime sur `children` : une tenue change rarement, et l'autre téléphone la voit à sa prochaine ouverture.
+- **Placement par stade** : `CreatureAccessories` place chaque accessoire (position, taille, inclinaison) pour chaque stade après l'œuf, devant le corps, sauf la cape, derrière. Les dessins viennent de `accessoryDrawings.tsx`, partagés avec `AccessoryIcon`. La page `/demo/creature` montre chaque accessoire à chaque stade et la tenue complète.
+
+## Conséquences
+
+- La garde-robe montre les 6 accessoires : un toucher pour les débloqués, le seuil pour les verrouillés.
+- Le nom accessible de la créature cite ce qu'elle porte (« …, avec nœud »).
+- Un nouvel accessoire demande un dessin, une ligne de placement par stade et, s'il va sur la tête, `slot: "hat"`.
