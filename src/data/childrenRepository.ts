@@ -1,12 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { PALETTES, type PaletteId } from "@/config/game";
+import { ACCESSORIES, PALETTES, type AccessoryId, type PaletteId } from "@/config/game";
 import { isFirstName, normalizeFirstName } from "@/domain/child";
 import { getSupabase } from "./supabaseClient";
 
-/** The children of the signed-in parent's family: list them, add one. */
+/** The children of the signed-in parent's family: list them, add one, dress them. */
 
-export type Child = { id: string; firstName: string; color: PaletteId };
+/** `accessories`: those the child chose to wear (worn only once unlocked, see src/domain/wardrobe). */
+export type Child = {
+  id: string;
+  firstName: string;
+  color: PaletteId;
+  accessories: AccessoryId[];
+};
 
 /** What can go wrong, in terms the screen can explain. */
 export type ChildrenFailure = "invalid-first-name" | "invalid-color" | "network" | "unknown";
@@ -19,16 +25,31 @@ export type ChildrenRepository = {
   /** The family's children, oldest first. */
   listChildren(): Promise<ChildrenResult<Child[]>>;
   addChild(firstName: string, color: PaletteId): Promise<ChildrenResult<Child>>;
+  /** Saves the accessories a child chose to wear. */
+  setAccessories(childId: string, accessories: AccessoryId[]): Promise<ChildrenResult<void>>;
 };
 
 const PALETTE_IDS = PALETTES.map((palette) => palette.id) as [PaletteId, ...PaletteId[]];
+const ACCESSORY_IDS: readonly string[] = ACCESSORIES.map((accessory) => accessory.id);
+const isAccessoryId = (id: string): id is AccessoryId => ACCESSORY_IDS.includes(id);
 
 // Row level security only returns the children of the caller's family.
 const childRowSchema = z
-  .object({ id: z.uuid(), first_name: z.string().refine(isFirstName), color: z.enum(PALETTE_IDS) })
-  .transform((row): Child => ({ id: row.id, firstName: row.first_name, color: row.color }));
+  .object({
+    id: z.uuid(),
+    first_name: z.string().refine(isFirstName),
+    color: z.enum(PALETTE_IDS),
+    // Accessories this version of the game does not have are left aside.
+    accessories: z.array(z.string()).default([]),
+  })
+  .transform((row): Child => ({
+    id: row.id,
+    firstName: row.first_name,
+    color: row.color,
+    accessories: row.accessories.filter(isAccessoryId),
+  }));
 
-const COLUMNS = "id, first_name, color";
+const COLUMNS = "id, first_name, color, accessories";
 
 /** postgrest-js answers status 0 when the request never reached the server. */
 function failureOf(status: number): ChildrenFailure {
@@ -69,7 +90,27 @@ export function createChildrenRepository(client: () => DataClient): ChildrenRepo
     }
   }
 
-  return { listChildren, addChild };
+  async function setAccessories(
+    childId: string,
+    accessories: AccessoryId[],
+  ): Promise<ChildrenResult<void>> {
+    try {
+      const { data, error, status } = await client()
+        .from("children")
+        .update({ accessories: accessories.filter(isAccessoryId) })
+        .eq("id", childId)
+        .select("id");
+      if (error) return { ok: false, reason: failureOf(status) };
+      // Row level security hides other families' children: nothing updated is a failure.
+      return Array.isArray(data) && data.length === 1
+        ? { ok: true, value: undefined }
+        : { ok: false, reason: "unknown" };
+    } catch {
+      return { ok: false, reason: "network" };
+    }
+  }
+
+  return { listChildren, addChild, setAccessories };
 }
 
 /** Shared repository for the app. */

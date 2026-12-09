@@ -1,26 +1,54 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { AccessoryId } from "@/config/game";
 import { childrenRepository, type Child } from "@/data/childrenRepository";
 import { ChildrenContext, type ChildrenState } from "./ChildrenContext";
 
-/** Loads the family's children once for every parent page, and keeps the list in step. */
+/** The child's outfit replaced, the other children untouched. */
+function withAccessories(
+  state: ChildrenState,
+  childId: string,
+  accessories: AccessoryId[],
+): ChildrenState {
+  if (state.status !== "ready") return state;
+  return {
+    status: "ready",
+    children: state.children.map((child) =>
+      child.id === childId ? { ...child, accessories } : child,
+    ),
+  };
+}
+
+/**
+ * Loads the family's children once for every parent page, and keeps the list in step: read again
+ * when the app comes back to the foreground, so an outfit changed on the other phone shows up.
+ */
 export default function ChildrenProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ChildrenState>({ status: "loading" });
+  // Only the latest read is shown, and no read sent before an outfit change can undo it.
+  const latest = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent: boolean) => {
+    const request = ++latest.current;
     const result = await childrenRepository.listChildren();
-    setState(
-      result.ok
-        ? { status: "ready", children: result.value }
-        : { status: "failed", reason: result.reason },
-    );
+    if (request !== latest.current) return;
+    setState((current) => {
+      if (result.ok) return { status: "ready", children: result.value };
+      // A background read that fails keeps the list on screen.
+      return silent && current.status === "ready"
+        ? current
+        : { status: "failed", reason: result.reason };
+    });
   }, []);
 
   useEffect(() => {
-    // Reading the children is a network call: its result arrives after the first render.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
+    void load(false);
+    function onVisible() {
+      if (document.visibilityState === "visible") void load(true);
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, [load]);
 
   const store = useMemo(
@@ -28,13 +56,13 @@ export default function ChildrenProvider({ children }: { children: ReactNode }) 
       state,
       reload() {
         setState({ status: "loading" });
-        void load();
+        void load(false);
       },
       added(child: Child) {
         // Without a loaded list, the new child alone would hide the others: read them all again.
         if (state.status !== "ready") {
           setState({ status: "loading" });
-          void load();
+          void load(false);
           return;
         }
         setState((current) =>
@@ -42,6 +70,27 @@ export default function ChildrenProvider({ children }: { children: ReactNode }) 
             ? { status: "ready", children: [...current.children, child] }
             : current,
         );
+      },
+      async dress(childId: string, accessories: AccessoryId[]) {
+        const before =
+          state.status === "ready"
+            ? state.children.find((child) => child.id === childId)?.accessories
+            : undefined;
+        // Shown at once; reads already on their way may still hold the old outfit.
+        latest.current++;
+        setState((current) => withAccessories(current, childId, accessories));
+        const result = await childrenRepository.setAccessories(childId, accessories);
+        if (!result.ok && before) {
+          // Not saved: back to the previous outfit, unless another tap has changed it since.
+          setState((current) => {
+            const now =
+              current.status === "ready"
+                ? current.children.find((child) => child.id === childId)?.accessories
+                : undefined;
+            return now === accessories ? withAccessories(current, childId, before) : current;
+          });
+        }
+        return result;
       },
     }),
     [state, load],

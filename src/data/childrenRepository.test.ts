@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { createChildrenRepository } from "./childrenRepository";
 
-const LEA = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", first_name: "Léa", color: "lavender" };
+const LEA = {
+  id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  first_name: "Léa",
+  color: "lavender",
+  accessories: ["bow", "crown-of-the-old-game", "beanie"],
+};
 const TOM = { id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", first_name: "Tom", color: "sun" };
 
 type Response = { data: unknown; error: { message: string } | null; status: number };
@@ -19,6 +24,10 @@ function fakeClient(response: Response | Error) {
     select: vi.fn(() => builder),
     order: vi.fn(answer),
     insert: vi.fn(() => builder),
+    update: vi.fn(() => builder),
+    eq: vi.fn(() => builder),
+    then: (resolve: (value: Response) => unknown, reject: (error: unknown) => unknown) =>
+      answer().then(resolve, reject),
     single: vi.fn(answer),
   };
   const client = { from: vi.fn(() => builder) };
@@ -31,12 +40,13 @@ describe("childrenRepository.listChildren", () => {
     expect(await repository.listChildren()).toEqual({
       ok: true,
       value: [
-        { id: LEA.id, firstName: "Léa", color: "lavender" },
-        { id: TOM.id, firstName: "Tom", color: "sun" },
+        // Accessories the game does not have are left aside; a row without any wears nothing.
+        { id: LEA.id, firstName: "Léa", color: "lavender", accessories: ["bow", "beanie"] },
+        { id: TOM.id, firstName: "Tom", color: "sun", accessories: [] },
       ],
     });
     expect(client.from).toHaveBeenCalledWith("children");
-    expect(builder.select).toHaveBeenCalledWith("id, first_name, color");
+    expect(builder.select).toHaveBeenCalledWith("id, first_name, color, accessories");
     expect(builder.order).toHaveBeenCalledWith("created_at", { ascending: true });
   });
 
@@ -63,10 +73,11 @@ describe("childrenRepository.listChildren", () => {
 
 describe("childrenRepository.addChild", () => {
   it("adds the child with a normalized first name, without sending a family", async () => {
-    const { builder, repository } = fakeClient(ok(LEA, 201));
+    // A new child wears nothing yet.
+    const { builder, repository } = fakeClient(ok({ ...LEA, accessories: [] }, 201));
     expect(await repository.addChild("  Léa ", "lavender")).toEqual({
       ok: true,
-      value: { id: LEA.id, firstName: "Léa", color: "lavender" },
+      value: { id: LEA.id, firstName: "Léa", color: "lavender", accessories: [] },
     });
     expect(builder.insert).toHaveBeenCalledWith({ first_name: "Léa", color: "lavender" });
   });
@@ -97,5 +108,40 @@ describe("childrenRepository.addChild", () => {
       ok: false,
       reason: "unknown",
     });
+  });
+});
+
+describe("childrenRepository.setAccessories", () => {
+  it("saves the outfit of a child", async () => {
+    const { client, builder, repository } = fakeClient(ok([{ id: LEA.id }]));
+    expect(await repository.setAccessories(LEA.id, ["bow", "glasses"])).toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(client.from).toHaveBeenCalledWith("children");
+    expect(builder.update).toHaveBeenCalledWith({ accessories: ["bow", "glasses"] });
+    expect(builder.eq).toHaveBeenCalledWith("id", LEA.id);
+  });
+
+  it("fails when no child was updated, and tells a network failure from a server error", async () => {
+    expect(await fakeClient(ok([])).repository.setAccessories(LEA.id, [])).toEqual({
+      ok: false,
+      reason: "unknown",
+    });
+    expect(await fakeClient(ok(null)).repository.setAccessories(LEA.id, [])).toEqual({
+      ok: false,
+      reason: "unknown",
+    });
+    expect(await fakeClient(failed(0)).repository.setAccessories(LEA.id, [])).toEqual({
+      ok: false,
+      reason: "network",
+    });
+    expect(await fakeClient(failed(500)).repository.setAccessories(LEA.id, [])).toEqual({
+      ok: false,
+      reason: "unknown",
+    });
+    expect(
+      await fakeClient(new TypeError("offline")).repository.setAccessories(LEA.id, []),
+    ).toEqual({ ok: false, reason: "network" });
   });
 });
