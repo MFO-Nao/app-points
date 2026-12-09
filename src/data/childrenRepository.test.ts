@@ -1,0 +1,101 @@
+import { describe, expect, it, vi } from "vitest";
+import { createChildrenRepository } from "./childrenRepository";
+
+const LEA = { id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", first_name: "Léa", color: "lavender" };
+const TOM = { id: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e", first_name: "Tom", color: "sun" };
+
+type Response = { data: unknown; error: { message: string } | null; status: number };
+
+const ok = (data: unknown, status = 200): Response => ({ data, error: null, status });
+const failed = (status: number): Response => ({ data: null, error: { message: "boom" }, status });
+
+/** A chainable fake of the few PostgREST builder calls the repository makes. */
+function fakeClient(response: Response | Error) {
+  const answer = vi.fn(async () => {
+    if (response instanceof Error) throw response;
+    return response;
+  });
+  const builder = {
+    select: vi.fn(() => builder),
+    order: vi.fn(answer),
+    insert: vi.fn(() => builder),
+    single: vi.fn(answer),
+  };
+  const client = { from: vi.fn(() => builder) };
+  return { client, builder, repository: createChildrenRepository(() => client as never) };
+}
+
+describe("childrenRepository.listChildren", () => {
+  it("lists the family's children, oldest first", async () => {
+    const { client, builder, repository } = fakeClient(ok([LEA, TOM]));
+    expect(await repository.listChildren()).toEqual({
+      ok: true,
+      value: [
+        { id: LEA.id, firstName: "Léa", color: "lavender" },
+        { id: TOM.id, firstName: "Tom", color: "sun" },
+      ],
+    });
+    expect(client.from).toHaveBeenCalledWith("children");
+    expect(builder.select).toHaveBeenCalledWith("id, first_name, color");
+    expect(builder.order).toHaveBeenCalledWith("created_at", { ascending: true });
+  });
+
+  it("refuses a child whose color is not a palette of the game", async () => {
+    const { repository } = fakeClient(ok([{ ...LEA, color: "black" }]));
+    expect(await repository.listChildren()).toEqual({ ok: false, reason: "unknown" });
+  });
+
+  it("tells a network failure from a server error", async () => {
+    expect(await fakeClient(failed(0)).repository.listChildren()).toEqual({
+      ok: false,
+      reason: "network",
+    });
+    expect(await fakeClient(failed(500)).repository.listChildren()).toEqual({
+      ok: false,
+      reason: "unknown",
+    });
+    expect(await fakeClient(new TypeError("offline")).repository.listChildren()).toEqual({
+      ok: false,
+      reason: "network",
+    });
+  });
+});
+
+describe("childrenRepository.addChild", () => {
+  it("adds the child with a normalized first name, without sending a family", async () => {
+    const { builder, repository } = fakeClient(ok(LEA, 201));
+    expect(await repository.addChild("  Léa ", "lavender")).toEqual({
+      ok: true,
+      value: { id: LEA.id, firstName: "Léa", color: "lavender" },
+    });
+    expect(builder.insert).toHaveBeenCalledWith({ first_name: "Léa", color: "lavender" });
+  });
+
+  it("refuses a bad first name or color without calling Supabase", async () => {
+    const { client, repository } = fakeClient(ok(LEA, 201));
+    expect(await repository.addChild("  ", "mint")).toEqual({
+      ok: false,
+      reason: "invalid-first-name",
+    });
+    expect(await repository.addChild("Léa", "black" as never)).toEqual({
+      ok: false,
+      reason: "invalid-color",
+    });
+    expect(client.from).not.toHaveBeenCalled();
+  });
+
+  it("explains failures", async () => {
+    expect(await fakeClient(failed(403)).repository.addChild("Léa", "mint")).toEqual({
+      ok: false,
+      reason: "unknown",
+    });
+    expect(await fakeClient(new TypeError("offline")).repository.addChild("Léa", "mint")).toEqual({
+      ok: false,
+      reason: "network",
+    });
+    expect(await fakeClient(ok({ id: "nope" }, 201)).repository.addChild("Léa", "mint")).toEqual({
+      ok: false,
+      reason: "unknown",
+    });
+  });
+});

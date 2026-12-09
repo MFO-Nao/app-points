@@ -7,11 +7,14 @@ import { CATEGORIES, type CategoryId } from "@/config/game";
  * There is no way to remove points: they only add up.
  */
 
-const STORAGE_KEY = "eclo.pointEvents.v1";
+// v2 (US-09): each point belongs to a child. Points of v1, given before children existed,
+// are left behind; the local journal is replaced by the database in US-10.
+const STORAGE_KEY = "eclo.pointEvents.v2";
 
 const CATEGORY_IDS = CATEGORIES.map((category) => category.id) as [CategoryId, ...CategoryId[]];
 
 const pointEventSchema = z.object({
+  childId: z.uuid(),
   categoryId: z.enum(CATEGORY_IDS),
   points: z.number().int().positive(),
   givenAt: z.iso.datetime(),
@@ -24,10 +27,10 @@ export type LocalPointEvent = z.infer<typeof pointEventSchema>;
 export type KeyValueStorage = Pick<Storage, "getItem" | "setItem">;
 
 export type LocalPointsRepository = {
-  /** Every point given, oldest first. Returns the same array until a point is added. */
+  /** Every point given, to every child, oldest first. The same array until a point is added. */
   loadEvents(): readonly LocalPointEvent[];
-  /** Records the points of a category and returns the new entry. */
-  addEvent(categoryId: CategoryId): LocalPointEvent;
+  /** Records the points of a category for a child and returns the new entry. */
+  addEvent(childId: string, categoryId: CategoryId): LocalPointEvent;
   /** Calls the listener after each change; returns a function that stops listening. */
   subscribe(listener: () => void): () => void;
 };
@@ -56,10 +59,11 @@ export function createLocalPointsRepository(
     return cache;
   }
 
-  function addEvent(categoryId: CategoryId) {
+  function addEvent(childId: string, categoryId: CategoryId) {
     const category = CATEGORIES.find((candidate) => candidate.id === categoryId);
     if (!category) throw new Error(`Unknown category: ${categoryId}`);
     const event: LocalPointEvent = {
+      childId,
       categoryId,
       points: category.points,
       givenAt: now().toISOString(),
