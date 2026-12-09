@@ -6,8 +6,9 @@ import { authRepository } from "@/data/authRepository";
 import { MAX_PARENTS_PER_FAMILY } from "@/domain/family";
 import FamilyCodeCard from "@/features/family/FamilyCodeCard";
 import { useFamily } from "@/features/family/FamilyContext";
+import SoundToggle from "@/features/sound/SoundToggle";
 
-/** The family code to share with the other parent, and sign-out. */
+/** The family code to share with the other parent, the sounds, and sign-out. */
 export default function SettingsScreen() {
   const family = useFamily();
   const parents =
@@ -36,6 +37,13 @@ export default function SettingsScreen() {
         <p className="text-foreground/70" data-testid="parent-count">
           {parents}
         </p>
+      </section>
+
+      <section aria-labelledby="sound-title" className="flex flex-col gap-3">
+        <h2 id="sound-title" className="text-xl font-extrabold">
+          Sons
+        </h2>
+        <SoundToggle />
       </section>
 
       <button

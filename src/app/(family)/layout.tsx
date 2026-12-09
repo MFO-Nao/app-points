@@ -3,6 +3,7 @@ import AuthGate from "@/features/auth/AuthGate";
 import ChildrenProvider from "@/features/children/ChildrenProvider";
 import FamilyGate from "@/features/family/FamilyGate";
 import PointsProvider from "@/features/points/PointsProvider";
+import SoundUnlocker from "@/features/sound/SoundUnlocker";
 
 /**
  * Every page of a parent's app: signed in, then inside a family, with its children and points.
@@ -13,7 +14,10 @@ export default function FamilyLayout({ children }: { children: ReactNode }) {
     <AuthGate>
       <FamilyGate>
         <ChildrenProvider>
-          <PointsProvider>{children}</PointsProvider>
+          <PointsProvider>
+            <SoundUnlocker />
+            {children}
+          </PointsProvider>
         </ChildrenProvider>
       </FamilyGate>
     </AuthGate>

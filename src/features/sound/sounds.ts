@@ -1,0 +1,35 @@
+/**
+ * The app's sounds, made by the phone from a few notes: no audio file, so nothing to license.
+ * Short and soft, in the creature's round style.
+ */
+
+/** One note: a frequency (Hz), possibly gliding to another, from `start` for `duration` (s). */
+export type Note = {
+  frequency: number;
+  glideTo?: number;
+  start: number;
+  duration: number;
+  wave: OscillatorType;
+  /** Loudness, from 0 to 1. */
+  volume: number;
+};
+
+export type SoundName = "tap" | "evolution" | "accessory";
+
+export const SOUNDS: Record<SoundName, readonly Note[]> = {
+  // The creature is touched: a little rising « pop ».
+  tap: [{ frequency: 520, glideTo: 880, start: 0, duration: 0.14, wave: "sine", volume: 0.25 }],
+  // A new stage (or hatching): a short rising fanfare, C E G C.
+  evolution: [
+    { frequency: 523, start: 0, duration: 0.2, wave: "triangle", volume: 0.25 },
+    { frequency: 659, start: 0.12, duration: 0.2, wave: "triangle", volume: 0.25 },
+    { frequency: 784, start: 0.24, duration: 0.2, wave: "triangle", volume: 0.25 },
+    { frequency: 1047, start: 0.36, duration: 0.5, wave: "triangle", volume: 0.3 },
+  ],
+  // A new accessory: a bright chime.
+  accessory: [
+    { frequency: 1319, start: 0, duration: 0.3, wave: "sine", volume: 0.2 },
+    { frequency: 1568, start: 0.1, duration: 0.35, wave: "sine", volume: 0.2 },
+    { frequency: 2093, start: 0.2, duration: 0.5, wave: "sine", volume: 0.15 },
+  ],
+};
