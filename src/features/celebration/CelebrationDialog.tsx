@@ -15,6 +15,9 @@ const CONFETTI = Array.from({ length: 24 }, (_, index) => ({
   tone: index % 3,
 }));
 
+/** A warm accent shared by every palette, as for the hearts. */
+export const ACCENT = "#d85a30";
+
 type CelebrationDialogProps = {
   title: string;
   /** The three confetti colours. */

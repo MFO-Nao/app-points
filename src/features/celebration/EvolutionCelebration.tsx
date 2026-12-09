@@ -4,10 +4,7 @@ import Creature from "@/components/creature/Creature";
 import HatchingEgg from "@/components/creature/HatchingEgg";
 import { PALETTES, STAGES, type PaletteId, type StageId } from "@/config/game";
 import styles from "./celebration.module.css";
-import CelebrationDialog from "./CelebrationDialog";
-
-/** A warm accent shared by every palette, as for the hearts. */
-export const ACCENT = "#d85a30";
+import CelebrationDialog, { ACCENT } from "./CelebrationDialog";
 
 type EvolutionCelebrationProps = {
   /** Stage just reached. The baby stage plays the hatching. */

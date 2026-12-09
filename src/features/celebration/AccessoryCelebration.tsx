@@ -3,8 +3,7 @@
 import AccessoryIcon from "@/components/creature/AccessoryIcon";
 import { ACCESSORIES, PALETTES, type AccessoryId, type PaletteId } from "@/config/game";
 import styles from "./celebration.module.css";
-import CelebrationDialog from "./CelebrationDialog";
-import { ACCENT } from "./EvolutionCelebration";
+import CelebrationDialog, { ACCENT } from "./CelebrationDialog";
 
 type AccessoryCelebrationProps = {
   /** Accessory just unlocked. */

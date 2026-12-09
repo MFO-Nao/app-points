@@ -23,8 +23,11 @@ import GivePointsSheet from "@/features/give-points/GivePointsSheet";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { POINTS_GIVE_MESSAGES, POINTS_LOAD_MESSAGES } from "@/features/points/pointsMessages";
 
-/** A celebration waiting to be shown, once the ones before it are closed. */
-type Celebration = { kind: "stage"; id: StageId } | { kind: "accessory"; id: AccessoryId };
+/** A celebration waiting to be shown, once the ones before it are closed; `rise` numbers the
+ * rise of the total that brought it, so the same celebration twice in a row is shown twice. */
+type Celebration = { rise: number } & (
+  { kind: "stage"; id: StageId } | { kind: "accessory"; id: AccessoryId }
+);
 
 /** A child's creature, its progress towards the next stage, and the « Donner des points » sheet. */
 export default function CreatureScreen({ child }: { child: Child }) {
@@ -50,8 +53,10 @@ export default function CreatureScreen({ child }: { child: Child }) {
       const reached = stageCrossed(seen, total, STAGES);
       const unlocked = accessoriesCrossed(seen, total, ACCESSORIES);
       const added: Celebration[] = [
-        ...(reached ? [{ kind: "stage", id: reached.id } as const] : []),
-        ...unlocked.map((accessory) => ({ kind: "accessory", id: accessory.id }) as const),
+        ...(reached ? [{ rise: reactions, kind: "stage", id: reached.id } as const] : []),
+        ...unlocked.map(
+          (accessory) => ({ rise: reactions, kind: "accessory", id: accessory.id }) as const,
+        ),
       ];
       if (added.length > 0) setCelebrations((queue) => [...queue, ...added]);
     }
@@ -177,7 +182,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
       />
       {celebration?.kind === "stage" && (
         <EvolutionCelebration
-          key={`stage-${celebration.id}`}
+          key={`${celebration.rise}-stage-${celebration.id}`}
           stage={celebration.id}
           color={child.color}
           onClose={closeCelebration}
@@ -185,7 +190,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
       )}
       {celebration?.kind === "accessory" && (
         <AccessoryCelebration
-          key={`accessory-${celebration.id}`}
+          key={`${celebration.rise}-accessory-${celebration.id}`}
           accessory={celebration.id}
           color={child.color}
           onClose={closeCelebration}

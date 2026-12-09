@@ -88,3 +88,25 @@ test("no accessory celebration when no threshold is crossed", async ({ page }) =
   await expect(page.getByTestId("total")).toHaveText(`${bow.threshold + category.points} pts`);
   await expect(accessoryCelebration(page)).toHaveCount(0);
 });
+
+test("the same accessory crossed again while celebrated is celebrated again", async ({ page }) => {
+  const fake = await signInToChild(page, startingWith(bow.threshold - category.points));
+  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+  await give(page);
+  const dialog = accessoryCelebration(page);
+  await expect(dialog.getByTestId("celebration-accessory")).toHaveText(bow.label);
+
+  // Meanwhile, the point is undone, then points cross the threshold again.
+  const undone = fake.points.events.pop();
+  fake.realtime.remove(undone?.id ?? "");
+  await expect(page.getByTestId("total")).toHaveText(`${bow.threshold - category.points} pts`);
+  fake.realtime.insert(
+    fake.points.add({ child_id: LEA.id, category_id: category.id, points: category.points }),
+  );
+  await expect(page.getByTestId("total")).toHaveText(`${bow.threshold} pts`);
+
+  await dialog.click();
+  await expect(dialog.getByTestId("celebration-accessory")).toHaveText(bow.label);
+  await dialog.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
