@@ -1,0 +1,150 @@
+import { expect, test, type Page } from "@playwright/test";
+import { ACCESSORIES, CATEGORIES, STAGES } from "../src/config/game";
+import { signInToChild } from "./support/auth";
+import { LEA } from "./support/children";
+
+const [bow, beanie, glasses, scarf, cape, crown] = ACCESSORIES;
+const category = CATEGORIES[0];
+
+/** Léa with this total of points, and this outfit chosen. */
+function lea(total: number, accessories: string[] = []) {
+  return {
+    children: [{ ...LEA, accessories }],
+    points: [{ child_id: LEA.id, category_id: category.id, points: total }],
+  };
+}
+
+const creature = (page: Page) => page.getByRole("img", { name: /^Créature / });
+const wardrobe = (page: Page) => page.getByRole("list", { name: "Accessoires de Léa" });
+const tile = (page: Page, label: string) =>
+  wardrobe(page).getByRole("button", { name: label, exact: true });
+
+test("a tap puts an unlocked accessory on, another takes it off, and both are saved", async ({
+  page,
+}) => {
+  const fake = await signInToChild(page, lea(beanie.threshold));
+  await expect(tile(page, bow.label)).toHaveAttribute("aria-pressed", "false");
+  await expect(creature(page).locator("[data-accessory]")).toHaveCount(0);
+
+  await tile(page, bow.label).click();
+  await expect(tile(page, bow.label)).toHaveAttribute("aria-pressed", "true");
+  await expect(creature(page)).toHaveAccessibleName(/, avec nœud$/);
+  await expect(creature(page).locator(`[data-accessory="${bow.id}"]`)).toHaveCount(1);
+
+  await tile(page, bow.label).click();
+  await expect(tile(page, bow.label)).toHaveAttribute("aria-pressed", "false");
+  await expect(creature(page).locator("[data-accessory]")).toHaveCount(0);
+  await expect.poll(() => fake.children.outfits).toEqual([[bow.id], []]);
+});
+
+test("locked accessories show the points that unlock them, and cannot be put on", async ({
+  page,
+}) => {
+  await signInToChild(page, lea(beanie.threshold));
+  await expect(wardrobe(page).getByRole("button")).toHaveText([bow.label, beanie.label]);
+  for (const accessory of [glasses, scarf, cape, crown]) {
+    const locked = wardrobe(page).locator(`[data-accessory="${accessory.id}"]`);
+    await expect(locked.getByTestId("threshold")).toHaveText(`${accessory.threshold} pts`);
+    await expect(
+      locked.getByRole("img", {
+        name: `${accessory.label}, verrouillé, à ${accessory.threshold} points`,
+      }),
+    ).toBeVisible();
+    await expect(locked.getByRole("button")).toHaveCount(0);
+  }
+});
+
+test("the beanie and the flower crown take each other off", async ({ page }) => {
+  const fake = await signInToChild(page, lea(crown.threshold, [bow.id]));
+  await tile(page, beanie.label).click();
+  await tile(page, crown.label).click();
+
+  await expect(tile(page, crown.label)).toHaveAttribute("aria-pressed", "true");
+  await expect(tile(page, beanie.label)).toHaveAttribute("aria-pressed", "false");
+  await expect(tile(page, bow.label)).toHaveAttribute("aria-pressed", "true");
+  await expect(creature(page)).toHaveAccessibleName(/, avec nœud, couronne de fleurs$/);
+  await expect.poll(() => fake.children.outfits.at(-1)).toEqual([bow.id, crown.id]);
+});
+
+test("an outfit that cannot be saved is put back, with a message", async ({ page }) => {
+  await signInToChild(page, lea(bow.threshold));
+  await page.route("**/rest/v1/children*", (route) =>
+    route.request().method() === "PATCH"
+      ? route.fulfill({ status: 500, json: {} })
+      : route.fallback(),
+  );
+  await tile(page, bow.label).click();
+
+  await expect(page.getByRole("alert").filter({ hasText: "tenue" })).toHaveText(
+    "Un problème est survenu : la tenue n'est pas enregistrée. Réessaie.",
+  );
+  await expect(tile(page, bow.label)).toHaveAttribute("aria-pressed", "false");
+  await expect(creature(page).locator("[data-accessory]")).toHaveCount(0);
+});
+
+test("the saved outfit is worn, except accessories locked again", async ({ page }) => {
+  // Glasses chosen earlier, but a point was undone since: they are locked again.
+  await signInToChild(page, lea(glasses.threshold - category.points, [bow.id, glasses.id]));
+  await expect(creature(page)).toHaveAccessibleName(/, avec nœud$/);
+  await expect(tile(page, bow.label)).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    wardrobe(page).locator(`[data-accessory="${glasses.id}"]`).getByTestId("threshold"),
+  ).toHaveText(`${glasses.threshold} pts`);
+});
+
+test("an outfit changed on the other phone shows when the app comes back", async ({ page }) => {
+  const fake = await signInToChild(page, lea(beanie.threshold));
+  await expect(creature(page).locator("[data-accessory]")).toHaveCount(0);
+
+  // Chosen on the other phone while this one was in the background.
+  fake.children.list[0].accessories = [beanie.id];
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
+  await expect(creature(page)).toHaveAccessibleName(/, avec bonnet$/);
+  await expect(tile(page, beanie.label)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("quick taps are saved in order, so the last outfit is kept", async ({ page }) => {
+  const fake = await signInToChild(page, lea(beanie.threshold));
+  // The first save is slow to reach the database: the next ones must wait for it.
+  let first = true;
+  await page.route("**/rest/v1/children*", async (route) => {
+    if (route.request().method() === "PATCH" && first) {
+      first = false;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    await route.fallback();
+  });
+  await tile(page, bow.label).click();
+  await tile(page, beanie.label).click();
+  await tile(page, bow.label).click();
+  await expect
+    .poll(() => fake.children.outfits)
+    .toEqual([[bow.id], [bow.id, beanie.id], [beanie.id]]);
+  expect(fake.children.list[0].accessories).toEqual([beanie.id]);
+});
+
+test("every accessory is drawn at every stage after the egg, the cape behind the body", async ({
+  page,
+}) => {
+  await page.goto("/demo/creature");
+  for (const accessory of ACCESSORIES) {
+    for (const stage of STAGES.slice(1)) {
+      const dressed = page.getByRole("img", {
+        name: `Créature menthe, stade ${stage.label.toLowerCase()}, avec ${accessory.label.toLowerCase()}`,
+        exact: true,
+      });
+      await expect(dressed).toBeVisible();
+      const drawn = dressed.locator(`[data-accessory="${accessory.id}"]`);
+      await expect(drawn).toHaveCount(1);
+      // Drawn before the body is drawn behind it: only the cape is.
+      const behind = await drawn.evaluate((element) => {
+        const body = element.closest("svg")?.querySelector('[data-part="creature"]');
+        return (
+          !!body && !!(element.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING)
+        );
+      });
+      expect(behind, `${accessory.id} at ${stage.id}`).toBe(accessory.id === cape.id);
+    }
+  }
+});

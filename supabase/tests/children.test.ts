@@ -100,6 +100,62 @@ describe.each(GRANT_MODES)("on a Supabase project with %s default grants", (mode
     expect(await visibleChildren(ALICE)).toEqual(["Léa"]);
   });
 
+  describe("outfit", () => {
+    async function dress(userId: string | null, childId: string, accessories: (string | null)[]) {
+      return as(db, userId, async (tx) => {
+        const result = await tx.query("update children set accessories = $1 where id = $2", [
+          accessories,
+          childId,
+        ]);
+        return result.affectedRows ?? 0;
+      });
+    }
+
+    async function outfit(childId: string): Promise<string[]> {
+      const { rows } = await db.query<{ accessories: string[] }>(
+        "select accessories from children where id = $1",
+        [childId],
+      );
+      return rows[0].accessories;
+    }
+
+    it("starts empty, and either parent of the family can change it", async () => {
+      const lea = await addChild(ALICE, "Léa");
+      expect(await outfit(lea.id)).toEqual([]);
+      expect(await dress(ALICE, lea.id, ["bow", "beanie"])).toBe(1);
+      expect(await outfit(lea.id)).toEqual(["bow", "beanie"]);
+      expect(await dress(BOB, lea.id, [])).toBe(1);
+      expect(await outfit(lea.id)).toEqual([]);
+    });
+
+    it("leaves other families' children alone, and refuses visitors", async () => {
+      const tom = await addChild(CAROL, "Tom");
+      expect(await dress(ALICE, tom.id, ["bow"])).toBe(0);
+      expect(await dress(DAVE, tom.id, ["bow"])).toBe(0);
+      await expect(dress(null, tom.id, ["bow"])).rejects.toThrow(/permission denied/);
+      expect(await outfit(tom.id)).toEqual([]);
+    });
+
+    it.each([
+      ["an id that is not a plain id", ["Bow!"]],
+      ["an empty id", [""]],
+      ["a missing id", [null]],
+      ["a list too long", Array.from({ length: 21 }, () => "bow")],
+    ])("refuses %s", async (_, accessories) => {
+      const lea = await addChild(ALICE, "Léa");
+      await expect(dress(ALICE, lea.id, accessories)).rejects.toThrow(/check constraint/);
+    });
+
+    it("does not let a parent move a child to another family", async () => {
+      const lea = await addChild(ALICE, "Léa");
+      await expect(
+        as(db, ALICE, (tx) =>
+          tx.query("update children set family_id = $1 where id = $2", [carolFamily, lea.id]),
+        ),
+      ).rejects.toThrow(/permission denied/);
+    });
+  });
+
   it("does not let a visitor add a child", async () => {
     await expect(
       as(db, null, (tx) =>

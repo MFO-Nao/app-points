@@ -23,11 +23,13 @@ function startingWith(points: number) {
 
 const accessoryCelebration = (page: Page) =>
   page.getByRole("dialog", { name: "Nouvel accessoire !" });
-const strip = (page: Page) => page.getByRole("list", { name: "Accessoires de Léa" });
+/** The unlocked accessories: the wardrobe tiles that can be tapped. */
+const unlocked = (page: Page) =>
+  page.getByRole("list", { name: "Accessoires de Léa" }).getByRole("button");
 
 test("reaching a threshold unlocks the accessory with a celebration", async ({ page }) => {
   await signInToChild(page, startingWith(bow.threshold - category.points));
-  await expect(strip(page)).toHaveCount(0);
+  await expect(unlocked(page)).toHaveCount(0);
 
   await give(page);
 
@@ -38,12 +40,12 @@ test("reaching a threshold unlocks the accessory with a celebration", async ({ p
 
   await dialog.click();
   await expect(dialog).toBeHidden();
-  await expect(strip(page).getByRole("listitem")).toHaveText([bow.label]);
+  await expect(unlocked(page)).toHaveText([bow.label]);
 });
 
 test("the accessories already unlocked are listed, without a celebration", async ({ page }) => {
   await signInToChild(page, startingWith(scarf.threshold));
-  await expect(strip(page).getByRole("listitem")).toHaveText(
+  await expect(unlocked(page)).toHaveText(
     [bow, beanie, glasses, scarf].map((accessory) => accessory.label),
   );
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -77,7 +79,7 @@ test("points from the other phone crossing several thresholds: the stage, then e
     await dialog.click();
   }
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(strip(page).getByRole("listitem")).toHaveText(
+  await expect(unlocked(page)).toHaveText(
     [bow, beanie, glasses].map((accessory) => accessory.label),
   );
 });

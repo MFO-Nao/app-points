@@ -13,6 +13,10 @@ describe("game config", () => {
   it("has 6 accessories with unique ids, earned between two stages after hatching", () => {
     expect(ACCESSORIES).toHaveLength(6);
     expect(new Set(ACCESSORIES.map((accessory) => accessory.id)).size).toBe(6);
+    // Both hats sit on the head: wearing one takes the other off.
+    expect(
+      ACCESSORIES.filter((accessory) => accessory.slot === "hat").map((accessory) => accessory.id),
+    ).toEqual(["beanie", "flower-crown"]);
     const stageThresholds: number[] = STAGES.map((stage) => stage.threshold);
     for (let i = 0; i < ACCESSORIES.length; i++) {
       const { threshold } = ACCESSORIES[i];

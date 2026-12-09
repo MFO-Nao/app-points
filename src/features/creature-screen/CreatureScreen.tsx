@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
 import { PRIMARY } from "@/components/ui/formStyles";
 import ProgressGauge from "@/components/ui/ProgressGauge";
-import AccessoryIcon from "@/components/creature/AccessoryIcon";
 import {
   ACCESSORIES,
   PALETTES,
@@ -15,13 +14,17 @@ import {
   type StageId,
 } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
-import { accessoriesCrossed, unlockedAccessories } from "@/domain/accessories";
+import { accessoriesCrossed } from "@/domain/accessories";
 import { progressFor, stageCrossed } from "@/domain/progress";
+import { toggleAccessory, wornAccessories } from "@/domain/wardrobe";
+import { useChildren } from "@/features/children/ChildrenContext";
 import AccessoryCelebration from "@/features/celebration/AccessoryCelebration";
 import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
 import GivePointsSheet from "@/features/give-points/GivePointsSheet";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { POINTS_GIVE_MESSAGES, POINTS_LOAD_MESSAGES } from "@/features/points/pointsMessages";
+import Wardrobe from "@/features/wardrobe/Wardrobe";
+import { WARDROBE_MESSAGES } from "@/features/wardrobe/wardrobeMessages";
 
 /** A celebration waiting to be shown, once the ones before it are closed; `rise` numbers the
  * rise of the total that brought it, so the same celebration twice in a row is shown twice. */
@@ -32,6 +35,8 @@ type Celebration = { rise: number } & (
 /** A child's creature, its progress towards the next stage, and the « Donner des points » sheet. */
 export default function CreatureScreen({ child }: { child: Child }) {
   const { state, reload, give: givePoints } = usePoints();
+  const { dress } = useChildren();
+  const [wardrobeError, setWardrobeError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +87,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
 
   const { stage, next, pointsToNext, ratio } = progressFor(total ?? 0, STAGES);
   const palette = PALETTES.find((candidate) => candidate.id === child.color);
-  const accessories = unlockedAccessories(total ?? 0, ACCESSORIES);
+  const worn = wornAccessories(child.accessories, total ?? 0, ACCESSORIES).map(({ id }) => id);
   const celebration = celebrations[0];
   const closeCelebration = () => setCelebrations((queue) => queue.slice(1));
   const remaining = next
@@ -92,6 +97,12 @@ export default function CreatureScreen({ child }: { child: Child }) {
   function openSheet() {
     setError(null);
     setSheetOpen(true);
+  }
+
+  async function toggle(id: AccessoryId) {
+    setWardrobeError(null);
+    const result = await dress(child.id, toggleAccessory(child.accessories, id, ACCESSORIES));
+    if (!result.ok) setWardrobeError(WARDROBE_MESSAGES[result.reason]);
   }
 
   async function give(categoryId: CategoryId) {
@@ -130,6 +141,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
         ref={creature}
         stage={stage.id}
         color={child.color}
+        accessories={worn}
         interactive
         className="w-full max-w-xs"
       />
@@ -148,24 +160,13 @@ export default function CreatureScreen({ child }: { child: Child }) {
         />
         <p className="text-foreground/70">{remaining}</p>
       </section>
-      {accessories.length > 0 && (
-        <section aria-labelledby="accessories-title" className="flex w-full flex-col gap-2">
-          <h2 id="accessories-title" className="text-lg font-bold">
-            Accessoires
-          </h2>
-          <ul className="flex flex-wrap gap-2" aria-label={`Accessoires de ${child.firstName}`}>
-            {accessories.map((accessory) => (
-              <li
-                key={accessory.id}
-                className="flex w-20 flex-col items-center gap-1 rounded-2xl bg-white p-2 text-center text-xs font-bold"
-              >
-                <AccessoryIcon id={accessory.id} decorative className="size-12" />
-                {accessory.label}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Wardrobe
+        childName={child.firstName}
+        total={total ?? 0}
+        worn={worn}
+        onToggle={(id) => void toggle(id)}
+        error={wardrobeError}
+      />
       <button
         type="button"
         onClick={openSheet}

@@ -1,8 +1,16 @@
 "use client";
 
 import { useImperativeHandle, useRef, useState, type AnimationEvent, type Ref } from "react";
-import { PALETTES, STAGES, type PaletteId, type StageId } from "@/config/game";
+import {
+  ACCESSORIES,
+  PALETTES,
+  STAGES,
+  type AccessoryId,
+  type PaletteId,
+  type StageId,
+} from "@/config/game";
 import styles from "./creature.module.css";
+import CreatureAccessories from "./CreatureAccessories";
 import CreatureBody from "./CreatureBody";
 import Egg from "./Egg";
 
@@ -29,6 +37,8 @@ export type CreatureHandle = { react: () => void };
 type CreatureProps = {
   stage: StageId;
   color: PaletteId;
+  /** Accessories to wear (only those unlocked: see src/domain/wardrobe). An egg wears nothing. */
+  accessories?: readonly AccessoryId[];
   /** When true, the creature is a button that jumps (or wobbles, as an egg) when touched. */
   interactive?: boolean;
   className?: string;
@@ -39,6 +49,7 @@ type CreatureProps = {
 export default function Creature({
   stage,
   color,
+  accessories = [],
   interactive = false,
   className,
   ref,
@@ -56,6 +67,12 @@ export default function Creature({
   const reached = (minimum: StageId) =>
     stageIndex >= STAGES.findIndex((candidate) => candidate.id === minimum);
   const isEgg = stage === "egg";
+  const wornLabels = isEgg
+    ? []
+    : ACCESSORIES.filter((accessory) => accessories.includes(accessory.id)).map((accessory) =>
+        accessory.label.toLowerCase(),
+      );
+  const wornLabel = wornLabels.length > 0 ? `, avec ${wornLabels.join(", ")}` : "";
 
   function react() {
     const id = nextId.current;
@@ -88,7 +105,7 @@ export default function Creature({
     <svg
       viewBox="0 0 280 260"
       role="img"
-      aria-label={`Créature ${palette.label.toLowerCase()}, stade ${stageLabel.toLowerCase()}`}
+      aria-label={`Créature ${palette.label.toLowerCase()}, stade ${stageLabel.toLowerCase()}${wornLabel}`}
       data-stage={stage}
       data-color={color}
       className={interactive ? styles.svg : className}
@@ -110,15 +127,19 @@ export default function Creature({
           onAnimationEnd={endReaction}
         >
           <g data-part="breathing" className={styles.breathe}>
-            {isEgg ? (
+            {stage === "egg" ? (
               <Egg palette={palette} />
             ) : (
-              <CreatureBody
-                palette={palette}
-                hasEarsAndArms={reached("small")}
-                hasTailAndSpots={reached("big")}
-                hasWings={reached("adult")}
-              />
+              <>
+                <CreatureAccessories accessories={accessories} stage={stage} layer="behind" />
+                <CreatureBody
+                  palette={palette}
+                  hasEarsAndArms={reached("small")}
+                  hasTailAndSpots={reached("big")}
+                  hasWings={reached("adult")}
+                />
+                <CreatureAccessories accessories={accessories} stage={stage} layer="front" />
+              </>
             )}
           </g>
         </g>
