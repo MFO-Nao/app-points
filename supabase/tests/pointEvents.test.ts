@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
+import { UNDO_WINDOW_MINUTES } from "../../src/config/game";
 import { as, createDatabase, createUser, GRANT_MODES } from "./supabaseHarness";
 
 const ALICE = "00000000-0000-4000-8000-00000000000a";
@@ -130,13 +133,67 @@ describe.each(GRANT_MODES)("on a Supabase project with %s default grants", (mode
     await expect(give(ALICE, lea, points, categoryId)).rejects.toThrow(/check constraint/);
   });
 
-  it.each([
-    ["change the points", "update point_events set points = 100"],
-    ["remove points", "delete from point_events"],
-  ])("does not let a parent %s", async (_, sql) => {
+  it("does not let a parent change the points", async () => {
     await give(ALICE, lea, 10);
-    await expect(as(db, ALICE, (tx) => tx.query(sql))).rejects.toThrow(/permission denied/);
+    await expect(
+      as(db, ALICE, (tx) => tx.query("update point_events set points = 100")),
+    ).rejects.toThrow(/permission denied/);
     expect(await visiblePoints(ALICE)).toEqual([10]);
+  });
+
+  describe("undo", () => {
+    async function giveId(userId: string, childId: string, points = 10): Promise<string> {
+      return as(db, userId, async (tx) => {
+        const { rows } = await tx.query<{ id: string }>(
+          "insert into point_events (child_id, category_id, points) values ($1, 'heart', $2) returning id",
+          [childId, points],
+        );
+        return rows[0].id;
+      });
+    }
+
+    async function undo(userId: string | null, id: string): Promise<number> {
+      return as(db, userId, async (tx) => {
+        const result = await tx.query("delete from point_events where id = $1", [id]);
+        return result.affectedRows ?? 0;
+      });
+    }
+
+    /** Moves a point back in time, as the owner of the database (no row level security). */
+    async function age(id: string, interval: string) {
+      await db.query(
+        `update point_events set given_at = now() - interval '${interval}' where id = $1`,
+        [id],
+      );
+    }
+
+    it("lets a parent undo their own point within 5 minutes", async () => {
+      const id = await giveId(ALICE, lea, 10);
+      await giveId(ALICE, lea, 20);
+      await age(id, "4 minutes 50 seconds");
+      expect(await undo(ALICE, id)).toBe(1);
+      expect(await visiblePoints(BOB)).toEqual([20]);
+    });
+
+    it("refuses after 5 minutes", async () => {
+      const id = await giveId(ALICE, lea);
+      await age(id, "5 minutes 1 second");
+      expect(await undo(ALICE, id)).toBe(0);
+      expect(await visiblePoints(ALICE)).toEqual([10]);
+    });
+
+    it("refuses to undo the other parent's point", async () => {
+      const id = await giveId(BOB, lea);
+      expect(await undo(ALICE, id)).toBe(0);
+      expect(await visiblePoints(ALICE)).toEqual([10]);
+    });
+
+    it("refuses to undo another family's point, and refuses visitors", async () => {
+      const id = await giveId(CAROL, tom);
+      expect(await undo(ALICE, id)).toBe(0);
+      await expect(undo(null, id)).rejects.toThrow(/permission denied/);
+      expect(await visiblePoints(CAROL)).toEqual([10]);
+    });
   });
 
   it("does not let a visitor give points", async () => {
@@ -184,5 +241,15 @@ describe("realtime", () => {
       "select tablename from pg_publication_tables where pubname = 'supabase_realtime'",
     );
     expect(rows.map((row) => row.tablename)).toEqual(["point_events"]);
+  });
+});
+
+describe("undo window", () => {
+  it("is the same in the database as in the game config", () => {
+    const migration = readFileSync(
+      join(import.meta.dirname, "..", "migrations", "20261209153352_point_events_undo.sql"),
+      "utf8",
+    );
+    expect(migration).toContain(`interval '${UNDO_WINDOW_MINUTES} minutes'`);
   });
 });
