@@ -66,10 +66,13 @@ export default function HistoryScreen({ child }: { child: Child }) {
   // The « Annuler » buttons go away by themselves once their window is over.
   useEffect(() => {
     if (state.status !== "ready") return;
+    // The buttons shown now; each one's time left is measured from this moment, since `now` may
+    // date from an earlier render (0 when its window is already over: it goes at once).
     const left = state.entries
-      .filter((entry) => entry.by === "me")
-      .map((entry) => undoTimeLeft(new Date(entry.givenAt), now, UNDO_WINDOW_MINUTES))
-      .filter((ms) => ms > 0);
+      .filter(
+        (entry) => entry.by === "me" && canUndo(new Date(entry.givenAt), now, UNDO_WINDOW_MINUTES),
+      )
+      .map((entry) => undoTimeLeft(new Date(entry.givenAt), new Date(), UNDO_WINDOW_MINUTES));
     if (left.length === 0) return;
     const timer = setTimeout(() => setNow(new Date()), Math.min(...left) + 50);
     return () => clearTimeout(timer);
