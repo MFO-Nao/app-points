@@ -52,10 +52,10 @@ const PLACEMENTS: Record<AccessoryId, { behind: boolean; at: Record<WornStage, P
   cape: {
     behind: true,
     at: {
-      baby: { x: 0, y: -66, sx: 2, sy: 1.28 },
-      small: { x: 0, y: -66, sx: 2, sy: 1.28 },
-      big: { x: 0, y: -66, sx: 2, sy: 1.28 },
-      adult: { x: 0, y: -66, sx: 2, sy: 1.28 },
+      baby: { x: 0, y: -56, sx: 2, sy: 1 },
+      small: { x: 0, y: -56, sx: 2, sy: 1 },
+      big: { x: 0, y: -56, sx: 2, sy: 1 },
+      adult: { x: 0, y: -56, sx: 2, sy: 1 },
     },
   },
   "flower-crown": {

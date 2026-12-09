@@ -28,6 +28,8 @@ export default function ChildrenProvider({ children }: { children: ReactNode }) 
   const [state, setState] = useState<ChildrenState>({ status: "loading" });
   // Only the latest read is shown, and no read sent before an outfit change can undo it.
   const latest = useRef(0);
+  // The outfit saves waiting or on their way, chained in the order of the taps.
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
 
   const load = useCallback(async (silent: boolean) => {
     const request = ++latest.current;
@@ -79,7 +81,12 @@ export default function ChildrenProvider({ children }: { children: ReactNode }) 
         // Shown at once; reads already on their way may still hold the old outfit.
         latest.current++;
         setState((current) => withAccessories(current, childId, accessories));
-        const result = await childrenRepository.setAccessories(childId, accessories);
+        // Saved one after the other, so the database keeps the last outfit shown.
+        const save = saving.current.then(() =>
+          childrenRepository.setAccessories(childId, accessories),
+        );
+        saving.current = save;
+        const result = await save;
         if (!result.ok && before) {
           // Not saved: back to the previous outfit, unless another tap has changed it since.
           setState((current) => {

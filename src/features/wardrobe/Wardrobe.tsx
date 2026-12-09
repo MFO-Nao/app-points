@@ -47,7 +47,8 @@ export default function Wardrobe({ childName, total, worn, onToggle, error }: Wa
                 </button>
               ) : (
                 <div
-                  aria-label={`${accessory.label}, à ${accessory.threshold} points`}
+                  role="img"
+                  aria-label={`${accessory.label}, verrouillé, à ${accessory.threshold} points`}
                   className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-4 border-transparent bg-white/50 p-2 text-center text-xs font-bold"
                 >
                   <AccessoryIcon

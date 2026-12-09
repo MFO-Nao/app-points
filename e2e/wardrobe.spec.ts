@@ -45,6 +45,11 @@ test("locked accessories show the points that unlock them, and cannot be put on"
   for (const accessory of [glasses, scarf, cape, crown]) {
     const locked = wardrobe(page).locator(`[data-accessory="${accessory.id}"]`);
     await expect(locked.getByTestId("threshold")).toHaveText(`${accessory.threshold} pts`);
+    await expect(
+      locked.getByRole("img", {
+        name: `${accessory.label}, verrouillé, à ${accessory.threshold} points`,
+      }),
+    ).toBeVisible();
     await expect(locked.getByRole("button")).toHaveCount(0);
   }
 });
@@ -85,6 +90,38 @@ test("the saved outfit is worn, except accessories locked again", async ({ page 
   await expect(
     wardrobe(page).locator(`[data-accessory="${glasses.id}"]`).getByTestId("threshold"),
   ).toHaveText(`${glasses.threshold} pts`);
+});
+
+test("an outfit changed on the other phone shows when the app comes back", async ({ page }) => {
+  const fake = await signInToChild(page, lea(beanie.threshold));
+  await expect(creature(page).locator("[data-accessory]")).toHaveCount(0);
+
+  // Chosen on the other phone while this one was in the background.
+  fake.children.list[0].accessories = [beanie.id];
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
+  await expect(creature(page)).toHaveAccessibleName(/, avec bonnet$/);
+  await expect(tile(page, beanie.label)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("quick taps are saved in order, so the last outfit is kept", async ({ page }) => {
+  const fake = await signInToChild(page, lea(beanie.threshold));
+  // The first save is slow to reach the database: the next ones must wait for it.
+  let first = true;
+  await page.route("**/rest/v1/children*", async (route) => {
+    if (route.request().method() === "PATCH" && first) {
+      first = false;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    await route.fallback();
+  });
+  await tile(page, bow.label).click();
+  await tile(page, beanie.label).click();
+  await tile(page, bow.label).click();
+  await expect
+    .poll(() => fake.children.outfits)
+    .toEqual([[bow.id], [bow.id, beanie.id], [beanie.id]]);
+  expect(fake.children.list[0].accessories).toEqual([beanie.id]);
 });
 
 test("every accessory is drawn at every stage after the egg, the cape behind the body", async ({
