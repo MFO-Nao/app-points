@@ -1,0 +1,30 @@
+import type { Page } from "@playwright/test";
+
+/** Fake Supabase data API for the family's children: list and add. */
+
+export type FakeChild = { id: string; first_name: string; color: string };
+
+/** The child of the default test family. */
+export const LEA: FakeChild = {
+  id: "00000000-0000-4000-8000-0000000000c1",
+  first_name: "Léa",
+  color: "mint",
+};
+
+/** `children` is the family's list at first; added children are kept for the page's lifetime. */
+export async function fakeSupabaseChildren(page: Page, children: FakeChild[] = [LEA]) {
+  const list = [...children];
+  await page.route("**/rest/v1/children*", async (route) => {
+    const request = route.request();
+    if (request.method() !== "POST") return route.fulfill({ json: list });
+    const { first_name, color } = request.postDataJSON();
+    const child = {
+      id: `00000000-0000-4000-8000-${String(list.length + 1).padStart(12, "0")}`,
+      first_name,
+      color,
+    };
+    list.push(child);
+    // .single() asks PostgREST for one object rather than a list.
+    await route.fulfill({ status: 201, json: child });
+  });
+}

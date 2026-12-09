@@ -60,6 +60,7 @@ export default function ChildrenScreen() {
                 <li key={child.id}>
                   <Link
                     href={`/enfants/${child.id}`}
+                    aria-label={`${child.firstName}, ${stage.label.toLowerCase()}, ${total} points`}
                     className="flex flex-col items-center gap-1 rounded-3xl bg-white px-3 pt-3 pb-4 active:scale-[0.98]"
                   >
                     <Creature stage={stage.id} color={child.color} className="w-full" />

@@ -1,0 +1,24 @@
+# 0008 · Enfants : table par famille, couleur vérifiée par l'app, liste partagée par le layout
+
+- Statut : acceptée
+- Date : 2026-12-09
+
+## Contexte
+
+Chaque enfant choisit la couleur de son œuf à sa création (US-09). Les deux parents doivent voir les mêmes enfants ; une autre famille ne doit rien voir.
+
+## Décision
+
+- **Table `children`** (prénom, couleur, famille). La famille est remplie par la base (`default my_family_id()`) : l'app n'envoie jamais d'identifiant de famille.
+- **RLS par famille** : un parent lit et ajoute les enfants de sa famille, rien d'autre. Pas de modification ni de suppression en V1. Droits explicites (`select`, `insert` pour `authenticated`), tests dans les deux modes de droits par défaut (voir ADR 0007).
+- **La couleur n'est pas listée en SQL** : les palettes sont des valeurs de jeu, qui vivent seulement dans `src/config/game.ts`. La base exige un identifiant non vide ; l'app refuse une couleur inconnue à l'écriture et à la lecture (Zod).
+- **Prénom** : 1 à 30 caractères, sans espaces autour (`src/domain/child.ts`, même règle en SQL).
+- **Liste partagée** : `ChildrenProvider` charge les enfants une fois dans le layout `(family)` ; l'ajout d'un enfant l'insère dans la liste sans tout relire.
+- **Routes** : l'accueil liste les enfants ; `/enfants/nouveau` (prénom, 6 couleurs, aperçu de l'œuf) ; `/enfants/<id>` ouvre la créature de l'enfant, lu dans l'adresse côté navigateur.
+- **Points locaux par enfant** jusqu'à la US-10 : journal `eclo.pointEvents.v2` avec `childId`. Les points de la v1, donnés avant l'existence des enfants, sont laissés de côté.
+
+## Conséquences
+
+- Un enfant ne se renomme pas et ne se supprime pas en V1 : à faire dans Supabase si besoin.
+- Un deuxième parent voit un enfant ajouté par l'autre au prochain lancement de l'app, jusqu'à la synchronisation de la US-11.
+- Les points restent propres à chaque téléphone jusqu'à la US-10.
