@@ -89,3 +89,29 @@ test("the home page follows the other phone too", async ({ page }) => {
     { timeout: 5000 },
   );
 });
+
+test("a background read that fails keeps the totals on screen, and the next one catches up", async ({
+  page,
+}) => {
+  const fake = await signInToChild(page, {
+    points: [{ child_id: LEA.id, category_id: category.id, points: category.points }],
+  });
+  await waitForRealtime(fake);
+  await expect(total(page)).toHaveText(`${category.points} pts`);
+  let failing = true;
+  await page.route("**/rest/v1/child_points*", (route) =>
+    failing ? route.fulfill({ status: 500, json: { message: "boom" } }) : route.fallback(),
+  );
+
+  const failedRead = page.waitForResponse(
+    (response) => response.url().includes("child_points") && response.status() === 500,
+  );
+  otherParentGives(fake);
+  await failedRead;
+  await expect(total(page)).toHaveText(`${category.points} pts`);
+  await expect(page.getByRole("alert").filter({ hasText: "problème" })).toHaveCount(0);
+
+  failing = false;
+  otherParentGives(fake);
+  await expect(total(page)).toHaveText(`${3 * category.points} pts`, { timeout: 5000 });
+});

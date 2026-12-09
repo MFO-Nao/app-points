@@ -13,7 +13,7 @@ type Joined = { topic: string; joinRef: string | null; ids: number[] };
 export type FakeRealtime = {
   /** Sends a new point_events row to every channel the app joined. */
   insert(record: Record<string, unknown>): void;
-  /** How many channels the app has joined so far. */
+  /** How many channels the app is listening to now. */
   joined(): number;
 };
 
@@ -29,6 +29,10 @@ export async function fakeSupabaseRealtime(page: Page): Promise<FakeRealtime> {
       const [joinRef, ref, topic, event, payload] = JSON.parse(String(raw)) as Message;
       const reply = (response: Record<string, unknown> = {}) =>
         ws.send(JSON.stringify([joinRef, ref, topic, "phx_reply", { status: "ok", response }]));
+      if (event === "phx_leave") {
+        const index = channels.findIndex((channel) => channel.topic === topic);
+        if (index >= 0) channels.splice(index, 1);
+      }
       if (event !== "phx_join") return reply();
       // The server gives each requested filter an id; changes are then sent with those ids.
       const config = payload.config as { postgres_changes?: Record<string, unknown>[] };
