@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIES, PALETTES } from "../src/config/game";
 import { openChild, signIn } from "./support/auth";
-import { LEA } from "./support/children";
+import { cardName, LEA } from "./support/children";
 
 const colors = (page: Page) => page.getByRole("radiogroup", { name: "Couleur de l'œuf" });
 const preview = (page: Page) => page.getByTestId("egg-preview").getByRole("img");
@@ -44,7 +44,7 @@ test("the new child appears on the home page with an egg of their color", async 
   const zoe = page.getByRole("link", { name: /^Zoé/ });
   await expect(zoe).toBeVisible();
   await expect(zoe.getByRole("img", { name: "Créature corail, stade œuf" })).toBeVisible();
-  await expect(zoe).toHaveAccessibleName("Zoé, œuf, 0 points");
+  await expect(zoe).toHaveAccessibleName(cardName("Zoé", 0));
 });
 
 test("an empty first name is refused", async ({ page }) => {
@@ -75,9 +75,9 @@ test("each child has their own creature and points", async ({ page }) => {
 
   await page.getByRole("link", { name: "Retour aux enfants" }).click();
   await expect(page.getByRole("link", { name: /^Tom/ })).toHaveAccessibleName(
-    `Tom, œuf, ${CATEGORIES[0].points} points`,
+    cardName("Tom", CATEGORIES[0].points),
   );
-  await expect(page.getByRole("link", { name: /^Léa/ })).toHaveAccessibleName("Léa, œuf, 0 points");
+  await expect(page.getByRole("link", { name: /^Léa/ })).toHaveAccessibleName(cardName("Léa", 0));
 });
 
 test("an unknown child address says so", async ({ page }) => {
@@ -136,7 +136,5 @@ test("the home page offers to try again when the points cannot be read", async (
 
   failing = false;
   await page.getByRole("button", { name: "Réessayer" }).click();
-  await expect(page.getByRole("link", { name: /^Léa/ })).toHaveAccessibleName(
-    "Léa, bébé, 30 points",
-  );
+  await expect(page.getByRole("link", { name: /^Léa/ })).toHaveAccessibleName(cardName("Léa", 30));
 });

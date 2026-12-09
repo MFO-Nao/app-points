@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIES, STAGES } from "../src/config/game";
 import { signInToChild, type FakeAuth } from "./support/auth";
-import { LEA } from "./support/children";
+import { cardName, LEA } from "./support/children";
 
 const OTHER_PARENT = "00000000-0000-4000-8000-000000000002";
 const category = CATEGORIES[0];
@@ -89,7 +89,7 @@ test("the home page follows the other phone too", async ({ page }) => {
   otherParentGives(fake);
 
   await expect(page.getByRole("link", { name: /^Léa/ })).toHaveAccessibleName(
-    `Léa, œuf, ${category.points} points`,
+    cardName("Léa", category.points),
     { timeout: 5000 },
   );
 });
