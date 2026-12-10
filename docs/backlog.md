@@ -147,6 +147,54 @@ En tant que parent, je veux modifier les seuils dans un seul fichier, afin de r�
 - Tous les seuils et points par catégorie viennent de src/config/game.ts.
 - Changer une valeur ne demande aucune autre modification de code.
 
+## Itération 5 · Améliorations
+
+### US-18 Redessiner la créature
+
+En tant qu'enfant, je veux une créature plus détaillée qui mûrit en grandissant, afin de sentir qu'elle évolue vraiment et pas seulement qu'elle grossit.
+
+Référence visuelle : la maquette validée (version 4), à copier dans `docs/reference/creature-v2.html`. Inspiration : l'esprit de la première génération Pokémon, sans imiter aucun personnage existant. Public visé : un enfant de 7 ans.
+
+Style :
+
+- Chaque forme a un contour dans la teinte foncée de sa palette, façon sticker.
+- Le volume est rendu en aplats, sans dégradé ni flou : une ombre en croissant en bas à droite, un reflet en haut à gauche, comme si la lumière venait d'en haut à gauche.
+- Les seules couleurs sont les 3 teintes de la palette de l'enfant, plus des couleurs fixes : l'encre des yeux et de la bouche, le rose des joues et le blanc.
+- Aucun petit détail illisible en miniature : pas de langue, pas de griffes, pas d'embout séparé au bout de la queue.
+
+Stades :
+
+| Stade  | Silhouette                              | Visage                                                  | Nouveautés                                                                                  |
+| ------ | --------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Œuf    | Œuf plus pointu en haut                 | –                                                       | Frise en zigzag, taches, reflet                                                             |
+| Bébé   | Boule ronde                             | Très grands yeux avec deux reflets, bouche ouverte      | Une mèche                                                                                   |
+| Petit  | Boule un peu plus haute                 | Yeux un peu plus petits                                 | Oreilles pointues, bras, orteils, mèche double                                              |
+| Grand  | Poire, avec une taille marquée          | Paupières qui donnent un air décidé mais sympa, un croc | Crinière en piques derrière la tête, rayures sur le front, ventre à écailles, queue effilée |
+| Adulte | Tête et corps distincts, posture droite | Yeux en amande avec iris et sourcils, deux crocs        | Crinière en piques plus longue autour de la tête, qui descend le long du dos                |
+
+Critères d'acceptation :
+
+- Les 5 stades et l'œuf suivent la maquette validée, dans les 6 couleurs, et restent lisibles en miniature sur l'accueil.
+- La créature mûrit d'un stade à l'autre : la silhouette s'allonge, les yeux passent de ronds à en amande, et la crinière apparaît au stade grand puis s'étoffe à l'adulte.
+- La crinière est toujours derrière la créature, jamais devant : à l'adulte, elle dépasse autour de la tête et du dos jusqu'au-dessus des pieds.
+- L'adulte n'a pas d'ailes.
+- Quand l'éclosion approche, l'œuf montre une fissure en haut de la coquille :
+  - elle apparaît à partir d'une part du chemin vers l'éclosion fixée dans `src/config/game.ts` (2/3 en V1, soit dès 20 points avec les seuils actuels) ;
+  - elle est dérivée du total par une fonction pure de `src/domain`, testée, et n'est jamais stockée ;
+  - elle se voit partout où l'œuf apparaît (accueil, écran de l'enfant), et l'œuf oscille toujours au toucher.
+- Les animations existantes continuent de marcher à tous les stades, en n'animant que `transform` et `opacity` :
+  - respiration et clignement des yeux, y compris les yeux en amande de l'adulte ;
+  - saut et cœurs au toucher ;
+  - oscillation de l'œuf ;
+  - éclosion, avec le nouvel œuf qui se fend et le nouveau bébé qui en sort.
+- Les 6 accessoires sont recalés à chaque stade sur les nouvelles silhouettes. Les chapeaux se posent entre les oreilles, devant la crinière.
+- L'interface du composant ne change pas, à une exception près : `<Creature stage color accessories />` reçoit en plus l'indication que l'œuf est fissuré. Le libellé accessible le signale (« œuf qui va bientôt éclore »).
+- Le stade, les accessoires et la fissure restent dérivés du total. Les valeurs de jeu existantes ne changent pas, la seule nouvelle valeur vit dans `game.ts`, et `npm run check:config` passe.
+- La page `/demo/creature` montre toutes les combinaisons pour relire le nouveau visuel.
+- Une note `docs/adr/0016-creature-v2.md` explique le style (contour, volume en aplats, maturité par stade), et `docs/adr/0003-creature-svg.md` y renvoie.
+
+Hors périmètre : d'autres espèces, l'icône de l'app, de nouvelles animations.
+
 ## Référence : seuils de la V1
 
 | Seuil | Événement       |
