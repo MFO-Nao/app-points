@@ -49,7 +49,7 @@ test("giving points fills the gauge towards the next stage", async ({ page }) =>
 
 test("crossing a stage threshold changes the creature's stage", async ({ page }) => {
   const baby = STAGES[1];
-  await expect(page.getByRole("img", { name: /stade œuf$/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /stade œuf/ })).toBeVisible();
 
   let given = 0;
   for (let i = 0; given < baby.threshold; i++) {

@@ -7,15 +7,16 @@ import { PRIMARY } from "@/components/ui/formStyles";
 import ProgressGauge from "@/components/ui/ProgressGauge";
 import {
   ACCESSORIES,
-  PALETTES,
-  STAGES,
   type AccessoryId,
   type CategoryId,
+  EGG_CRACK_RATIO,
+  PALETTES,
   type StageId,
+  STAGES,
 } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
 import { accessoriesCrossed } from "@/domain/accessories";
-import { progressFor, stageCrossed } from "@/domain/progress";
+import { isAboutToHatch, progressFor, stageCrossed } from "@/domain/progress";
 import { toggleAccessory, wornAccessories } from "@/domain/wardrobe";
 import { useChildren } from "@/features/children/ChildrenContext";
 import AccessoryCelebration from "@/features/celebration/AccessoryCelebration";
@@ -143,6 +144,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
         stage={stage.id}
         color={child.color}
         accessories={worn}
+        cracked={isAboutToHatch(total ?? 0, STAGES, EGG_CRACK_RATIO)}
         onTouch={() => playSound("tap")}
         interactive
         className="w-full max-w-xs"
