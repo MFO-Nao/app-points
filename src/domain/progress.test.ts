@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { progressFor, stageCrossed, stageFor } from "./progress";
+import { isAboutToHatch, progressFor, stageCrossed, stageFor } from "./progress";
 
 const STAGES = [
   { id: "egg", threshold: 0 },
@@ -86,5 +86,32 @@ describe("stageCrossed", () => {
   it("refuses invalid totals", () => {
     expect(() => stageCrossed(-10, 10, STAGES)).toThrow(RangeError);
     expect(() => stageCrossed(10, 1.5, STAGES)).toThrow(RangeError);
+  });
+});
+
+describe("isAboutToHatch", () => {
+  it.each([
+    [0, false],
+    [19, false],
+    [20, true],
+    [29, true],
+    [30, false],
+    [5000, false],
+  ])("with %i points and a crack at 2/3, the egg is cracked: %s", (total, expected) => {
+    expect(isAboutToHatch(total, STAGES, 2 / 3)).toBe(expected);
+  });
+
+  it("never cracks a creature with a single stage", () => {
+    expect(isAboutToHatch(50, [{ threshold: 0 }], 0.5)).toBe(false);
+  });
+
+  it("refuses a crack ratio outside 0 to 1", () => {
+    for (const ratio of [0, 1, -0.5, 1.5, Number.NaN]) {
+      expect(() => isAboutToHatch(10, STAGES, ratio)).toThrow(RangeError);
+    }
+  });
+
+  it("refuses an invalid total", () => {
+    expect(() => isAboutToHatch(-1, STAGES, 0.5)).toThrow(RangeError);
   });
 });

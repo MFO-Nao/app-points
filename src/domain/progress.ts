@@ -70,3 +70,19 @@ export function stageCrossed<S extends StageThreshold>(
   const to = stageIndexFor(after, stages);
   return to > from ? stages[to] : null;
 }
+
+/**
+ * Whether the egg shows a crack: the creature is still at its first stage (the egg) and at least
+ * `crackRatio` of the way to hatching. Derived from the total, like the stage: never stored.
+ */
+export function isAboutToHatch(
+  total: number,
+  stages: readonly StageThreshold[],
+  crackRatio: number,
+): boolean {
+  if (!(crackRatio > 0 && crackRatio < 1)) {
+    throw new RangeError(`The crack ratio must be between 0 and 1: ${crackRatio}`);
+  }
+  const { stage, next, ratio } = progressFor(total, stages);
+  return stage === stages[0] && next !== null && ratio >= crackRatio;
+}

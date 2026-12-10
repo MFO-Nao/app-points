@@ -5,7 +5,8 @@
 // `npm test` and `npm run check:config`. The config test (game.test.ts) checks the rules:
 // - stage thresholds start at 0 and go up;
 // - accessory thresholds go up, after hatching, never on a stage threshold;
-// - category points are whole numbers above 0.
+// - category points are whole numbers above 0;
+// - the egg cracks part of the way to hatching (EGG_CRACK_RATIO between 0 and 1).
 // Stages and unlocked accessories are derived from the total: nothing stored needs updating.
 // Only UNDO_WINDOW_MINUTES is also written in the database (see its comment).
 
@@ -19,6 +20,12 @@ export const STAGES = [
 ] as const;
 
 export type StageId = (typeof STAGES)[number]["id"];
+
+/**
+ * Share of the way from the egg to hatching after which the egg shows a crack, from 0 to 1.
+ * With 2 / 3, hatching at 30 points and points given 10 by 10, the crack shows from 20 points.
+ */
+export const EGG_CRACK_RATIO = 2 / 3;
 
 /**
  * Accessories a creature earns along the way, between two stages. `threshold` is the total of

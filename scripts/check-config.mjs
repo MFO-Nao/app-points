@@ -1,5 +1,5 @@
 // Proves that the game can be tuned from src/config/game.ts alone (US-17): replaces every stage
-// threshold, accessory threshold and category points with a different set, runs the type check,
+// threshold, accessory threshold, category points and the egg crack ratio with a different set, runs the type check,
 // the unit tests and the end-to-end tests against it, then puts the file back as it was.
 //
 //   npm run check:config            type check + unit tests + e2e (dev server)
@@ -16,6 +16,11 @@ const OTHER_VALUES = {
   STAGES: { key: "threshold", values: [0, 20, 120, 300, 600] },
   ACCESSORIES: { key: "threshold", values: [40, 90, 160, 250, 380, 520] },
   CATEGORIES: { key: "points", values: [5, 10, 20] },
+};
+
+// Single values, replaced as written in the file.
+const OTHER_SINGLE_VALUES = {
+  EGG_CRACK_RATIO: "1 / 2",
 };
 
 const original = readFileSync(FILE, "utf8");
@@ -36,6 +41,13 @@ function retune(source) {
     }
     if (replaced === match[0]) throw new Error(`${name}: nothing changed`);
     result = result.replace(match[0], () => replaced);
+  }
+  for (const [name, value] of Object.entries(OTHER_SINGLE_VALUES)) {
+    const line = new RegExp(`export const ${name} = [^;]+;`);
+    if (!line.test(result)) throw new Error(`${name} not found in ${FILE}`);
+    const replaced = result.replace(line, () => `export const ${name} = ${value};`);
+    if (replaced === result) throw new Error(`${name}: nothing changed`);
+    result = replaced;
   }
   return result;
 }
@@ -62,7 +74,10 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 let ok = false;
 try {
   writeFileSync(FILE, retune(original));
-  console.log(`${FILE} retuned for the check:`, JSON.stringify(OTHER_VALUES));
+  console.log(
+    `${FILE} retuned for the check:`,
+    JSON.stringify({ ...OTHER_VALUES, ...OTHER_SINGLE_VALUES }),
+  );
   const steps = ["npm run typecheck", "npx vitest run"];
   if (process.env.CI) steps.push("npm run build");
   steps.push("npx playwright test");
