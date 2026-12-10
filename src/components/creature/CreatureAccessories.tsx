@@ -2,7 +2,7 @@ import { ACCESSORIES, type AccessoryId, type StageId } from "@/config/game";
 import { ACCESSORY_DRAWINGS } from "./accessoryDrawings";
 
 /** Where an accessory sits on the creature, in the body's coordinates (feet at the origin). */
-type Placement = { x: number; y: number; sx: number; sy?: number; rotate?: number };
+type Placement = { x: number; y: number; sx: number; rotate?: number };
 
 type WornStage = Exclude<StageId, "egg">;
 
@@ -59,13 +59,13 @@ type CreatureAccessoriesProps = {
 /** The accessories a creature wears, each in its place for the stage, in the game's order. */
 export default function CreatureAccessories({ accessories, stage }: CreatureAccessoriesProps) {
   return ACCESSORIES.filter((accessory) => accessories.includes(accessory.id)).map(({ id }) => {
-    const { x, y, sx, sy = sx, rotate = 0 } = PLACEMENTS[id][stage];
+    const { x, y, sx, rotate = 0 } = PLACEMENTS[id][stage];
     return (
       <g
         key={id}
         data-part="accessory"
         data-accessory={id}
-        transform={`translate(${x} ${y}) rotate(${rotate}) scale(${sx} ${sy})`}
+        transform={`translate(${x} ${y}) rotate(${rotate}) scale(${sx})`}
       >
         {ACCESSORY_DRAWINGS[id]}
       </g>
