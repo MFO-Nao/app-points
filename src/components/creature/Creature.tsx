@@ -15,7 +15,7 @@ import BigBody from "./bodies/BigBody";
 import SmallBody from "./bodies/SmallBody";
 import styles from "./creature.module.css";
 import CreatureAccessories from "./CreatureAccessories";
-import { STAGE_SCALE } from "./drawing";
+import { SHADOW_HALF_WIDTH, STAGE_SCALE } from "./drawing";
 import Egg from "./Egg";
 
 /** Each stage after the egg has its own body: the creature matures, it does not only grow. */
@@ -131,7 +131,7 @@ export default function Creature({
         data-part="shadow"
         cx="140"
         cy="228"
-        rx={Math.round(52 * scale)}
+        rx={Math.round(SHADOW_HALF_WIDTH * scale)}
         ry="6"
         fill={SHADOW}
         opacity="0.2"

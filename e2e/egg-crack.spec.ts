@@ -1,14 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { CATEGORIES, EGG_CRACK_RATIO, STAGES } from "../src/config/game";
+import { isAboutToHatch } from "../src/domain/progress";
 import { openChild, signIn } from "./support/auth";
 import type { FakeChild } from "./support/children";
 
 const category = CATEGORIES[0];
 const [egg, baby] = STAGES;
-// First total at which the egg shows its crack: EGG_CRACK_RATIO of the way to hatching.
-const crackAt =
-  egg.threshold +
-  Math.ceil(Number((EGG_CRACK_RATIO * (baby.threshold - egg.threshold)).toFixed(6)));
+// First total at which the egg shows its crack, as the app computes it from game.ts.
+const crackAt = Array.from({ length: baby.threshold }, (_, total) => total).find((total) =>
+  isAboutToHatch(total, STAGES, EGG_CRACK_RATIO),
+)!;
 
 const children: FakeChild[] = [
   { id: "00000000-0000-4000-8000-0000000000c1", first_name: "Noé", color: "sun" },

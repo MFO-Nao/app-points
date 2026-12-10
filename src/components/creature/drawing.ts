@@ -17,6 +17,9 @@ export const STAGE_SCALE = {
   adult: 0.9,
 } as const;
 
+/** Half-width of the shadow on the ground, before the stage scale. */
+export const SHADOW_HALF_WIDTH = 52;
+
 const round = (value: number) => Math.round(value * 10) / 10;
 
 /** Closed path of an ellipse, so it can be clipped, shaded and outlined like any other shape. */

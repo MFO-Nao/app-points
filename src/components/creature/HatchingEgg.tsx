@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { PALETTES, type PaletteId } from "@/config/game";
 import BabyBody from "./bodies/BabyBody";
-import { STAGE_SCALE } from "./drawing";
+import { SHADOW_HALF_WIDTH, STAGE_SCALE } from "./drawing";
 import Egg, { BAND_TOP } from "./Egg";
 import styles from "./hatching.module.css";
 
@@ -46,7 +46,7 @@ export default function HatchingEgg({ color, className }: HatchingEggProps) {
       <ellipse
         cx="140"
         cy="228"
-        rx={Math.round(48 * BABY_SCALE)}
+        rx={Math.round(SHADOW_HALF_WIDTH * BABY_SCALE)}
         ry="6"
         fill={SHADOW}
         opacity="0.2"
