@@ -9,19 +9,17 @@ import {
   type PaletteId,
   type StageId,
 } from "@/config/game";
+import AdultBody from "./bodies/AdultBody";
+import BabyBody from "./bodies/BabyBody";
+import BigBody from "./bodies/BigBody";
+import SmallBody from "./bodies/SmallBody";
 import styles from "./creature.module.css";
 import CreatureAccessories from "./CreatureAccessories";
-import CreatureBody from "./CreatureBody";
+import { SHADOW_HALF_WIDTH, STAGE_SCALE } from "./drawing";
 import Egg from "./Egg";
 
-/** Drawing size of each stage, relative to the adult. Part of the creature's look, not a game value. */
-const STAGE_SCALE: Record<StageId, number> = {
-  egg: 0.85,
-  baby: 0.62,
-  small: 0.76,
-  big: 0.9,
-  adult: 1.02,
-};
+/** Each stage after the egg has its own body: the creature matures, it does not only grow. */
+const BODIES = { baby: BabyBody, small: SmallBody, big: BigBody, adult: AdultBody } as const;
 
 const SHADOW = "#888780";
 const HEART = "#d85a30";
@@ -39,6 +37,8 @@ type CreatureProps = {
   color: PaletteId;
   /** Accessories to wear (only those unlocked: see src/domain/wardrobe). An egg wears nothing. */
   accessories?: readonly AccessoryId[];
+  /** The egg shows a crack: hatching is near (see isAboutToHatch in src/domain/progress). */
+  cracked?: boolean;
   /** Called when the child touches the creature (an interactive one), for example to play a sound. */
   onTouch?: () => void;
   /** When true, the creature is a button that jumps (or wobbles, as an egg) when touched. */
@@ -52,6 +52,7 @@ export default function Creature({
   stage,
   color,
   accessories = [],
+  cracked = false,
   interactive = false,
   onTouch,
   className,
@@ -67,15 +68,28 @@ export default function Creature({
   if (stageIndex === -1) throw new Error(`Unknown creature stage: ${stage}`);
   const stageLabel = STAGES[stageIndex].label;
   const scale = STAGE_SCALE[stage];
-  const reached = (minimum: StageId) =>
-    stageIndex >= STAGES.findIndex((candidate) => candidate.id === minimum);
+
   const isEgg = stage === "egg";
+  const showsCrack = isEgg && cracked;
   const wornLabels = isEgg
     ? []
     : ACCESSORIES.filter((accessory) => accessories.includes(accessory.id)).map((accessory) =>
         accessory.label.toLowerCase(),
       );
   const wornLabel = wornLabels.length > 0 ? `, avec ${wornLabels.join(", ")}` : "";
+
+  let drawing;
+  if (stage === "egg") {
+    drawing = <Egg palette={palette} cracked={cracked} />;
+  } else {
+    const Body = BODIES[stage];
+    drawing = (
+      <>
+        <Body palette={palette} />
+        <CreatureAccessories accessories={accessories} stage={stage} />
+      </>
+    );
+  }
 
   function react() {
     const id = nextId.current;
@@ -108,7 +122,7 @@ export default function Creature({
     <svg
       viewBox="0 0 280 260"
       role="img"
-      aria-label={`Créature ${palette.label.toLowerCase()}, stade ${stageLabel.toLowerCase()}${wornLabel}`}
+      aria-label={`Créature ${palette.label.toLowerCase()}, stade ${stageLabel.toLowerCase()}${showsCrack ? ", œuf qui va bientôt éclore" : ""}${wornLabel}`}
       data-stage={stage}
       data-color={color}
       className={interactive ? styles.svg : className}
@@ -117,7 +131,7 @@ export default function Creature({
         data-part="shadow"
         cx="140"
         cy="228"
-        rx={Math.round(48 * scale)}
+        rx={Math.round(SHADOW_HALF_WIDTH * scale)}
         ry="6"
         fill={SHADOW}
         opacity="0.2"
@@ -130,19 +144,7 @@ export default function Creature({
           onAnimationEnd={endReaction}
         >
           <g data-part="breathing" className={styles.breathe}>
-            {stage === "egg" ? (
-              <Egg palette={palette} />
-            ) : (
-              <>
-                <CreatureBody
-                  palette={palette}
-                  hasEarsAndArms={reached("small")}
-                  hasTailAndSpots={reached("big")}
-                  hasWings={reached("adult")}
-                />
-                <CreatureAccessories accessories={accessories} stage={stage} />
-              </>
-            )}
+            {drawing}
           </g>
         </g>
       </g>

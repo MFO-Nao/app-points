@@ -1,6 +1,6 @@
 # 0003 · Créature : SVG paramétrique, formes dans le composant, palettes dans la config
 
-- Statut : acceptée
+- Statut : acceptée, dessin remplacé par la créature V2 (ADR 0016)
 - Date : 2026-12-08
 
 ## Contexte
@@ -21,3 +21,7 @@ La créature doit s'afficher à 5 stades et en 6 couleurs à partir de deux para
 - Les tests unitaires rendent le composant en HTML statique avec `react-dom/server` : pas de dépendance de test supplémentaire.
 - Les joues ont une teinte fixe (`#e5636b`), plus soutenue que celle du prototype, pour rester visibles sur les palettes corail et rose.
 - L'icône de l'app (`EggIcon.tsx`, ADR 0002) redessine l'œuf séparément, car `ImageResponse` ne prend pas les composants de la créature tels quels.
+
+## Mise à jour (US-18)
+
+Le dessin a été refait : contour, volume en aplats et un corps par stade dans `bodies/` au lieu de `CreatureBody.tsx`, crinière à la place des ailes, fissure de l'œuf avant l'éclosion. Voir `docs/adr/0016-creature-v2.md`. Le reste de cette décision (SVG par du code, valeurs de jeu dans `game.ts`, apparence dans le composant, page de démonstration) ne change pas.

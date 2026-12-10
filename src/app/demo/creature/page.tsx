@@ -68,7 +68,7 @@ export default function CreatureDemoPage() {
           <h2 id={`palette-${palette.id}`} className="mb-3 text-xl font-bold">
             {palette.label}
           </h2>
-          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6">
             {STAGES.map((stage) => (
               <li key={stage.id}>
                 <figure className="flex flex-col items-center gap-1 rounded-2xl bg-white/70 p-2">
@@ -77,6 +77,20 @@ export default function CreatureDemoPage() {
                 </figure>
               </li>
             ))}
+            <li>
+              <figure className="flex flex-col items-center gap-1 rounded-2xl bg-white/70 p-2">
+                <Creature
+                  stage={STAGES[0].id}
+                  color={palette.id}
+                  cracked
+                  interactive
+                  className="w-full"
+                />
+                <figcaption className="text-foreground/70 text-sm">
+                  Bientôt l&apos;éclosion
+                </figcaption>
+              </figure>
+            </li>
           </ul>
         </section>
       ))}

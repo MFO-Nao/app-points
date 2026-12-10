@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ACCESSORIES, CATEGORIES, PALETTES, STAGES, UNDO_WINDOW_MINUTES } from "./game";
+import {
+  ACCESSORIES,
+  CATEGORIES,
+  EGG_CRACK_RATIO,
+  PALETTES,
+  STAGES,
+  UNDO_WINDOW_MINUTES,
+} from "./game";
 
 describe("game config", () => {
   it("has 5 stages starting at 0 with increasing thresholds", () => {
@@ -45,6 +52,11 @@ describe("game config", () => {
       expect(Number.isInteger(category.points)).toBe(true);
       expect(category.points).toBeGreaterThan(0);
     }
+  });
+
+  it("cracks the egg part of the way to hatching, never at the start nor once hatched", () => {
+    expect(EGG_CRACK_RATIO).toBeGreaterThan(0);
+    expect(EGG_CRACK_RATIO).toBeLessThan(1);
   });
 
   it("lets a point be undone for 5 minutes", () => {

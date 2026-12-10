@@ -31,7 +31,7 @@ test("hatching: the egg cracks and splits open, then a tap closes the celebratio
   page,
 }) => {
   await signInToChild(page, startingWith(baby.threshold - category.points));
-  await expect(page.getByRole("img", { name: /stade œuf$/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /stade œuf/ })).toBeVisible();
 
   await give(page);
 

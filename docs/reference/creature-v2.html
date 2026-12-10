@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Créature V2 · maquette de référence (US-18)</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#fffaf3;color:#2c2c2a;margin:16px}
+h2{font-size:15px;margin:18px 0 6px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+figure{margin:0;background:#fff;border-radius:16px;padding:4px;text-align:center}
+figcaption{font-size:12px;color:#666;margin-bottom:6px}
+svg{width:190px;height:176px;display:block}
+.small svg{width:130px;height:120px}
+</style></head><body>
+<div id="out"></div>
+<script>
+const PALETTES = [
+  { id: "mint", label: "Menthe", body: "#5dcaa5", dark: "#0f6e56", light: "#e1f5ee" },
+  { id: "lavender", label: "Lavande", body: "#afa9ec", dark: "#534ab7", light: "#eeedfe" },
+  { id: "coral", label: "Corail", body: "#f0997b", dark: "#993c1d", light: "#faece7" },
+  { id: "sky", label: "Ciel", body: "#85b7eb", dark: "#185fa5", light: "#e6f1fb" },
+  { id: "sun", label: "Soleil", body: "#fac775", dark: "#854f0b", light: "#faeeda" },
+  { id: "pink", label: "Rose", body: "#ed93b1", dark: "#993556", light: "#fbeaf0" },
+];
+const INK = "#2c2c2a", CHEEK = "#e5636b", WHITE = "#ffffff";
+const SIDES = [-1, 1];
+let uid = 0;
+
+const E = (cx, cy, rx, ry) =>
+  `M${cx - rx},${cy} a${rx},${ry} 0 1,0 ${2 * rx},0 a${rx},${ry} 0 1,0 ${-2 * rx},0Z`;
+
+/** Flat volume: base color, a darker crescent bottom-right (light from top-left), an optional shine, an outline. */
+function shape(d, fill, p, { shade = true, shine = "", stroke = true, sw = 3.5, tr = "", dx = -9, dy = -8 } = {}) {
+  const id = "c" + uid++;
+  let s = `<g ${tr ? `transform="${tr}"` : ""}><clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" fill="${fill}"/>`;
+  if (shade || shine) {
+    s += `<g clip-path="url(#${id})">`;
+    if (shade)
+      s += `<path d="${d}" fill="${p.dark}" opacity="0.22"/><path d="${d}" fill="${fill}" transform="translate(${dx} ${dy})"/>`;
+    s += shine + `</g>`;
+  }
+  if (stroke) s += `<path d="${d}" fill="none" stroke="${p.dark}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+  return s + `</g>`;
+}
+const shineAt = (cx, cy, rx, ry, rot = -35) =>
+  `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${WHITE}" opacity="0.4" transform="rotate(${rot} ${cx} ${cy})"/>`;
+
+function roundEyes(p, x, y, rx, ry) {
+  return SIDES.map((s) =>
+    `<ellipse cx="${x * s}" cy="${y}" rx="${rx}" ry="${ry}" fill="${INK}"/>` +
+    `<circle cx="${x * s + rx * 0.35}" cy="${y - ry * 0.4}" r="${rx * 0.42}" fill="${WHITE}"/>` +
+    `<circle cx="${x * s - rx * 0.4}" cy="${y + ry * 0.45}" r="${rx * 0.18}" fill="${WHITE}"/>`).join("");
+}
+const cheeks = (x, y, rx, op = 0.5) =>
+  SIDES.map((s) => `<ellipse cx="${x * s}" cy="${y}" rx="${rx}" ry="${rx * 0.6}" fill="${CHEEK}" opacity="${op}"/>`).join("");
+const openMouth = (y, w) =>
+  `<path d="M${-w},${y} Q0,${y + w * 1.4} ${w},${y} Q0,${y + w * 0.4} ${-w},${y}Z" fill="${INK}"/>` ;
+const fang = (x, y) => `<path d="M${x - 2.5},${y} L${x},${y + 5} L${x + 2.5},${y}Z" fill="${WHITE}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>`;
+const belly = (p, cx, cy, rx, ry, plates = 0) => {
+  let s = `<path d="${E(cx, cy, rx, ry)}" fill="${p.light}"/>`;
+  for (let i = 1; i <= plates; i++) {
+    const y = cy - ry + (2 * ry * i) / (plates + 1);
+    const half = rx * Math.sqrt(1 - ((y - cy) / ry) ** 2) * 0.8;
+    s += `<path d="M${-half},${y} Q0,${y + 5} ${half},${y}" stroke="${p.dark}" stroke-width="2" opacity="0.3" fill="none" stroke-linecap="round"/>`;
+  }
+  return s;
+};
+const toes = (p, x, y, n = 2, gap = 6) =>
+  Array.from({ length: n }, (_, i) => {
+    const tx = x + (i - (n - 1) / 2) * gap;
+    return `<path d="M${tx},${y - 5} L${tx},${y}" stroke="${p.dark}" stroke-width="2" stroke-linecap="round" opacity="0.6"/>`;
+  }).join("");
+const claws = (x, y, n, gap) =>
+  Array.from({ length: n }, (_, i) => {
+    const tx = x + (i - (n - 1) / 2) * gap;
+    return `<path d="M${tx - 2.5},${y - 2} L${tx},${y + 4} L${tx + 2.5},${y - 2}Z" fill="${WHITE}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>`;
+  }).join("");
+
+/* ---------------- Proposal ---------------- */
+
+function egg(p, { crack = false } = {}) {
+  const d = "M0,-120 C30,-120 50,-74 50,-46 C50,-16 30,0 0,0 C-30,0 -50,-16 -50,-46 C-50,-74 -30,-120 0,-120Z";
+  const band = "M-60,-58 L-44,-70 L-30,-58 L-15,-70 L0,-58 L15,-70 L30,-58 L44,-70 L60,-58 L60,-46 L44,-58 L30,-46 L15,-58 L0,-46 L-15,-58 L-30,-46 L-44,-58 L-60,-46Z";
+  const deco =
+    `<path d="${band}" fill="${p.body}"/>` +
+    `<ellipse cx="-14" cy="-94" rx="7" ry="5.5" fill="${p.body}"/><ellipse cx="14" cy="-100" rx="4" ry="3.2" fill="${p.body}"/>` +
+    `<ellipse cx="-20" cy="-24" rx="5" ry="4" fill="${p.body}"/><ellipse cx="16" cy="-20" rx="8" ry="6" fill="${p.body}"/>`;
+  let s = shape(d, p.light, p, { shine: deco + `<path d="${d}" fill="${p.dark}" opacity="0.13"/><path d="${d}" fill="none" transform="translate(-10 -8)"/>` + shineAt(-26, -84, 7, 16, 20), shade: false });
+  // Shading drawn on top of the decorations, so the band gets the volume too.
+  const id = "c" + uid++;
+  s += `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="M60,-130 L60,10 L-60,10 L-60,-130Z M${E(-9, -66, 50, 62).slice(1)}" fill="${p.dark}" opacity="0.14" fill-rule="evenodd"/>${shineAt(-24, -88, 6, 15, 20)}</g>`;
+  s += `<path d="${d}" fill="none" stroke="${p.dark}" stroke-width="3.5"/>`;
+  if (crack)
+    s += `<path d="M-30,-98 L-20,-90 L-12,-100 L-2,-88 L8,-98 L16,-90 L26,-100" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  return s;
+}
+
+function baby(p) {
+  let s = "";
+  s += shape("M-2,-108 C-10,-124 4,-136 14,-128 C6,-127 2,-120 5,-109Z", p.dark, p, { shade: false, sw: 3 });
+  for (const x of SIDES) s += shape(E(22 * x, -6, 14, 8), p.body, p);
+  s += shape(E(0, -56, 60, 54), p.body, p, { shine: shineAt(-32, -86, 15, 8) });
+  s += belly(p, 0, -32, 34, 21);
+  s += roundEyes(p, 21, -66, 11, 13);
+  s += cheeks(38, -48, 8);
+  s += openMouth(-51, 9);
+  return s;
+}
+
+function small(p) {
+  let s = "";
+  for (const x of SIDES) {
+    s += shape(`M${22 * x},-108 C${30 * x},-130 ${44 * x},-146 ${52 * x},-146 C${56 * x},-130 ${52 * x},-112 ${40 * x},-96Z`, p.body, p);
+    s += `<path d="M${30 * x},-112 C${36 * x},-126 ${44 * x},-134 ${48 * x},-136 C${50 * x},-126 ${48 * x},-116 ${42 * x},-108Z" fill="${p.light}"/>`;
+  }
+  s += shape("M-4,-118 C-14,-136 2,-148 14,-140 C6,-139 2,-132 5,-120Z M4,-119 C4,-134 20,-138 24,-128 C16,-130 12,-126 10,-118Z", p.dark, p, { shade: false, sw: 3 });
+  for (const x of SIDES) {
+    s += shape(E(24 * x, -7, 16, 9), p.body, p);
+    s += toes(p, 24 * x, -1, 2, 7);
+  }
+  s += shape(E(0, -62, 56, 60), p.body, p, { shine: shineAt(-30, -98, 14, 8) });
+  s += belly(p, 0, -38, 34, 27);
+  for (const x of SIDES) s += shape(E(56 * x, -50, 10, 15), p.body, p, { tr: `rotate(${-25 * x} ${56 * x} -50)` });
+  s += roundEyes(p, 20, -76, 9, 11);
+  s += cheeks(37, -58, 7.5);
+  s += openMouth(-61, 8.5);
+  return s;
+}
+
+function determinedEyes(p, x, y, rx, ry, lidColor) {
+  return SIDES.map((s) => {
+    const cx = x * s;
+    const inner = cx - (rx + 2) * s, outer = cx + (rx + 2) * s;
+    return `<ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" fill="${INK}"/>` +
+      `<circle cx="${cx + rx * 0.3}" cy="${y - ry * 0.15}" r="${rx * 0.4}" fill="${WHITE}"/>` +
+      `<circle cx="${cx - rx * 0.4}" cy="${y + ry * 0.5}" r="${rx * 0.18}" fill="${WHITE}"/>` +
+      `<path d="M${inner},${y - ry - 4} L${outer},${y - ry - 4} L${outer},${y - ry + 1} L${inner},${y - ry + 4}Z" fill="${lidColor}"/>` +
+      `<path d="M${inner},${y - ry + 4} L${outer},${y - ry + 1}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+  }).join("");
+}
+
+/** Mane: rounded locks curling the same way, from angle a0 to a1 (degrees, 0 = right, 90 = down). */
+function maneShape(cx, cy, rIn, rOut, a0, a1, n) {
+  const pt = (deg, r) => { const t = (deg * Math.PI) / 180; return [(cx + r * Math.cos(t)).toFixed(1), (cy + r * Math.sin(t)).toFixed(1)]; };
+  const step = (a1 - a0) / n;
+  let d = `M${cx},${cy} L${pt(a0, rIn).join(",")}`;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + i * step;
+    // A round, fluffy lock, a little fuller on its far side so the mane seems to swirl.
+    const c1 = pt(a - step * 0.05, rOut * 1.2);
+    const c2 = pt(a + step * 1.15, rOut * 1.3);
+    d += ` C${c1.join(",")} ${c2.join(",")} ${pt(a + step, rIn).join(",")}`;
+  }
+  return d + "Z";
+}
+/** Spiky mane around an ellipse: spikes from angle a0 to a1 (degrees, 0 = right, 90 = down), tips leaning the same way. */
+function spikes(cx, cy, rx, ry, kIn, kOut, a0, a1, n) {
+  const pt = (deg, k) => { const t = (deg * Math.PI) / 180; return [(cx + rx * k * Math.cos(t)).toFixed(1), (cy + ry * k * Math.sin(t)).toFixed(1)]; };
+  const step = (a1 - a0) / n;
+  let d = `M${cx},${cy} L${pt(a0, kIn).join(",")}`;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + i * step;
+    const tip = pt(a + step * 0.75, kOut);
+    d += ` Q${pt(a + step * 0.25, (kIn + kOut) / 2).join(",")} ${tip.join(",")} Q${pt(a + step * 0.85, (kIn + kOut) / 2).join(",")} ${pt(a + step, kIn).join(",")}`;
+  }
+  return d + "Z";
+}
+const mane = (p, cx, cy, rx, ry, kIn, kOut, a0, a1, n) => shape(spikes(cx, cy, rx, ry, kIn, kOut, a0, a1, n), p.dark, p, { shade: false, sw: 2.5 });
+
+const tail = (p, d) => shape(d, p.body, p, { dx: 6, dy: -6 });
+
+function big(p) {
+  let s = "";
+  s += tail(p, "M36,-8 C80,-6 104,-44 96,-96 C90,-56 72,-32 38,-30Z");
+  s += mane(p, 0, -100, 50, 50, 1, 1.42, 160, 380, 9);
+  for (const x of SIDES) {
+    s += shape(`M${24 * x},-122 C${34 * x},-148 ${52 * x},-166 ${62 * x},-166 C${64 * x},-146 ${58 * x},-122 ${44 * x},-106Z`, p.body, p);
+    s += `<path d="M${32 * x},-124 C${40 * x},-142 ${50 * x},-154 ${56 * x},-156 C${57 * x},-142 ${54 * x},-128 ${46 * x},-118Z" fill="${p.light}"/>`;
+  }
+  for (const x of SIDES) {
+    s += shape(E(26 * x, -7, 19, 10), p.body, p);
+    s += toes(p, 26 * x, -1, 3, 7);
+  }
+  const body = "M0,-140 C40,-140 58,-112 56,-84 C54,-62 62,-40 60,-24 C58,-6 36,0 0,0 C-36,0 -58,-6 -60,-24 C-62,-40 -54,-62 -56,-84 C-58,-112 -40,-140 0,-140Z";
+  s += shape(body, p.body, p, { shine: shineAt(-30, -116, 13, 7) });
+  s += `<g stroke="${p.dark}" stroke-width="4" stroke-linecap="round" fill="none"><path d="M-14,-136 Q-12,-128 -8,-124"/><path d="M0,-139 L0,-128"/><path d="M14,-136 Q12,-128 8,-124"/></g>`;
+  s += belly(p, 0, -36, 38, 30, 2);
+  for (const x of SIDES) {
+    s += shape(E(60 * x, -58, 11, 19), p.body, p, { tr: `rotate(${-20 * x} ${60 * x} -58)` });
+  }
+  s += determinedEyes(p, 21, -90, 8.5, 11, p.body);
+  s += cheeks(38, -70, 6.5, 0.4);
+  s += `<path d="M-11,-73 Q0,-58 11,-73 Q0,-69 -11,-73Z" fill="${INK}"/>` + fang(6, -71.6);
+  return s;
+}
+
+function adult(p) {
+  let s = "";
+  s += tail(p, "M40,-8 C96,-6 126,-50 116,-118 C108,-66 86,-36 42,-34Z");
+  s += mane(p, 0, -70, 60, 62, 0.97, 1.42, 135, 405, 13);
+  s += mane(p, 0, -150, 48, 42, 1, 1.55, 0, 360, 14);
+  for (const x of SIDES) {
+    s += shape(`M${26 * x},-180 C${36 * x},-208 ${58 * x},-226 ${70 * x},-226 C${72 * x},-204 ${64 * x},-178 ${48 * x},-160Z`, p.body, p);
+    s += `<path d="M${34 * x},-182 C${42 * x},-202 ${56 * x},-214 ${64 * x},-216 C${65 * x},-200 ${60 * x},-184 ${50 * x},-172Z" fill="${p.light}"/>`;
+  }
+  for (const x of SIDES) {
+    s += shape(E(30 * x, -9, 23, 12), p.body, p);
+    s += toes(p, 30 * x, -1, 3, 8);
+  }
+  s += shape("M0,-132 C46,-132 64,-98 64,-64 C64,-24 44,0 0,0 C-44,0 -64,-24 -64,-64 C-64,-98 -46,-132 0,-132Z", p.body, p, { shine: shineAt(-36, -100, 12, 7) });
+  s += belly(p, 0, -52, 40, 44, 3);
+  for (const x of SIDES) {
+    s += shape(E(64 * x, -72, 12, 23), p.body, p, { tr: `rotate(${-22 * x} ${64 * x} -72)` });
+  }
+  s += shape(E(0, -150, 50, 42), p.body, p, { shine: shineAt(-26, -176, 13, 7) });
+  s += `<g stroke="${p.dark}" stroke-width="4.5" stroke-linecap="round" fill="none"><path d="M-12,-190 Q-10,-182 -6,-178"/><path d="M0,-192 L0,-181"/><path d="M12,-190 Q10,-182 6,-178"/></g>`;
+  for (const x of SIDES) {
+    const eye = `M${7 * x},-150 C${10 * x},-162 ${28 * x},-166 ${35 * x},-157 C${33 * x},-144 ${14 * x},-140 ${7 * x},-150Z`;
+    const id = "c" + uid++;
+    s += `<clipPath id="${id}"><path d="${eye}"/></clipPath><path d="${eye}" fill="${WHITE}"/>` +
+      `<g clip-path="url(#${id})"><circle cx="${22 * x}" cy="-153" r="8" fill="${INK}"/><circle cx="${22 * x + 3}" cy="-156" r="3" fill="${WHITE}"/></g>` +
+      `<path d="${eye}" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>` +
+      `<path d="M${8 * x},-168 Q${20 * x},-174 ${32 * x},-171" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+  }
+  s += cheeks(36, -134, 6, 0.3);
+  s += `<path d="M-15,-132 Q0,-114 15,-132 Q0,-127 -15,-132Z" fill="${INK}"/>` + fang(-8, -130) + fang(8, -130);
+  return s;
+}
+
+/* ---------------- Current (V1) ---------------- */
+
+function current(p, stage) {
+  if (stage === "egg")
+    return `<ellipse cx="0" cy="-58" rx="46" ry="58" fill="${p.light}" stroke="${p.body}" stroke-width="3"/><ellipse cx="-16" cy="-80" rx="9" ry="7" fill="${p.body}"/><ellipse cx="18" cy="-50" rx="11" ry="8" fill="${p.body}"/><ellipse cx="-10" cy="-28" rx="7" ry="5" fill="${p.body}"/>`;
+  const i = ["baby", "small", "big", "adult"].indexOf(stage);
+  let s = "";
+  if (i >= 3) s += `<ellipse cx="-58" cy="-82" rx="24" ry="14" transform="rotate(-30 -58 -82)" fill="${p.light}" stroke="${p.dark}" stroke-width="2"/><ellipse cx="58" cy="-82" rx="24" ry="14" transform="rotate(30 58 -82)" fill="${p.light}" stroke="${p.dark}" stroke-width="2"/>`;
+  if (i >= 2) s += `<path d="M50,-28 C82,-28 88,-62 70,-64 C60,-65 60,-52 70,-52" stroke="${p.body}" stroke-width="10" stroke-linecap="round" fill="none"/>`;
+  if (i >= 1) s += `<ellipse cx="-40" cy="-104" rx="12" ry="17" transform="rotate(-25 -40 -104)" fill="${p.body}"/><ellipse cx="-40" cy="-102" rx="6" ry="10" transform="rotate(-25 -40 -102)" fill="${p.light}"/><ellipse cx="40" cy="-104" rx="12" ry="17" transform="rotate(25 40 -104)" fill="${p.body}"/><ellipse cx="40" cy="-102" rx="6" ry="10" transform="rotate(25 40 -102)" fill="${p.light}"/>`;
+  s += `<ellipse cx="-24" cy="-5" rx="14" ry="8" fill="${p.dark}"/><ellipse cx="24" cy="-5" rx="14" ry="8" fill="${p.dark}"/><ellipse cx="0" cy="-60" rx="60" ry="56" fill="${p.body}"/><ellipse cx="0" cy="-42" rx="36" ry="30" fill="${p.light}"/>`;
+  if (i >= 1) s += `<ellipse cx="-58" cy="-48" rx="9" ry="14" transform="rotate(20 -58 -48)" fill="${p.body}"/><ellipse cx="58" cy="-48" rx="9" ry="14" transform="rotate(-20 58 -48)" fill="${p.body}"/>`;
+  if (i >= 2) s += `<g fill="${p.dark}" opacity="0.3"><circle cx="-30" cy="-98" r="5"/><circle cx="32" cy="-94" r="4"/><circle cx="-44" cy="-80" r="3"/></g>`;
+  s += `<path d="M0,-114 C-4,-132 12,-140 18,-133 C9,-131 5,-124 0,-114Z" fill="${p.dark}"/><circle cx="-20" cy="-74" r="9" fill="${INK}"/><circle cx="20" cy="-74" r="9" fill="${INK}"/><circle cx="-17" cy="-77" r="3" fill="#fff"/><circle cx="23" cy="-77" r="3" fill="#fff"/><g fill="${CHEEK}" opacity="0.55"><ellipse cx="-36" cy="-58" rx="8" ry="5"/><ellipse cx="36" cy="-58" rx="8" ry="5"/></g><path d="M-8,-60 Q0,-52 8,-60" stroke="${INK}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  return s;
+}
+
+/* ---------------- Page ---------------- */
+
+const CURRENT_SCALE = { egg: 0.85, baby: 0.62, small: 0.76, big: 0.9, adult: 1.02 };
+const NEW_SCALE = { egg: 0.85, baby: 0.66, small: 0.74, big: 0.84, adult: 0.9 };
+const DRAW = { egg, baby, small, big, adult };
+const LABELS = { egg: "Œuf", baby: "Bébé", small: "Petit", big: "Grand", adult: "Adulte" };
+
+function frame(inner, scale, caption) {
+  return `<figure><svg viewBox="0 0 280 260"><ellipse cx="140" cy="228" rx="${Math.round(52 * scale)}" ry="6" fill="#888780" opacity="0.2"/><g transform="translate(140 226) scale(${scale})">${inner}</g></svg><figcaption>${caption}</figcaption></figure>`;
+}
+
+const mint = PALETTES[0];
+let html = `<h2>Aujourd'hui</h2><div class="row">`;
+for (const st of Object.keys(LABELS)) html += frame(current(mint, st), CURRENT_SCALE[st], LABELS[st]);
+html += `</div><h2>Proposition</h2><div class="row">`;
+for (const st of Object.keys(LABELS)) html += frame(DRAW[st](mint), NEW_SCALE[st], LABELS[st]);
+html += frame(egg(mint, { crack: true }), NEW_SCALE.egg, "Œuf presque éclos (option)");
+html += `</div><h2>Les 6 couleurs</h2><div class="row small">`;
+for (const p of PALETTES) html += frame(baby(p), NEW_SCALE.baby, p.label + " · bébé");
+html += `</div><div class="row small" style="margin-top:6px">`;
+for (const p of PALETTES) html += frame(adult(p), NEW_SCALE.adult, p.label + " · adulte");
+html += `</div>`;
+document.getElementById("out").innerHTML = html;
+
+</script>
+</body></html>

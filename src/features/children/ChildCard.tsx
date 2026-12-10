@@ -1,9 +1,9 @@
 import Link from "next/link";
 import Creature from "@/components/creature/Creature";
 import ProgressGauge from "@/components/ui/ProgressGauge";
-import { ACCESSORIES, PALETTES, STAGES } from "@/config/game";
+import { ACCESSORIES, EGG_CRACK_RATIO, PALETTES, STAGES } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
-import { progressFor } from "@/domain/progress";
+import { isAboutToHatch, progressFor } from "@/domain/progress";
 import { wornAccessories } from "@/domain/wardrobe";
 
 /** A child at a glance on the home page: creature in its outfit, stage, gauge to the next one. */
@@ -19,7 +19,13 @@ export default function ChildCard({ child, total }: { child: Child; total: numbe
       aria-label={`${child.firstName}, ${stage.label.toLowerCase()}, ${total} points. ${remaining}`}
       className="flex min-h-11 flex-col items-center gap-1 rounded-3xl bg-white px-3 pt-3 pb-4 active:scale-[0.98]"
     >
-      <Creature stage={stage.id} color={child.color} accessories={worn} className="w-full" />
+      <Creature
+        stage={stage.id}
+        color={child.color}
+        accessories={worn}
+        cracked={isAboutToHatch(total, STAGES, EGG_CRACK_RATIO)}
+        className="w-full"
+      />
       <span className="text-xl font-extrabold">{child.firstName}</span>
       <span className="text-foreground/70 text-sm">
         {stage.label} · {total} pts
