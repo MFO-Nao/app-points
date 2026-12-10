@@ -1,18 +1,19 @@
 import { useId } from "react";
 import { PALETTES, type PaletteId } from "@/config/game";
-import CreatureBody from "./CreatureBody";
-import Egg from "./Egg";
+import BabyBody from "./bodies/BabyBody";
+import { STAGE_SCALE } from "./drawing";
+import Egg, { BAND_TOP } from "./Egg";
 import styles from "./hatching.module.css";
 
 /** Same sizes as Creature: egg and baby stages. */
-const EGG_SCALE = 0.85;
-const BABY_SCALE = 0.62;
+const EGG_SCALE = STAGE_SCALE.egg;
+const BABY_SCALE = STAGE_SCALE.baby;
 const SHADOW = "#888780";
 
-/** Zigzag where the shell breaks, across the egg drawn by Egg (base at the origin). */
-const CRACK = "M-44,-62 L-32,-70 L-20,-58 L-8,-70 L4,-58 L16,-70 L28,-58 L44,-64";
-const TOP_HALF = `${CRACK} L50,-64 L50,-130 L-50,-130 L-50,-62 Z`;
-const BOTTOM_HALF = `${CRACK} L50,-64 L50,10 L-50,10 L-50,-62 Z`;
+/** The shell breaks along the top of the egg's zigzag band: the line drawn stays inside the egg. */
+const CRACK = "M-49,-61 L-44,-70 L-30,-58 L-15,-70 L0,-58 L15,-70 L30,-58 L44,-70 L49,-61";
+const TOP_HALF = `${BAND_TOP} L60,-130 L-60,-130 Z`;
+const BOTTOM_HALF = `${BAND_TOP} L60,10 L-60,10 Z`;
 
 type HatchingEggProps = {
   color: PaletteId;
@@ -52,12 +53,7 @@ export default function HatchingEgg({ color, className }: HatchingEggProps) {
       />
       <g transform={`translate(140 226) scale(${BABY_SCALE})`}>
         <g data-part="hatched-baby" className={styles.baby}>
-          <CreatureBody
-            palette={palette}
-            hasEarsAndArms={false}
-            hasTailAndSpots={false}
-            hasWings={false}
-          />
+          <BabyBody palette={palette} />
         </g>
       </g>
       <g transform={`translate(140 226) scale(${EGG_SCALE})`}>
@@ -78,7 +74,7 @@ export default function HatchingEgg({ color, className }: HatchingEggProps) {
             className={styles.crack}
             fill="none"
             stroke={palette.dark}
-            strokeWidth="3"
+            strokeWidth="3.5"
             strokeLinejoin="round"
             strokeLinecap="round"
           />
