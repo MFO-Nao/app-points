@@ -1,0 +1,79 @@
+// Proves that the game can be tuned from src/config/game.ts alone (US-17): replaces every stage
+// threshold, accessory threshold and category points with a different set, runs the type check,
+// the unit tests and the end-to-end tests against it, then puts the file back as it was.
+//
+//   npm run check:config            type check + unit tests + e2e (dev server)
+//   CI=1 npm run check:config       same, on a production build (as in the CI)
+
+import { spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+
+const FILE = "src/config/game.ts";
+
+// Another rhythm: faster hatching, accessories elsewhere, unequal categories. Each list is applied
+// by position; it must have as many values as the file has entries.
+const OTHER_VALUES = {
+  STAGES: { key: "threshold", values: [0, 20, 120, 300, 600] },
+  ACCESSORIES: { key: "threshold", values: [40, 90, 160, 250, 380, 520] },
+  CATEGORIES: { key: "points", values: [5, 10, 20] },
+};
+
+const original = readFileSync(FILE, "utf8");
+
+function retune(source) {
+  let result = source;
+  for (const [name, { key, values }] of Object.entries(OTHER_VALUES)) {
+    const block = new RegExp(`export const ${name} = \\[[\\s\\S]*?\\] as const;`);
+    const match = result.match(block);
+    if (!match) throw new Error(`${name} not found in ${FILE}`);
+    let index = 0;
+    const replaced = match[0].replace(new RegExp(`\\b${key}: \\d+`, "g"), () => {
+      if (index >= values.length) throw new Error(`${name}: more entries than values to try`);
+      return `${key}: ${values[index++]}`;
+    });
+    if (index !== values.length) {
+      throw new Error(`${name}: ${index} entries in ${FILE}, ${values.length} values to try`);
+    }
+    if (replaced === match[0]) throw new Error(`${name}: nothing changed`);
+    result = result.replace(match[0], () => replaced);
+  }
+  return result;
+}
+
+function run(command) {
+  console.log(`\n> ${command}`);
+  const { status } = spawnSync(command, { stdio: "inherit", shell: true });
+  return status === 0;
+}
+
+let restored = false;
+function restore() {
+  if (restored) return;
+  writeFileSync(FILE, original);
+  restored = true;
+}
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => {
+    restore();
+    process.exit(1);
+  });
+}
+
+let ok = false;
+try {
+  writeFileSync(FILE, retune(original));
+  console.log(`${FILE} retuned for the check:`, JSON.stringify(OTHER_VALUES));
+  const steps = ["npm run typecheck", "npx vitest run"];
+  if (process.env.CI) steps.push("npm run build");
+  steps.push("npx playwright test");
+  ok = steps.every(run);
+} finally {
+  restore();
+}
+
+console.log(
+  ok
+    ? `\nOK: the game works with other values, changed in ${FILE} only.`
+    : `\nFAILED: some code or test does not follow ${FILE}. ${FILE} is restored.`,
+);
+process.exit(ok ? 0 : 1);

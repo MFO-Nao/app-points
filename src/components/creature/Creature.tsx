@@ -134,14 +134,13 @@ export default function Creature({
               <Egg palette={palette} />
             ) : (
               <>
-                <CreatureAccessories accessories={accessories} stage={stage} layer="behind" />
                 <CreatureBody
                   palette={palette}
                   hasEarsAndArms={reached("small")}
                   hasTailAndSpots={reached("big")}
                   hasWings={reached("adult")}
                 />
-                <CreatureAccessories accessories={accessories} stage={stage} layer="front" />
+                <CreatureAccessories accessories={accessories} stage={stage} />
               </>
             )}
           </g>

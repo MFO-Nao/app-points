@@ -13,7 +13,7 @@ Spec complète et backlog : voir la spec V1 (doc partagé). Travailler **une use
 - Les points sont cumulatifs et ne baissent jamais. Aucune fonctionnalité de retrait de points ou de punition.
 - Seule exception : annuler un point donné par erreur dans les 5 minutes (suppression de la ligne `point_events`).
 - Le stade et les accessoires débloqués sont **dérivés** du total de points et de la config. Ils ne sont jamais stockés en base.
-- Toutes les valeurs de jeu (catégories, points par catégorie, seuils des stades et des accessoires, palettes de couleurs) vivent dans `src/config/game.ts`. Aucune valeur de jeu en dur ailleurs.
+- Toutes les valeurs de jeu (catégories, points par catégorie, seuils des stades et des accessoires, palettes de couleurs) vivent dans `src/config/game.ts`. Aucune valeur de jeu en dur ailleurs, ni dans le code ni dans les tests : `npm run check:config` (lancé par la CI) le vérifie (voir `docs/adr/0015-game-tuning.md`).
 - Même barème pour tous les enfants en V1. Pas de classement ni de comparaison entre enfants.
 - Hors V1 (ne pas implémenter sans demande explicite) : missions, boutique, récompenses réelles, espèces multiples, parcours par âge, notifications push.
 
@@ -35,10 +35,11 @@ npm run format        # Prettier (écriture) ; format:check pour vérifier
 npm test              # Vitest + couverture (100 % exigé sur src/domain)
 npm run test:e2e      # Playwright (WebKit, profil iPhone)
 npm run build         # build de production
+npm run check:config  # rejoue types, tests et e2e avec d'autres valeurs de jeu (game.ts seul)
 npx supabase migration new <nom>   # nouvelle migration SQL
 ```
 
-Avant de déclarer une story terminée : `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` et `npm run build` passent sans erreur. La CI GitHub Actions (`.github/workflows/ci.yml`) lance les mêmes contrôles sur chaque pull request ; la fusion sur `main` est bloquée si l'un échoue.
+Avant de déclarer une story terminée : `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build` et `npm run check:config` passent sans erreur. La CI GitHub Actions (`.github/workflows/ci.yml`) lance les mêmes contrôles sur chaque pull request ; la fusion sur `main` est bloquée si l'un échoue.
 
 Le hook pre-commit (Husky + lint-staged) formate et corrige les fichiers indexés, puis vérifie les types. Ne jamais le contourner (`--no-verify`).
 

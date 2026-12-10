@@ -45,7 +45,7 @@ export default function CreatureDemoPage() {
           })),
           {
             title: "Tenue complète",
-            worn: ["bow", "flower-crown", "glasses", "scarf", "cape"] as AccessoryId[],
+            worn: ["bow", "flower", "crown", "glasses", "scarf"] as AccessoryId[],
           },
         ].map(({ title, worn }) => (
           <div key={title} className="mb-4">

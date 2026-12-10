@@ -79,7 +79,7 @@ describe("pointsRepository.givePoints", () => {
   it("sends the child, the category and its points from the game config, nothing else", async () => {
     const category = CATEGORIES[1];
     const { client, builder, repository } = fakeClient(
-      ok({ ...row, category_id: category.id }, 201),
+      ok({ ...row, category_id: category.id, points: category.points }, 201),
     );
     expect(await repository.givePoints(LEA, category.id)).toEqual({
       ok: true,

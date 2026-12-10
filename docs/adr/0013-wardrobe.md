@@ -11,13 +11,17 @@ L'enfant choisit les accessoires que porte sa créature (US-14). Il regarde l'é
 
 - **Seul le choix est stocké** : colonne `children.accessories` (liste d'identifiants, vide au départ). Les parents n'ont le droit de modifier que cette colonne, pour les enfants de leur famille (policy RLS `update`). La base n'exige que des identifiants simples ; l'app ignore ceux que le jeu ne connaît pas.
 - **Porté = choisi et débloqué** : `wornAccessories` dans `src/domain/wardrobe.ts`. Un accessoire reverrouillé par une annulation n'est plus dessiné mais reste choisi : il revient quand le seuil est repassé. L'œuf ne porte rien.
-- **Un emplacement par chapeau** : `slot: "hat"` dans `game.ts` pour le Bonnet et la Couronne de fleurs. `toggleAccessory` retire l'autre accessoire du même emplacement ; les autres se combinent.
+- **Un emplacement par chapeau** : `slot: "hat"` dans `game.ts` pour le Bonnet et la Couronne. `toggleAccessory` retire l'autre accessoire du même emplacement ; les autres se combinent.
 - **Affiché tout de suite** : `ChildrenProvider.dress` change la tenue à l'écran, l'enregistre, et remet l'ancienne avec un message si l'enregistrement échoue.
 - **Synchronisation simple** : la liste des enfants est relue au retour au premier plan. Pas de Realtime sur `children` : une tenue change rarement, et l'autre téléphone la voit à sa prochaine ouverture.
-- **Placement par stade** : `CreatureAccessories` place chaque accessoire (position, taille, inclinaison) pour chaque stade après l'œuf, devant le corps, sauf la cape, derrière. Les dessins viennent de `accessoryDrawings.tsx`, partagés avec `AccessoryIcon`. La page `/demo/creature` montre chaque accessoire à chaque stade et la tenue complète.
+- **Placement par stade** : `CreatureAccessories` place chaque accessoire (position, taille, inclinaison) pour chaque stade après l'œuf, devant le corps (la Fleur du côté opposé au Nœud, pour porter les deux). Les dessins viennent de `accessoryDrawings.tsx`, partagés avec `AccessoryIcon`. La page `/demo/creature` montre chaque accessoire à chaque stade et la tenue complète.
 
 ## Conséquences
 
 - La garde-robe montre les 6 accessoires : un toucher pour les débloqués, le seuil pour les verrouillés.
 - Le nom accessible de la créature cite ce qu'elle porte (« …, avec nœud »).
 - Un nouvel accessoire demande un dessin, une ligne de placement par stade et, s'il va sur la tête, `slot: "hat"`.
+
+## Mise à jour (US-17)
+
+Les accessoires suivent le tableau de référence du backlog : la Cape et la Couronne de fleurs sont remplacées par la Fleur et une Couronne dorée. Une tenue enregistrée avec un accessoire disparu est simplement relue sans lui (les identifiants inconnus sont ignorés à la lecture), sans migration.
