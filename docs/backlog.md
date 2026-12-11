@@ -195,6 +195,102 @@ Critères d'acceptation :
 
 Hors périmètre : d'autres espèces, l'icône de l'app, de nouvelles animations.
 
+## Itération 6 · Trois œufs, trois créatures
+
+L'enfant choisit un type d'œuf et une couleur. Chaque type d'œuf cache une espèce différente : 3 œufs × 6 couleurs = 18 créatures possibles. Cette itération remplace les dessins de l'US-18, dont les stades grand et adulte n'ont pas plu (trop trapus, air fâché).
+
+Référence visuelle validée, commune aux trois stories : `docs/reference/creature-v3.html`.
+
+| Œuf        | À quoi on le reconnaît                                     | Espèce | Ce qui change en grandissant                                                         |
+| ---------- | ---------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| Tigré      | Rond et clair, rayures sur les côtés, touffe de poils      | Félin  | Assis ; les oreilles s'allongent, le poitrail s'étoffe, la queue devient un panache  |
+| À écailles | Haut et pointu, couvert d'écailles                         | Dragon | Debout, sans ailes ; les cornes et les oreilles en éventail poussent, queue à crêtes |
+| Tacheté    | Dodu, pois clairs, base festonnée, deux feuilles au sommet | Faon   | Sur quatre pattes ; les pattes s'allongent, les bois se ramifient                    |
+
+Règles communes :
+
+- Les trois espèces suivent les mêmes règles du jeu : mêmes points, mêmes seuils, mêmes accessoires. Aucune n'est plus rare, plus rapide ou plus forte qu'une autre.
+- La surprise est préservée : tant que l'œuf n'a pas éclos, l'app ne dit nulle part quelle espèce il cache, ni à l'écran, ni dans un libellé lu par VoiceOver.
+- Les trois stories sont livrées dans l'ordre. Les US-19 et US-20 ne se voient que sur `/demo/creature` ; les familles découvrent le tout avec l'US-21, sans version intermédiaire à moitié finie.
+
+### US-19 Dessiner les trois espèces
+
+En tant qu'enfant, je veux des créatures fines, souriantes et très différentes les unes des autres, afin d'avoir envie de voir grandir la mienne.
+
+Style (il complète celui de l'US-18, qui reste valable pour le contour, le volume en aplats et les couleurs) :
+
+- Silhouettes élancées et contour plus fin qu'en V2.
+- Visages toujours amicaux, à tous les stades : grands yeux brillants et sourire. Pas de sourcils froncés, de crocs ni de crinière en piques.
+- La maturité se lit dans la silhouette et les attributs de l'espèce (panache, cornes, bois), pas dans un air sévère.
+
+Critères d'acceptation :
+
+- Les 3 espèces, aux 4 stades après l'œuf, et les 3 œufs suivent la maquette validée, dans les 6 couleurs.
+- Chaque œuf se reconnaît à sa silhouette, sans s'appuyer sur la couleur, et reste lisible en miniature.
+- D'un stade à l'autre, chaque espèce s'allonge et ses attributs se développent. L'adulte tient entier dans le cadre, sans être coupé.
+- La liste des espèces (identifiant, nom de l'espèce, nom de l'œuf) vit dans `src/config/game.ts`. Les dessins restent dans les composants, comme pour les stades. Une espèce sans dessin est une erreur de types.
+- Le composant `Creature` reçoit l'espèce en plus du stade et de la couleur.
+- La fissure garde la règle de l'US-18 (`isAboutToHatch`, `EGG_CRACK_RATIO`) et se voit nettement sur les 3 œufs, y compris sur les écailles.
+- Les animations marchent pour les 3 espèces, en n'animant que `transform` et `opacity`, et respectent « Réduire les animations » :
+  - respiration et clignement des yeux ;
+  - saut et cœurs au toucher ;
+  - oscillation de l'œuf, fissuré ou non ;
+  - éclosion : chaque œuf se fend et laisse sortir le bébé de son espèce.
+- Le libellé accessible nomme l'œuf avant l'éclosion (« œuf tigré »), et l'espèce seulement après (« félin »).
+- `/demo/creature` montre les 3 espèces à tous les stades dans les 6 couleurs, les œufs fissurés et les 3 éclosions.
+- Le reste de l'app ne change pas encore : l'accueil, l'écran de l'enfant et les célébrations gardent la créature V2.
+- Une note `docs/adr/0017-species.md` explique le choix des trois espèces et l'organisation des dessins. L'ADR 0016 y renvoie.
+- `CLAUDE.md` retire « espèces multiples » de la liste hors V1 et désigne la nouvelle maquette comme référence.
+
+Hors périmètre : les accessoires (US-20), le choix de l'œuf (US-21), l'icône de l'app.
+
+### US-20 Habiller les trois espèces
+
+En tant qu'enfant, je veux que mes accessoires aillent bien à ma créature, quelle que soit son espèce, afin de l'habiller comme j'en ai envie.
+
+- Les 6 accessoires sont placés pour chaque espèce et chaque stade après l'œuf, soit 12 silhouettes.
+- Les lunettes sont sur les yeux, l'écharpe au cou, le nœud et la fleur de part et d'autre de la tête.
+- Le bonnet et la couronne se posent sur la tête, entre les oreilles, les cornes ou les bois, qui restent visibles.
+- Aucun accessoire ne cache les yeux ou la bouche, et aucun n'est coupé par le cadre, même sur l'adulte en tenue complète.
+- Les accessoires suivent la créature quand elle respire et quand elle saute.
+- Les règles ne changent pas : mêmes seuils, un seul chapeau à la fois, un œuf ne porte rien.
+- Un placement manquant pour une espèce ou un stade est une erreur de types.
+- `/demo/creature` montre, par espèce et par stade, chaque accessoire seul et les deux tenues complètes (avec bonnet, avec couronne).
+
+Hors périmètre : de nouveaux accessoires, des accessoires propres à une espèce.
+
+### US-21 Choisir son œuf
+
+En tant qu'enfant, je veux choisir mon œuf et sa couleur, puis découvrir à l'éclosion qui s'y cache, afin que ma créature soit vraiment la mienne.
+
+Choix :
+
+- L'écran « Nouvel œuf » demande le prénom, un œuf parmi les 3, puis une couleur parmi les 6. L'aperçu en grand montre aussitôt l'œuf choisi dans la couleur choisie.
+- Les 3 œufs proposés sont dessinés dans la couleur choisie. Ils se touchent d'une main (44 px minimum), et l'œuf choisi se voit sans s'appuyer sur la couleur seule.
+- L'écran ne dit pas quelle créature sort de quel œuf. Les libellés lus par VoiceOver sont « Œuf tigré », « Œuf à écailles » et « Œuf tacheté ».
+- Le choix est définitif, comme la couleur : aucun écran ne permet de le changer, et la base refuse sa modification.
+- Deux enfants peuvent choisir le même œuf et la même couleur.
+
+Découverte :
+
+- L'accueil, l'écran de l'enfant, sa garde-robe et les célébrations montrent l'espèce de chaque enfant, sur les téléphones des deux parents.
+- À l'éclosion, la célébration montre le bon œuf qui se fend et le bon bébé, et annonce l'espèce : « C'est un félin ! », « C'est un dragon ! » ou « C'est un faon ! ».
+
+Données :
+
+- L'espèce est enregistrée avec l'enfant, dans la table `children`, par une nouvelle migration. Le stade, les accessoires débloqués et la fissure restent dérivés du total, jamais stockés.
+- La base n'exige qu'un identifiant bien formé. L'app vérifie qu'il fait partie des espèces de `game.ts`, comme pour les couleurs.
+- Un enfant déjà enregistré reçoit le dragon et garde ses points et sa tenue. Cette valeur par défaut permet aussi à une version de l'app pas encore rechargée de continuer à créer des enfants.
+- Les règles RLS sont inchangées : un parent ne voit et n'ajoute que les enfants de sa famille. Les tests sur PGlite couvrent l'ajout avec une espèce, la valeur par défaut et le refus de modification.
+
+Nettoyage et qualité :
+
+- Les dessins de la V2 qui ne servent plus sont supprimés.
+- Un test e2e suit le parcours complet pour chaque espèce : choisir l'œuf, le retrouver sur l'accueil, éclore, voir la bonne créature. Les seuils viennent de `game.ts`, et `npm run check:config` passe.
+- `docs/adr/0008-children.md`, `docs/adr/0017-species.md` et `CLAUDE.md` décrivent l'espèce enregistrée.
+
+Hors périmètre : changer d'œuf, avoir plusieurs créatures par enfant, œufs rares ou à débloquer, choisir un nom pour la créature.
+
 ## Référence : seuils de la V1
 
 | Seuil | Événement       |
