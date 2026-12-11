@@ -1,83 +1,131 @@
-import { useId } from "react";
-import { PALETTES, type PaletteId } from "@/config/game";
+import { useId, type ReactNode } from "react";
+import { PALETTES, SPECIES, type Palette, type PaletteId, type SpeciesId } from "@/config/game";
 import BabyBody from "./bodies/BabyBody";
 import { SHADOW_HALF_WIDTH, STAGE_SCALE } from "./drawing";
-import Egg, { BAND_TOP } from "./Egg";
+import Egg, { BAND_TOP, EGG_PATH } from "./Egg";
 import styles from "./hatching.module.css";
+import { SPECIES_DRAWINGS } from "./species";
 
-/** Same sizes as Creature: egg and baby stages. */
-const EGG_SCALE = STAGE_SCALE.egg;
-const BABY_SCALE = STAGE_SCALE.baby;
 const SHADOW = "#888780";
 
-/** The shell breaks along the top of the egg's zigzag band: the line drawn stays inside the egg. */
-const CRACK = "M-49,-61 L-44,-70 L-30,-58 L-15,-70 L0,-58 L15,-70 L30,-58 L44,-70 L49,-61";
-const TOP_HALF = `${BAND_TOP} L60,-130 L-60,-130 Z`;
-const BOTTOM_HALF = `${BAND_TOP} L60,10 L-60,10 Z`;
+type Hatching = {
+  egg: ReactNode;
+  baby: ReactNode;
+  /** Same sizes as Creature: egg and baby stages. */
+  eggScale: number;
+  babyScale: number;
+  /** Outline of the shell, and the zigzag it breaks along, wider than the egg. */
+  outline: string;
+  split: string;
+};
+
+/** Zigzag across an egg at a given height. */
+function zigzag(y: number) {
+  const points = Array.from({ length: 9 }, (_, index) => {
+    const x = -60 + index * 15;
+    return `${x},${index % 2 === 0 ? y + 6 : y - 6}`;
+  });
+  return `M${points.join(" L")}`;
+}
+
+/** The V2 egg and baby, until every child has a species (US-21). */
+function v2Hatching(palette: Palette): Hatching {
+  return {
+    egg: <Egg palette={palette} />,
+    baby: <BabyBody palette={palette} />,
+    eggScale: STAGE_SCALE.egg,
+    babyScale: STAGE_SCALE.baby,
+    outline: EGG_PATH,
+    split: BAND_TOP,
+  };
+}
+
+function speciesHatching(species: SpeciesId, palette: Palette): Hatching {
+  const { Egg: SpeciesEgg, Body, scale, shell } = SPECIES_DRAWINGS[species];
+  return {
+    egg: <SpeciesEgg palette={palette} />,
+    baby: <Body palette={palette} stage="baby" />,
+    eggScale: scale.egg,
+    babyScale: scale.baby,
+    outline: shell.outline,
+    split: zigzag(shell.splitAt),
+  };
+}
 
 type HatchingEggProps = {
   color: PaletteId;
+  /** Species that hatches. Without one, the V2 egg and baby (see Creature). */
+  species?: SpeciesId;
   className?: string;
 };
 
 /** The egg shakes, cracks and splits open, then the baby creature pops out. Plays once. */
-export default function HatchingEgg({ color, className }: HatchingEggProps) {
+export default function HatchingEgg({ color, species, className }: HatchingEggProps) {
   const id = useId();
   const palette = PALETTES.find((candidate) => candidate.id === color);
   if (!palette) throw new Error(`Unknown creature color: ${color}`);
+  const speciesConfig = SPECIES.find((candidate) => candidate.id === species);
+  if (species && !speciesConfig) throw new Error(`Unknown creature species: ${species}`);
+  const { egg, baby, eggScale, babyScale, outline, split } = species
+    ? speciesHatching(species, palette)
+    : v2Hatching(palette);
   const topId = `${id}-top`;
   const bottomId = `${id}-bottom`;
+  const shellId = `${id}-shell`;
+  const speciesLabel = speciesConfig ? `, ${speciesConfig.label.toLowerCase()}` : "";
 
   return (
     <svg
       viewBox="0 0 280 260"
       role="img"
-      aria-label={`Éclosion de la créature ${palette.label.toLowerCase()}`}
+      aria-label={`Éclosion de la créature ${palette.label.toLowerCase()}${speciesLabel}`}
       className={className}
     >
       <defs>
         <clipPath id={topId}>
-          <path d={TOP_HALF} />
+          <path d={`${split} L60,-180 L-60,-180 Z`} />
         </clipPath>
         <clipPath id={bottomId}>
-          <path d={BOTTOM_HALF} />
+          <path d={`${split} L60,10 L-60,10 Z`} />
+        </clipPath>
+        <clipPath id={shellId}>
+          <path d={outline} />
         </clipPath>
       </defs>
       <ellipse
         cx="140"
         cy="228"
-        rx={Math.round(SHADOW_HALF_WIDTH * BABY_SCALE)}
+        rx={Math.round(SHADOW_HALF_WIDTH * babyScale)}
         ry="6"
         fill={SHADOW}
         opacity="0.2"
       />
-      <g transform={`translate(140 226) scale(${BABY_SCALE})`}>
+      <g transform={`translate(140 226) scale(${babyScale})`}>
         <g data-part="hatched-baby" className={styles.baby}>
-          <BabyBody palette={palette} />
+          {baby}
         </g>
       </g>
-      <g transform={`translate(140 226) scale(${EGG_SCALE})`}>
+      <g transform={`translate(140 226) scale(${eggScale})`}>
         <g data-part="shaking-egg" className={styles.shake}>
           <g data-part="egg-bottom" className={styles.bottom}>
-            <g clipPath={`url(#${bottomId})`}>
-              <Egg palette={palette} />
-            </g>
+            <g clipPath={`url(#${bottomId})`}>{egg}</g>
           </g>
           <g data-part="egg-top" className={styles.top}>
-            <g clipPath={`url(#${topId})`}>
-              <Egg palette={palette} />
-            </g>
+            <g clipPath={`url(#${topId})`}>{egg}</g>
           </g>
-          <path
-            data-part="crack"
-            d={CRACK}
-            className={styles.crack}
-            fill="none"
-            stroke={palette.dark}
-            strokeWidth="3.5"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
+          {/* The line drawn stays inside the egg. */}
+          <g clipPath={`url(#${shellId})`}>
+            <path
+              data-part="crack"
+              d={split}
+              className={styles.crack}
+              fill="none"
+              stroke={palette.dark}
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          </g>
         </g>
       </g>
     </svg>

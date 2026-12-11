@@ -35,7 +35,7 @@ type Shape = {
 
 const SHAPES: Record<HatchedStageId, Shape> = {
   baby: {
-    middle: -6,
+    middle: 3,
     legs: 22,
     legWidth: 7,
     length: 44,
@@ -53,7 +53,7 @@ const SHAPES: Record<HatchedStageId, Shape> = {
     bib: false,
   },
   small: {
-    middle: -4,
+    middle: 4,
     legs: 36,
     legWidth: 7.5,
     length: 54,
@@ -72,7 +72,7 @@ const SHAPES: Record<HatchedStageId, Shape> = {
     antler: "M0,0 C0,-8 3,-14 8,-19",
   },
   big: {
-    middle: -1,
+    middle: 5,
     legs: 50,
     legWidth: 8.5,
     length: 68,
@@ -91,7 +91,7 @@ const SHAPES: Record<HatchedStageId, Shape> = {
     antler: "M0,0 C-2,-14 4,-28 16,-38 M2,-16 C8,-19 13,-20 19,-19",
   },
   adult: {
-    middle: 1,
+    middle: 6,
     legs: 62,
     legWidth: 10,
     length: 82,
