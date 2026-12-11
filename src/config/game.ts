@@ -45,6 +45,20 @@ export type AccessoryId = (typeof ACCESSORIES)[number]["id"];
 export type Accessory = (typeof ACCESSORIES)[number];
 
 /**
+ * Species a creature can be. Each one hides in its own kind of egg: before hatching, only `eggLabel`
+ * may be shown or read aloud, so that the species stays a surprise. Every species follows the same
+ * rules: same points, same thresholds, same accessories.
+ */
+export const SPECIES = [
+  { id: "feline", label: "Félin", eggLabel: "Œuf tigré" },
+  { id: "dragon", label: "Dragon", eggLabel: "Œuf à écailles" },
+  { id: "fawn", label: "Faon", eggLabel: "Œuf tacheté" },
+] as const;
+
+export type SpeciesId = (typeof SPECIES)[number]["id"];
+export type Species = (typeof SPECIES)[number];
+
+/**
  * Colors a child can pick for their creature.
  * Each palette has three tones: body, dark details and light belly.
  */

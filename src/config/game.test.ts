@@ -4,6 +4,7 @@ import {
   CATEGORIES,
   EGG_CRACK_RATIO,
   PALETTES,
+  SPECIES,
   STAGES,
   UNDO_WINDOW_MINUTES,
 } from "./game";
@@ -41,6 +42,18 @@ describe("game config", () => {
     for (const palette of PALETTES) {
       for (const tone of [palette.body, palette.dark, palette.light]) {
         expect(tone).toMatch(/^#[0-9a-f]{6}$/);
+      }
+    }
+  });
+
+  it("has 3 species with unique ids and names, whose eggs do not tell what is inside", () => {
+    expect(SPECIES).toHaveLength(3);
+    for (const key of ["id", "label", "eggLabel"] as const) {
+      expect(new Set(SPECIES.map((species) => species[key])).size).toBe(3);
+    }
+    for (const { eggLabel } of SPECIES) {
+      for (const { label } of SPECIES) {
+        expect(eggLabel.toLowerCase()).not.toContain(label.toLowerCase());
       }
     }
   });
