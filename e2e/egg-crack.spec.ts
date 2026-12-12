@@ -5,7 +5,7 @@ import { openChild, signIn } from "./support/auth";
 import type { FakeChild } from "./support/children";
 
 const category = CATEGORIES[0];
-const [egg, baby] = STAGES;
+const [, baby] = STAGES;
 // First total at which the egg shows its crack, as the app computes it from game.ts.
 const crackAt = Array.from({ length: baby.threshold }, (_, total) => total).find((total) =>
   isAboutToHatch(total, STAGES, EGG_CRACK_RATIO),
@@ -35,7 +35,9 @@ test("the egg cracks once hatching is near, on the home page and on the child's 
   await expect(noe.getByRole("img", { name: "Créature soleil, stade œuf" })).toBeVisible();
   await expect(noe.locator('[data-part="egg-crack"]')).toHaveCount(0);
   await expect(
-    mia.getByRole("img", { name: "Créature lavande, stade œuf, œuf qui va bientôt éclore" }),
+    mia.getByRole("img", {
+      name: "Créature lavande, stade œuf, œuf à écailles, œuf qui va bientôt éclore",
+    }),
   ).toBeVisible();
   await expect(mia.locator('[data-part="egg-crack"]')).toHaveCount(1);
 

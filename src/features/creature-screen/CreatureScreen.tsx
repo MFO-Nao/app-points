@@ -142,6 +142,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
       <Creature
         ref={creature}
         stage={stage.id}
+        species={child.species}
         color={child.color}
         accessories={worn}
         cracked={isAboutToHatch(total ?? 0, STAGES, EGG_CRACK_RATIO)}
@@ -189,6 +190,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
         <EvolutionCelebration
           key={`${celebration.rise}-stage-${celebration.id}`}
           stage={celebration.id}
+          species={child.species}
           color={child.color}
           onClose={closeCelebration}
         />

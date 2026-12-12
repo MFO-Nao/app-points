@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CATEGORIES, STAGES } from "../src/config/game";
+import { watch } from "./support/animations";
 import { signInToChild, type FakeAuth } from "./support/auth";
 import { cardName, LEA } from "./support/children";
 
@@ -28,12 +29,13 @@ test("points given on the other phone show up within 5 seconds, and the creature
   const fake = await signInToChild(page);
   await waitForRealtime(fake);
   await expect(total(page)).toHaveText("0 pts");
+  const started = await watch(page.getByRole("button", { name: /^Créature / }));
 
   otherParentGives(fake);
 
   await expect(total(page)).toHaveText(`${category.points} pts`, { timeout: 5000 });
   // An egg wobbles when it reacts.
-  await expect(page.locator('[data-reaction="wobble"]')).toHaveCount(1);
+  await expect.poll(() => started("wobble")).toBe(1);
 });
 
 test("a stage crossed on the other phone is celebrated here too", async ({ page }) => {

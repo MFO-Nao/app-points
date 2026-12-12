@@ -1,10 +1,19 @@
 import type { Page } from "@playwright/test";
-import { STAGES } from "../../src/config/game";
+import { STAGES, type SpeciesId } from "../../src/config/game";
 import { progressFor } from "../../src/domain/progress";
 
 /** Fake Supabase data API for the family's children: list, add, and save an outfit. */
 
-export type FakeChild = { id: string; first_name: string; color: string; accessories?: string[] };
+/** A row of the fake database; without a species, the child gets the default of the real one. */
+export type FakeChild = {
+  id: string;
+  first_name: string;
+  color: string;
+  species?: SpeciesId;
+  accessories?: string[];
+};
+
+const DEFAULT_SPECIES: SpeciesId = "dragon";
 
 /** The child of the default test family. */
 export const LEA: FakeChild = {
@@ -26,7 +35,7 @@ export async function fakeSupabaseChildren(
   children: FakeChild[] = [LEA],
 ): Promise<FakeChildren> {
   const fake: FakeChildren = {
-    list: children.map((child) => ({ accessories: [], ...child })),
+    list: children.map((child) => ({ accessories: [], species: DEFAULT_SPECIES, ...child })),
     outfits: [],
   };
   await page.route("**/rest/v1/children*", async (route) => {
@@ -40,11 +49,12 @@ export async function fakeSupabaseChildren(
       return route.fulfill({ json: child ? [{ id }] : [] });
     }
     if (request.method() !== "POST") return route.fulfill({ json: fake.list });
-    const { first_name, color } = request.postDataJSON();
+    const { first_name, color, species = DEFAULT_SPECIES } = request.postDataJSON();
     const child = {
       id: `00000000-0000-4000-8000-${String(fake.list.length + 1).padStart(12, "0")}`,
       first_name,
       color,
+      species,
       accessories: [],
     };
     fake.list.push(child);

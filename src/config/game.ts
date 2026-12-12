@@ -46,13 +46,14 @@ export type Accessory = (typeof ACCESSORIES)[number];
 
 /**
  * Species a creature can be. Each one hides in its own kind of egg: before hatching, only `eggLabel`
- * may be shown or read aloud, so that the species stays a surprise. Every species follows the same
+ * may be shown or read aloud, so that the species stays a surprise. `reveal` announces it when the
+ * egg hatches. Every species follows the same
  * rules: same points, same thresholds, same accessories.
  */
 export const SPECIES = [
-  { id: "feline", label: "Félin", eggLabel: "Œuf tigré" },
-  { id: "dragon", label: "Dragon", eggLabel: "Œuf à écailles" },
-  { id: "fawn", label: "Faon", eggLabel: "Œuf tacheté" },
+  { id: "feline", label: "Félin", eggLabel: "Œuf tigré", reveal: "C'est un félin !" },
+  { id: "dragon", label: "Dragon", eggLabel: "Œuf à écailles", reveal: "C'est un dragon !" },
+  { id: "fawn", label: "Faon", eggLabel: "Œuf tacheté", reveal: "C'est un faon !" },
 ] as const;
 
 export type SpeciesId = (typeof SPECIES)[number]["id"];

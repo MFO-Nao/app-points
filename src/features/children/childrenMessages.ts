@@ -3,6 +3,7 @@ import { FIRST_NAME_MAX_LENGTH } from "@/domain/child";
 
 export const CHILDREN_MESSAGES: Record<ChildrenFailure, string> = {
   "invalid-first-name": `Écris le prénom (${FIRST_NAME_MAX_LENGTH} caractères au plus).`,
+  "invalid-species": "Choisis un œuf.",
   "invalid-color": "Choisis une couleur.",
   network: "Pas de connexion. Vérifie le réseau et réessaie.",
   unknown: "Un problème est survenu. Réessaie dans un instant.",

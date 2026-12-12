@@ -21,6 +21,7 @@ export default function ChildCard({ child, total }: { child: Child; total: numbe
     >
       <Creature
         stage={stage.id}
+        species={child.species}
         color={child.color}
         accessories={worn}
         cracked={isAboutToHatch(total, STAGES, EGG_CRACK_RATIO)}
