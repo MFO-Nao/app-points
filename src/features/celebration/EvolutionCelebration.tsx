@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Creature from "@/components/creature/Creature";
 import HatchingEgg from "@/components/creature/HatchingEgg";
 import {
@@ -28,6 +29,7 @@ export default function EvolutionCelebration({
   color,
   onClose,
 }: EvolutionCelebrationProps) {
+  const [revealed, setRevealed] = useState(false);
   const palette = PALETTES.find((candidate) => candidate.id === color);
   const stageLabel = STAGES.find((candidate) => candidate.id === stage)?.label;
   const reveal = SPECIES.find((candidate) => candidate.id === species)?.reveal;
@@ -51,10 +53,12 @@ export default function EvolutionCelebration({
           <Creature stage={stage} species={species} color={color} className="w-full" />
         </div>
       )}
-      {/* Shown once the baby is out: until then, the species is a surprise. */}
+      {/* Shown and read aloud once the baby is out: until then, the species is a surprise. */}
       {hatching && (
         <p
           data-testid="celebration-species"
+          aria-hidden={!revealed}
+          onAnimationStart={() => setRevealed(true)}
           className={`${styles.reveal} text-4xl font-extrabold`}
           style={{ color: palette.dark, animationDelay: "1.4s" }}
         >

@@ -34,6 +34,8 @@ type Celebration = { rise: number } & (
   { kind: "stage"; id: StageId } | { kind: "accessory"; id: AccessoryId }
 );
 
+const [EGG, BABY] = STAGES;
+
 /** A child's creature, its progress towards the next stage, and the « Donner des points » sheet. */
 export default function CreatureScreen({ child }: { child: Child }) {
   const { state, reload, give: givePoints } = usePoints();
@@ -59,8 +61,12 @@ export default function CreatureScreen({ child }: { child: Child }) {
       setReactions((count) => count + 1);
       const reached = stageCrossed(seen, total, STAGES);
       const unlocked = accessoriesCrossed(seen, total, ACCESSORIES);
+      // Out of the egg, the hatching always comes first, even when the points lead further: it is
+      // where the species is announced.
+      const hatched = reached && progressFor(seen, STAGES).stage.id === EGG.id;
+      const stages = hatched && reached.id !== BABY.id ? [BABY, reached] : reached ? [reached] : [];
       const added: Celebration[] = [
-        ...(reached ? [{ rise: reactions, kind: "stage", id: reached.id } as const] : []),
+        ...stages.map(({ id }) => ({ rise: reactions, kind: "stage", id }) as const),
         ...unlocked.map(
           (accessory) => ({ rise: reactions, kind: "accessory", id: accessory.id }) as const,
         ),
@@ -91,6 +97,8 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const palette = PALETTES.find((candidate) => candidate.id === child.color);
   const worn = wornAccessories(child.accessories, total ?? 0, ACCESSORIES).map(({ id }) => id);
   const celebration = celebrations[0];
+  // The egg stays on screen until its hatching has been shown: the baby is a surprise.
+  const hatching = celebrations.some(({ kind, id }) => kind === "stage" && id === BABY.id);
   const closeCelebration = () => setCelebrations((queue) => queue.slice(1));
   const remaining = next
     ? `Encore ${pointsToNext} points avant ${next.label}`
@@ -141,11 +149,11 @@ export default function CreatureScreen({ child }: { child: Child }) {
       </header>
       <Creature
         ref={creature}
-        stage={stage.id}
+        stage={hatching ? EGG.id : stage.id}
         species={child.species}
         color={child.color}
         accessories={worn}
-        cracked={isAboutToHatch(total ?? 0, STAGES, EGG_CRACK_RATIO)}
+        cracked={hatching || isAboutToHatch(total ?? 0, STAGES, EGG_CRACK_RATIO)}
         onTouch={() => playSound("tap")}
         interactive
         className="w-full max-w-xs"

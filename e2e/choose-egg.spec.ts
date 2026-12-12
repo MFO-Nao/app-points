@@ -29,6 +29,19 @@ async function give(page: Page) {
     .click();
 }
 
+/** Reads the stages the child's creature has been drawn at since now, however briefly. */
+async function stagesShown(page: Page) {
+  const creature = page.getByRole("button", { name: /^Créature / }).locator("svg");
+  await creature.evaluate((svg) => {
+    const shown = [svg.getAttribute("data-stage")];
+    Object.assign(window, { shown });
+    new MutationObserver(() => shown.push(svg.getAttribute("data-stage"))).observe(svg, {
+      attributeFilter: ["data-stage"],
+    });
+  });
+  return () => page.evaluate(() => (window as unknown as { shown: string[] }).shown);
+}
+
 for (const [index, species] of SPECIES.entries()) {
   // A different color each time.
   const color = PALETTES[index + 1];
@@ -64,15 +77,22 @@ for (const [index, species] of SPECIES.entries()) {
     await expect(page.getByTestId("total")).toHaveText(`${missing} pts`);
     await expectNoSpoiler(page);
 
-    // It hatches: the right egg splits open, the right baby comes out, and it is announced.
+    // It hatches: the right egg splits open, the right baby comes out, and it is announced. Behind
+    // the celebration, the egg stays until the end, or the baby would show before it comes out.
+    const behind = await stagesShown(page);
     await give(page);
     const dialog = page.getByRole("dialog", { name: "Ton œuf a éclos !" });
     await expect(
       dialog.getByRole("img", { name: new RegExp(`^Éclosion .*, ${species.eggLabel}$`, "i") }),
     ).toBeVisible();
-    await expect(dialog.getByTestId("celebration-species")).toHaveText(species.reveal);
+    const announcement = dialog.getByTestId("celebration-species");
+    await expect(announcement).toHaveText(species.reveal);
+    // Read aloud only once it shows.
+    await expect(announcement).not.toHaveAttribute("aria-hidden", "true");
+    expect(await behind()).toEqual([egg.id]);
     await dialog.click();
     await expect(dialog).toBeHidden();
+    expect(await behind()).toEqual([egg.id, baby.id]);
     await expect(image(baby)).toBeVisible();
 
     // It grows up as the same species, here and on the home page.
@@ -88,6 +108,28 @@ for (const [index, species] of SPECIES.entries()) {
     await expect(image(small)).toBeVisible();
   });
 }
+
+test("points that lead past the baby stage still show the hatching first", async ({ page }) => {
+  const fake = await signIn(page);
+  await openChild(page);
+  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+  const behind = await stagesShown(page);
+  const [lea] = fake.children.list;
+  // Given on the other phone, all at once.
+  fake.realtime.insert(
+    fake.points.add({ child_id: lea.id, category_id: category.id, points: small.threshold }),
+  );
+  const dialog = page.getByRole("dialog", { name: "Ton œuf a éclos !" });
+  const reveal = SPECIES.find(({ id }) => id === lea.species)!.reveal;
+  await expect(dialog.getByTestId("celebration-species")).toHaveText(reveal);
+  expect(await behind()).toEqual([egg.id]);
+  await dialog.click();
+  const grown = page.getByRole("dialog", { name: "Ta créature a grandi !" });
+  await expect(grown.getByTestId("celebration-stage")).toHaveText(small.label);
+  await grown.click();
+  await expect(grown).toBeHidden();
+  expect(await behind()).toEqual([egg.id, small.id]);
+});
 
 test("the other phone shows the same species when the app comes back", async ({ page }) => {
   const fake = await signIn(page);

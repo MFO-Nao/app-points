@@ -17,7 +17,7 @@ Les deux derniers stades de la créature V2 (ADR 0016) n'ont pas plu : trop mass
 - **L'espèce est une surprise** : avant l'éclosion, le libellé accessible ne donne que le type d'œuf (« œuf tigré »), l'espèce après seulement (« félin »). L'éclosion aussi n'annonce que l'œuf, encore fermé quand elle commence.
 - **L'éclosion fend chaque œuf** à la hauteur donnée par son dessin (`shell.splitAt`), avec les animations existantes.
 - **`species` est obligatoire dans `Creature`, `HatchingEgg` et `EvolutionCelebration`** (US-21) : un écran qui l'oublie ne compile pas. L'espèce est enregistrée avec l'enfant (voir [0008](0008-children.md)).
-- **Le choix de l'œuf ne dit rien de l'espèce** : `EggPicker` ne montre et ne lit que le type d'œuf. À l'éclosion, la célébration annonce l'espèce (`reveal` dans `game.ts`) une fois le bébé sorti. Les e2e vérifient qu'aucun écran ne la nomme avant.
+- **Le choix de l'œuf ne dit rien de l'espèce** : `EggPicker` ne montre et ne lit que le type d'œuf. À l'éclosion, la célébration annonce l'espèce (`reveal` dans `game.ts`) une fois le bébé sorti. Derrière elle, l'écran de l'enfant garde l'œuf jusqu'à sa fermeture, sinon le bébé se verrait avant que l'œuf se fende. Si les points mènent au-delà du bébé, l'éclosion est célébrée d'abord. Les e2e vérifient qu'aucun écran ne la nomme avant.
 - **Les animations pivotent autour de l'origine du dessin**, où sont les pieds, et non du bas de sa boîte : celle-ci compte aussi ce qui est masqué par une découpe (ombres, motifs), bien plus grand que la créature. Tout nouveau dessin doit donc être posé sur l'origine.
 
 ## Conséquences
