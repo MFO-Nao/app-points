@@ -1,11 +1,11 @@
-// All game values live here: stages, accessories, thresholds, palettes and categories.
+// All game values live here: stages, accessories, thresholds, palettes and the most points in a gift.
 // Changing a value here must not require any other code change.
 //
 // To change the rhythm of the game, edit the thresholds and points below, then run
 // `npm test` and `npm run check:config`. The config test (game.test.ts) checks the rules:
 // - stage thresholds start at 0 and go up;
 // - accessory thresholds go up, after hatching, never on a stage threshold;
-// - category points are whole numbers above 0;
+// - MAX_POINTS_PER_GIFT is a whole number above 0;
 // - the egg cracks part of the way to hatching (EGG_CRACK_RATIO between 0 and 1).
 // Stages and unlocked accessories are derived from the total: nothing stored needs updating.
 // Only UNDO_WINDOW_MINUTES is also written in the database (see its comment).
