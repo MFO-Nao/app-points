@@ -29,16 +29,18 @@ export async function touch(creature: Locator) {
  * Where a part of a creature is all along one of its animations: how far the middle and the bottom
  * of its outlines are from their place at rest, in units of the drawing (280 wide, down is
  * positive). Its other animations are held at rest. With `touching`, the creature is touched first,
- * in the same step: its reaction is too short to be caught by another one.
+ * in the same step: its reaction is too short to be caught by another one. `shapes` are those
+ * measured: by default the outlines, which have round joins, as shadows and patterns are clipped and
+ * larger than what shows.
  */
 export async function positions(
   creature: Locator,
   part: string,
   keyframes: string,
-  { touching = false } = {},
+  { touching = false, shapes = 'path[stroke-linejoin="round"]' } = {},
 ) {
   return creature.evaluate(
-    async (element, { selector, name, touching }) => {
+    async (element, { selector, name, touching, shapes }) => {
       if (touching) {
         (element as HTMLElement).click();
         await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -47,8 +49,7 @@ export async function positions(
       const target = svg.querySelector(selector)!;
       const unit = svg.getBoundingClientRect().width / 280;
       const measure = () => {
-        // Only outlines have round joins: shadows and patterns are clipped, and larger than shown.
-        const boxes = [...target.querySelectorAll('path[stroke-linejoin="round"]')].map((outline) =>
+        const boxes = [...target.querySelectorAll(shapes)].map((outline) =>
           outline.getBoundingClientRect(),
         );
         const left = Math.min(...boxes.map((box) => box.left));
@@ -77,6 +78,6 @@ export async function positions(
         return { x: x - rest.x, bottom: bottom - rest.bottom };
       });
     },
-    { selector: part, name: keyframes, touching },
+    { selector: part, name: keyframes, touching, shapes },
   );
 }

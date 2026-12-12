@@ -3,7 +3,7 @@ import Cheeks from "../../parts/Cheeks";
 import SoftHead from "../../parts/SoftHead";
 import SoftShape from "../../parts/SoftShape";
 import SparklingEyes from "../../parts/SparklingEyes";
-import type { BodyProps, HatchedStageId } from "../types";
+import type { BodyProps, Head, HatchedStageId } from "../types";
 
 type Shape = {
   /** Height of the middle of the head, its half width and half height. */
@@ -183,8 +183,24 @@ function earFinPaths({ headY, headRx, earFins }: Shape, side: 1 | -1) {
   };
 }
 
+/** The head at each stage, from the measures of the body. */
+const headOf = ({ headY, headRx, headRy }: Shape): Head => ({
+  cx: 0,
+  cy: headY,
+  rx: headRx,
+  ry: headRy,
+  eyes: { y: round(headY + headRy * 0.1), gap: headRx * 0.47 },
+});
+
+export const DRAGON_HEADS: Record<HatchedStageId, Head> = {
+  baby: headOf(SHAPES.baby),
+  small: headOf(SHAPES.small),
+  big: headOf(SHAPES.big),
+  adult: headOf(SHAPES.adult),
+};
+
 /** The dragon, standing, at each stage after the egg. */
-export default function DragonBody({ palette, stage }: BodyProps) {
+export default function DragonBody({ palette, stage, outfit }: BodyProps) {
   const shape = SHAPES[stage];
   const { headY, headRx, headRy, hip, thigh, foot, arm, eye, horns, crest, tailCrest } = shape;
   const { body, dark, light } = palette;
@@ -192,6 +208,15 @@ export default function DragonBody({ palette, stage }: BodyProps) {
   const legX = round(hip * 0.72);
   const { belly, lines } = bellyPaths(shape, neckTop);
   const mouthY = round(headY + headRy * 0.62);
+  // Short horns would disappear under a hat: they go through it.
+  const hornsOverHat = stage === "small" && outfit.hat !== null;
+  const hornParts = horns && (
+    <g data-part="horns">
+      {SIDES.map((side) => (
+        <SoftShape key={side} d={hornPath(shape, side, horns)} fill={light} palette={palette} />
+      ))}
+    </g>
+  );
   return (
     <g data-part="creature">
       {tailCrest && (
@@ -210,13 +235,7 @@ export default function DragonBody({ palette, stage }: BodyProps) {
         </g>
       )}
       <SoftShape part="tail" d={shape.tail} fill={body} palette={palette} />
-      {horns && (
-        <g data-part="horns">
-          {SIDES.map((side) => (
-            <SoftShape key={side} d={hornPath(shape, side, horns)} fill={light} palette={palette} />
-          ))}
-        </g>
-      )}
+      {!hornsOverHat && hornParts}
       <g data-part="ears">
         {SIDES.map((side) => {
           const { fin, ribs } = earFinPaths(shape, side);
@@ -278,22 +297,20 @@ export default function DragonBody({ palette, stage }: BodyProps) {
           />
         ))}
       </g>
+      {outfit.neck}
       <SoftHead palette={palette} cy={headY} rx={headRx} ry={headRy} />
-      <SoftShape
-        part="crest"
-        d={crest.d}
-        fill={dark}
-        palette={palette}
-        shade={0}
-        outlineWidth={1.5}
-        transform={`translate(0 ${headY - headRy}) scale(${crest.scale})`}
-      />
-      <SparklingEyes
-        palette={palette}
-        y={round(headY + headRy * 0.1)}
-        gap={headRx * 0.47}
-        {...eye}
-      />
+      {!outfit.hat && (
+        <SoftShape
+          part="crest"
+          d={crest.d}
+          fill={dark}
+          palette={palette}
+          shade={0}
+          outlineWidth={1.5}
+          transform={`translate(0 ${headY - headRy}) scale(${crest.scale})`}
+        />
+      )}
+      <SparklingEyes palette={palette} {...DRAGON_HEADS[stage].eyes} {...eye} />
       <Cheeks
         x={round(headRx * 0.74)}
         y={round(headY + headRy * 0.5)}
@@ -318,6 +335,9 @@ export default function DragonBody({ palette, stage }: BodyProps) {
           strokeLinejoin="round"
         />
       </g>
+      {outfit.hat}
+      {hornsOverHat && hornParts}
+      {outfit.face}
     </g>
   );
 }

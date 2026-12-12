@@ -4,7 +4,7 @@ import Muzzle from "../../parts/Muzzle";
 import SoftHead from "../../parts/SoftHead";
 import SoftShape from "../../parts/SoftShape";
 import SparklingEyes from "../../parts/SparklingEyes";
-import type { BodyProps, HatchedStageId } from "../types";
+import type { BodyProps, Head, HatchedStageId } from "../types";
 
 type Shape = {
   /** Middle of the body: the head sits on the left, the tail on the right. */
@@ -223,8 +223,28 @@ function earPaths(shape: Shape, side: 1 | -1) {
   };
 }
 
+/** The head at each stage, from the measures of the body. */
+function headOf(shape: Shape): Head {
+  const { headX, headY } = anchorsOf(shape);
+  const { headRx, headRy } = shape;
+  return {
+    cx: headX,
+    cy: headY,
+    rx: headRx,
+    ry: headRy,
+    eyes: { y: round(headY + headRy * 0.1), gap: headRx * 0.5 },
+  };
+}
+
+export const FAWN_HEADS: Record<HatchedStageId, Head> = {
+  baby: headOf(SHAPES.baby),
+  small: headOf(SHAPES.small),
+  big: headOf(SHAPES.big),
+  adult: headOf(SHAPES.adult),
+};
+
 /** The fawn, on four legs, at each stage after the egg. */
-export default function FawnBody({ palette, stage }: BodyProps) {
+export default function FawnBody({ palette, stage, outfit }: BodyProps) {
   const shape = SHAPES[stage];
   const { legWidth, headRx, headRy, spotSize, antler } = shape;
   const { body, dark, light } = palette;
@@ -239,6 +259,21 @@ export default function FawnBody({ palette, stage }: BodyProps) {
       ),
     )
     .join(" ");
+  // Short antlers would disappear under a hat: they go through it.
+  const antlersOverHat = stage === "small" && outfit.hat !== null;
+  const antlers = antler && (
+    <g data-part="antlers" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {SIDES.map((side) => (
+        <g
+          key={side}
+          transform={`translate(${round(headX + headRx * 0.32 * side)} ${round(headY - headRy * 0.82)}) scale(${side} 1)`}
+        >
+          <path d={antler} stroke={dark} strokeWidth={ANTLER_WIDTH + 2 * ANTLER_OUTLINE} />
+          <path d={antler} stroke={light} strokeWidth={ANTLER_WIDTH} />
+        </g>
+      ))}
+    </g>
+  );
   return (
     <g data-part="creature">
       <SoftShape part="tail" d={tailPath(shape)} fill={light} palette={palette} />
@@ -259,19 +294,8 @@ export default function FawnBody({ palette, stage }: BodyProps) {
         <path data-part="spots" d={spots} fill={light} />
         <rect x="-200" y={hoof} width="400" height="40" fill={dark} />
       </SoftShape>
-      {antler && (
-        <g data-part="antlers" fill="none" strokeLinecap="round" strokeLinejoin="round">
-          {SIDES.map((side) => (
-            <g
-              key={side}
-              transform={`translate(${round(headX + headRx * 0.32 * side)} ${round(headY - headRy * 0.82)}) scale(${side} 1)`}
-            >
-              <path d={antler} stroke={dark} strokeWidth={ANTLER_WIDTH + 2 * ANTLER_OUTLINE} />
-              <path d={antler} stroke={light} strokeWidth={ANTLER_WIDTH} />
-            </g>
-          ))}
-        </g>
-      )}
+      {!antlersOverHat && antlers}
+      {outfit.neck}
       <g data-part="ears">
         {SIDES.map((side) => {
           const { ear, inside } = earPaths(shape, side);
@@ -295,22 +319,18 @@ export default function FawnBody({ palette, stage }: BodyProps) {
           />
         ))}
       </SoftHead>
-      <SoftShape
-        part="tuft"
-        d={TUFT}
-        fill={dark}
-        palette={palette}
-        shade={0}
-        outlineWidth={1.5}
-        transform={`translate(${headX} ${headY - headRy}) scale(${shape.tuft})`}
-      />
-      <SparklingEyes
-        palette={palette}
-        cx={headX}
-        y={round(headY + headRy * 0.1)}
-        gap={headRx * 0.5}
-        {...shape.eye}
-      />
+      {!outfit.hat && (
+        <SoftShape
+          part="tuft"
+          d={TUFT}
+          fill={dark}
+          palette={palette}
+          shade={0}
+          outlineWidth={1.5}
+          transform={`translate(${headX} ${headY - headRy}) scale(${shape.tuft})`}
+        />
+      )}
+      <SparklingEyes palette={palette} cx={headX} {...FAWN_HEADS[stage].eyes} {...shape.eye} />
       <Cheeks
         cx={headX}
         x={round(headRx * 0.74)}
@@ -319,6 +339,9 @@ export default function FawnBody({ palette, stage }: BodyProps) {
         opacity={0.45}
       />
       <Muzzle cx={headX} y={round(headY + headRy * 0.68)} width={5} />
+      {outfit.hat}
+      {antlersOverHat && antlers}
+      {outfit.face}
     </g>
   );
 }

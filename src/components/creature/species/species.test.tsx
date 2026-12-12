@@ -1,9 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  ACCESSORIES,
   PALETTES,
   SPECIES,
   STAGES,
+  type AccessoryId,
   type PaletteId,
   type SpeciesId,
   type StageId,
@@ -122,6 +124,50 @@ describe.each(SPECIES)("$id", (species) => {
     );
     for (const part of [...PARTS[species.id].egg, ...PARTS[species.id].baby]) {
       expect(hasPart(svg, part), part).toBe(true);
+    }
+  });
+});
+
+describe.each(SPECIES)("$id wearing accessories", (species) => {
+  const dressed = (stage: StageId, accessories: AccessoryId[]) =>
+    renderToStaticMarkup(
+      <Creature species={species.id} stage={stage} color="mint" accessories={accessories} />,
+    );
+  const worn = (svg: string) =>
+    [...svg.matchAll(/data-accessory="([^"]+)"/g)].map((match) => match[1]);
+  const all = ACCESSORIES.map(({ id }) => id);
+
+  it.each(ACCESSORIES)("wears and names $id at every stage after the egg", ({ id, label }) => {
+    for (const stage of STAGES.slice(1)) {
+      const svg = dressed(stage.id, [id]);
+      expect(worn(svg)).toEqual([id]);
+      expect(svg).toContain(`, ${species.label.toLowerCase()}, avec ${label.toLowerCase()}"`);
+      expect(svg).not.toMatch(/NaN|undefined/);
+    }
+  });
+
+  it("wears nothing in its egg, nor when nothing is chosen", () => {
+    const egg = dressed("egg", all);
+    expect(worn(egg)).toEqual([]);
+    expect(egg).not.toContain(", avec ");
+    expect(worn(dressed("adult", []))).toEqual([]);
+  });
+
+  it("tucks its tuft under a hat, and only then", () => {
+    const tuft = species.id === "dragon" ? "crest" : "tuft";
+    for (const { id, slot } of ACCESSORIES) {
+      expect(hasPart(dressed("adult", [id]), tuft), id).toBe(slot !== "hat");
+    }
+  });
+
+  it("draws the scarf under the head, everything else over it", () => {
+    for (const stage of STAGES.slice(1)) {
+      const svg = dressed(stage.id, all);
+      const head = svg.indexOf('data-part="head"');
+      for (const id of all) {
+        const isOver = svg.indexOf(`data-accessory="${id}"`) > head;
+        expect(isOver, `${id} at ${stage.id}`).toBe(id !== "scarf");
+      }
     }
   });
 });
