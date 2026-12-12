@@ -35,16 +35,30 @@ const SUPABASE_BASE = `
   create publication supabase_realtime;
 `;
 
-/** A fresh database with every migration applied, in file name order. */
-export async function createDatabase(mode: GrantMode): Promise<PGlite> {
+const migrationFiles = () =>
+  readdirSync(migrationsDir)
+    .filter((file) => file.endsWith(".sql"))
+    .sort();
+
+/** Applies migrations in file name order: those whose name passes `selected`. */
+export async function migrate(db: PGlite, selected: (file: string) => boolean = () => true) {
+  for (const file of migrationFiles().filter(selected)) {
+    await db.exec(readFileSync(join(migrationsDir, file), "utf8"));
+  }
+}
+
+/**
+ * A fresh database with every migration applied, or only those `selected`, to see what a later one
+ * does to the rows already there.
+ */
+export async function createDatabase(
+  mode: GrantMode,
+  selected?: (file: string) => boolean,
+): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(SUPABASE_BASE);
   if (mode === "open") await db.exec(OPEN_DEFAULT_GRANTS);
-  for (const file of readdirSync(migrationsDir)
-    .filter((f) => f.endsWith(".sql"))
-    .sort()) {
-    await db.exec(readFileSync(join(migrationsDir, file), "utf8"));
-  }
+  await migrate(db, selected);
   return db;
 }
 

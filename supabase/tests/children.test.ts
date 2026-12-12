@@ -1,6 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
-import { as, createDatabase, createUser, GRANT_MODES } from "./supabaseHarness";
+import { SPECIES } from "../../src/config/game";
+import { as, createDatabase, createUser, GRANT_MODES, migrate } from "./supabaseHarness";
 
 const ALICE = "00000000-0000-4000-8000-00000000000a";
 const BOB = "00000000-0000-4000-8000-00000000000b";
@@ -93,11 +94,82 @@ describe.each(GRANT_MODES)("on a Supabase project with %s default grants", (mode
   it.each([
     ["rename a child", "update children set first_name = 'Zoé'"],
     ["change a child's color", "update children set color = 'coral'"],
+    ["change a child's egg", "update children set species = 'fawn'"],
     ["delete a child", "delete from children"],
   ])("does not let a parent %s", async (_, sql) => {
     await addChild(ALICE, "Léa");
     await expect(as(db, ALICE, (tx) => tx.query(sql))).rejects.toThrow(/permission denied/);
     expect(await visibleChildren(ALICE)).toEqual(["Léa"]);
+  });
+
+  describe("species", () => {
+    const DEFAULT = "dragon";
+
+    async function choose(userId: string, species: string) {
+      return as(db, userId, async (tx) => {
+        const { rows } = await tx.query<{ species: string }>(
+          "insert into children (first_name, color, species) values ('Léa', 'mint', $1) returning species",
+          [species],
+        );
+        return rows[0].species;
+      });
+    }
+
+    it("keeps the egg chosen, seen by both parents", async () => {
+      for (const { id } of SPECIES) expect(await choose(ALICE, id)).toBe(id);
+      const seen = await as(db, BOB, (tx) =>
+        tx.query<{ species: string }>("select species from children"),
+      );
+      expect(seen.rows.map((row) => row.species).sort()).toEqual(
+        SPECIES.map(({ id }) => id).sort(),
+      );
+    });
+
+    it("gives a species of the game to a child added without one", async () => {
+      await addChild(ALICE, "Léa");
+      const { rows } = await db.query<{ species: string }>("select species from children");
+      expect(rows).toEqual([{ species: DEFAULT }]);
+      expect(SPECIES.map(({ id }) => id)).toContain(DEFAULT);
+    });
+
+    it.each(["", "Dragon!", "two words"])(
+      "refuses %j, which is not a plain id",
+      async (species) => {
+        await expect(choose(ALICE, species)).rejects.toThrow(/check constraint/);
+      },
+    );
+
+    it("gives one to the children already there, who keep their points and outfit", async () => {
+      const isNew = (file: string) => file.endsWith("_children_species.sql");
+      db = await createDatabase(mode, (file) => !isNew(file));
+      await createUser(db, ALICE);
+      await createFamily(ALICE);
+      const lea = await addChild(ALICE, "Léa", "coral");
+      await as(db, ALICE, async (tx) => {
+        await tx.query("update children set accessories = '{bow}' where id = $1", [lea.id]);
+        await tx.query(
+          "insert into point_events (child_id, category_id, points) values ($1, 'heart', 10)",
+          [lea.id],
+        );
+      });
+
+      await migrate(db, isNew);
+
+      const { rows } = await as(db, ALICE, (tx) =>
+        tx.query(
+          "select first_name, color, accessories, species, total from children join child_points on child_id = id",
+        ),
+      );
+      expect(rows).toEqual([
+        {
+          first_name: "Léa",
+          color: "coral",
+          accessories: ["bow"],
+          species: DEFAULT,
+          total: 10,
+        },
+      ]);
+    });
   });
 
   describe("outfit", () => {
