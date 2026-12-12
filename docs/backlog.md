@@ -291,6 +291,48 @@ Nettoyage et qualité :
 
 Hors périmètre : changer d'œuf, avoir plusieurs créatures par enfant, œufs rares ou à débloquer, choisir un nom pour la créature.
 
+## Itération 7 · Des points sur mesure
+
+### US-22 Donner des points librement
+
+En tant que parent, je veux choisir le nombre de points et écrire pourquoi je les donne, afin de récompenser tous les bons comportements à leur juste valeur.
+
+Donner des points :
+
+- La feuille « Donner des points » remplace les 3 propositions par deux champs, « Nombre de points » puis « Motif », et un bouton « Donner ».
+- Le nombre est un entier de 1 à 50. Le clavier numérique de l'iPhone s'ouvre sur ce champ.
+- Le motif est obligatoire : 1 à 60 caractères, sans espaces inutiles autour.
+- Les deux champs sont vides à chaque ouverture.
+- Une saisie incorrecte affiche un message clair sous le champ concerné, et rien n'est enregistré.
+- Pendant l'envoi, le bouton est désactivé : un double toucher ne compte qu'une fois.
+- Si l'envoi échoue, la saisie reste en place et le parent peut réessayer.
+- Les champs et le bouton restent visibles quand le clavier est ouvert.
+
+Après le don :
+
+- La créature réagit et les célébrations se déclenchent comme avant, sur les deux téléphones.
+- Si un don franchit plusieurs paliers, l'éclosion, le stade atteint et les accessoires sont fêtés l'un après l'autre.
+
+Historique :
+
+- Chaque ligne affiche le motif écrit par le parent, en entier, avec les points, la date et qui les a donnés.
+- Les points déjà donnés gardent leur ancien libellé, par exemple « Ranger sa chambre ».
+- L'annulation sous 5 minutes ne change pas.
+
+Règles et données :
+
+- Les points ne baissent toujours jamais : zéro, les nombres négatifs et les décimales sont refusés par l'app et par la base.
+- Le maximum de 50 est une valeur de jeu, réglable dans `game.ts`.
+- Le motif est enregistré avec les points. Seuls les parents de la famille peuvent le lire, et il ne se modifie pas après coup.
+- Les totaux ne changent pas. Un téléphone qui n'a pas encore rechargé l'app continue de donner des points et de lire l'historique.
+
+Qualité :
+
+- Un test e2e suit le parcours complet : saisir, valider, voir le total monter, retrouver le motif dans l'historique, annuler.
+- `npm run check:config` passe avec un autre maximum.
+
+Hors périmètre : motifs favoris ou suggérés, modification d'un don, retrait de points, dons à plusieurs enfants à la fois.
+
 ## Référence : seuils de la V1
 
 | Seuil | Événement       |
@@ -307,4 +349,4 @@ Hors périmètre : changer d'œuf, avoir plusieurs créatures par enfant, œufs 
 | 650   | Couronne        |
 | 800   | Adulte          |
 
-Catégories : Ranger sa chambre (10), Écouter du premier coup (10), Coup de cœur (10). Annulation possible sous 5 minutes.
+Catégories de la V1, remplacées par un don libre de 1 à 50 points avec l'US-22 : Ranger sa chambre (10), Écouter du premier coup (10), Coup de cœur (10). Annulation possible sous 5 minutes.
