@@ -41,7 +41,7 @@ describe("reason", () => {
     expect(normalizeReason("  a mis \n la   table ")).toBe("a mis la table");
   });
 
-  it("is 1 to 60 characters long, accents and emoji counting as one", () => {
+  it("is 1 to 60 characters long, accents and simple emoji counting as one", () => {
     expect(isReason("👍")).toBe(true);
     expect(isReason("é".repeat(REASON_MAX_LENGTH))).toBe(true);
     expect(isReason("👍".repeat(REASON_MAX_LENGTH))).toBe(true);

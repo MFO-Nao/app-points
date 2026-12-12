@@ -14,10 +14,11 @@ Trois catégories à 10 points ne couvrent pas tous les bons comportements, et n
 - **Colonne `reason` dans `point_events`**, vide pour les points donnés avant. Elle se lit et s'ajoute avec la même RLS que les points, et aucun droit ne permet de la modifier.
 - **Catégorie `free` pour les nouveaux dons**, remplie par la base. `category_id` reste obligatoire : un téléphone qui n'a pas rechargé l'app continue de lire l'historique (il affiche « Autre ») et de donner des points par catégorie. La base exige un motif pour un don `free`.
 - **Les anciennes catégories ne servent plus qu'à nommer les anciens points** (`PAST_CATEGORIES`). Ne pas retirer une ligne : l'historique afficherait « Autre ».
-- **La feuille monte au-dessus du clavier** (`useAboveKeyboard`) : iOS dessine le clavier par-dessus la page sans la redimensionner, seul `visualViewport` dit ce qui reste visible.
+- **La feuille monte au-dessus du clavier** (`useAboveKeyboard`) : iOS dessine le clavier par-dessus la page sans la redimensionner, seul `visualViewport` dit ce qui reste visible. S'il ne reste pas assez de place (petit iPhone, onglet Safari, clavier emoji), les deux champs passent côte à côte pour que le bouton reste visible.
 
 ## Conséquences
 
+- Un total peut valoir 1 : les textes accordent « point » et « pt » (`pointsText`).
 - Donner des points demande plus de gestes qu'un seul toucher. Proposer les derniers motifs serait une story à part.
 - Un motif peut contenir un prénom ou un détail de la vie de famille : il ne sort jamais de la famille (RLS) et n'est affiché que dans l'historique.
 - Les e2e simulent l'effet du clavier sur `visualViewport`, pas le clavier d'iOS : à vérifier sur iPhone à chaque changement de la feuille.

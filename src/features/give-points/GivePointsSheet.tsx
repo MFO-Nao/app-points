@@ -55,14 +55,14 @@ export default function GivePointsSheet({
     <dialog
       ref={dialog}
       aria-labelledby="give-points-title"
-      className={styles.sheet}
+      className={`group ${styles.sheet}`}
       onCancel={keepOpenWhileBusy}
       onClose={onClose}
       onClick={closeOnBackdrop}
     >
       <div
         aria-busy={busy}
-        className="flex flex-col gap-3 px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+        className="flex flex-col gap-3 px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] group-data-compact:gap-1 group-data-compact:pt-2 group-data-compact:pb-2"
       >
         <h2
           ref={title}

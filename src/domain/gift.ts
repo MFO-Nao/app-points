@@ -20,7 +20,10 @@ export function normalizeReason(input: string): string {
   return input.trim().replace(/\s+/g, " ");
 }
 
-/** True for 1 to 60 characters once normalized (accents and emoji count as one). */
+/**
+ * True for 1 to 60 characters once normalized, counted like the database does: « é » and « 👍 » are
+ * one character, an emoji made of several (a family, a flag) counts each of them.
+ */
 export function isReason(input: string): boolean {
   const length = [...normalizeReason(input)].length;
   return length >= 1 && length <= REASON_MAX_LENGTH;

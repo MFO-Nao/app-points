@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
 import { PRIMARY } from "@/components/ui/formStyles";
+import { pointsText, shortPointsText } from "@/components/ui/pointsText";
 import ProgressGauge from "@/components/ui/ProgressGauge";
 import {
   ACCESSORIES,
@@ -98,7 +99,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const hatching = celebrations.some(({ kind, id }) => kind === "stage" && id === BABY.id);
   const closeCelebration = () => setCelebrations((queue) => queue.slice(1));
   const remaining = next
-    ? `Encore ${pointsToNext} points avant ${next.label}`
+    ? `Encore ${pointsText(pointsToNext)} avant ${next.label}`
     : "Forme finale atteinte";
 
   function openSheet() {
@@ -159,7 +160,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
         <p className="flex items-baseline justify-between">
           <span className="text-2xl font-extrabold">{stage.label}</span>
           <span className="text-foreground/70 text-lg font-bold" data-testid="total">
-            {total} pts
+            {shortPointsText(total ?? 0)}
           </span>
         </p>
         <ProgressGauge

@@ -27,7 +27,7 @@ test("points given on the other phone show up within 5 seconds, and the creature
 }) => {
   const fake = await signInToChild(page);
   await waitForRealtime(fake);
-  await expect(total(page)).toHaveText("0 pts");
+  await expect(total(page)).toHaveText("0 pt");
   const started = await watch(page.getByRole("button", { name: /^Créature / }));
 
   otherParentGives(fake);

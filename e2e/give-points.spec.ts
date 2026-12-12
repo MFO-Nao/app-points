@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { pointsText, shortPointsText } from "../src/components/ui/pointsText";
 import { MAX_POINTS_PER_GIFT, STAGES } from "../src/config/game";
 import { REASON_MAX_LENGTH } from "../src/domain/gift";
 import { signInToChild, type FakeAuth } from "./support/auth";
@@ -21,7 +22,7 @@ test.beforeEach(async ({ page }) => {
 test("a parent gives points with a reason, finds it in the history, and undoes it", async ({
   page,
 }) => {
-  await expect(total(page)).toHaveText("0 pts");
+  await expect(total(page)).toHaveText("0 pt");
   // Any number, not only tens; below the first threshold, so that no celebration opens.
   const points = Math.min(MAX_POINTS_PER_GIFT, baby.threshold - 1);
   const gift = { points, reason: "A aidé à ranger les courses" };
@@ -39,7 +40,7 @@ test("a parent gives points with a reason, finds it in the history, and undoes i
   await expect(row).toHaveCount(0);
 
   await page.getByRole("link", { name: "Retour à Léa" }).click();
-  await expect(total(page)).toHaveText("0 pts");
+  await expect(total(page)).toHaveText("0 pt");
 });
 
 test("the sheet asks how many points, with the number keyboard, then why", async ({ page }) => {
@@ -76,7 +77,7 @@ for (const typed of ["", "0", "-5", "2,5", String(MAX_POINTS_PER_GIFT + 1), "dix
     await expect(sheet.getByRole("alert")).toHaveCount(0);
     await send(sheet).click();
     await expect(sheet).toBeHidden();
-    await expect(total(page)).toHaveText("1 pts");
+    await expect(total(page)).toHaveText("1 pt");
   });
 }
 
@@ -94,7 +95,7 @@ for (const [what, typed] of [
       `Écris le motif, en ${REASON_MAX_LENGTH} caractères au plus.`,
     );
     await expect(reason(sheet)).toBeFocused();
-    await expect(total(page)).toHaveText("0 pts");
+    await expect(total(page)).toHaveText("0 pt");
     expect(fake.points.sent).toEqual([]);
   });
 }
@@ -126,7 +127,7 @@ test("giving points fills the gauge towards the next stage", async ({ page }) =>
   const expected = Math.round((GIFT.points / (baby.threshold - egg.threshold)) * 100);
   await expect(gauge(page)).toHaveAttribute("aria-valuenow", String(expected));
   await expect(
-    page.getByText(`Encore ${baby.threshold - GIFT.points} points avant ${baby.label}`),
+    page.getByText(`Encore ${pointsText(baby.threshold - GIFT.points)} avant ${baby.label}`),
   ).toBeVisible();
 });
 
@@ -184,7 +185,7 @@ test("points that cannot be saved are not counted, and what was typed stays to t
   await expect(sheet.getByRole("alert")).toHaveText(/les points ne sont pas enregistrés/);
   await expect(points(sheet)).toHaveValue(String(GIFT.points));
   await expect(reason(sheet)).toHaveValue(GIFT.reason);
-  await expect(total(page)).toHaveText("0 pts");
+  await expect(total(page)).toHaveText("0 pt");
 
   failing = false;
   await send(sheet).click();
@@ -196,7 +197,7 @@ test("tapping outside the sheet closes it without giving points", async ({ page 
   const sheet = await openSheet(page);
   await page.mouse.click(20, 20);
   await expect(sheet).toBeHidden();
-  await expect(total(page)).toHaveText("0 pts");
+  await expect(total(page)).toHaveText("0 pt");
 });
 
 test("a quick double tap gives the points once", async ({ page }) => {
@@ -225,36 +226,69 @@ test("the sheet stays open while points are being saved, to tell if they were no
 
   await expect(sheet.getByRole("alert")).toHaveText(/les points ne sont pas enregistrés/);
   await expect(sheet).toBeVisible();
-  await expect(total(page)).toHaveText("0 pts");
+  await expect(total(page)).toHaveText("0 pt");
 });
 
-test("the sheet rises above the keyboard, then comes back down", async ({ page }) => {
-  // No test browser has the iPhone's keyboard: play its effect on the visual viewport.
-  const keyboard = (height: number) =>
-    page.evaluate((hidden) => {
-      const viewport = window.visualViewport!;
-      const visible = window.innerHeight - hidden;
-      Object.defineProperty(viewport, "height", { value: visible, configurable: true });
-      viewport.dispatchEvent(new Event("resize"));
-      return visible;
-    }, height);
-  const sheet = await openSheet(page);
-  await sheet.evaluate((element) =>
-    Promise.all(element.getAnimations().map((animation) => animation.finished)),
-  );
-  const bottomOf = async (target: Locator) => {
-    const box = (await target.boundingBox())!;
-    return box.y + box.height;
-  };
-  const atRest = await bottomOf(sheet);
-
-  const visible = await keyboard(330);
-  expect(await bottomOf(sheet)).toBeLessThanOrEqual(visible + 1);
-  for (const target of [points(sheet), reason(sheet), send(sheet)]) {
-    expect((await target.boundingBox())!.y).toBeGreaterThanOrEqual(0);
-    expect(await bottomOf(target)).toBeLessThanOrEqual(visible);
+test("one point left is written in the singular", async ({ page }) => {
+  for (let given = 0; given < baby.threshold - 1;) {
+    const gift = { ...GIFT, points: Math.min(MAX_POINTS_PER_GIFT, baby.threshold - 1 - given) };
+    await give(page, gift);
+    given += gift.points;
+    await expect(total(page)).toHaveText(shortPointsText(given));
   }
-
-  await keyboard(0);
-  expect(await bottomOf(sheet)).toBeCloseTo(atRest, 0);
+  await expect(page.getByText(`Encore 1 point avant ${baby.label}`)).toBeVisible();
 });
+
+// No test browser has the iPhone's keyboard: play its effect on the visual viewport. 390 px is a
+// tall keyboard (emoji) over a short screen (a Safari tab).
+for (const keyboard of [330, 390]) {
+  test(`the fields, messages and button stay above a keyboard of ${keyboard} px`, async ({
+    page,
+  }) => {
+    const openKeyboard = (height: number) =>
+      page.evaluate((hidden) => {
+        const viewport = window.visualViewport!;
+        const visible = window.innerHeight - hidden;
+        Object.defineProperty(viewport, "height", { value: visible, configurable: true });
+        viewport.dispatchEvent(new Event("resize"));
+        return visible;
+      }, height);
+    const sheet = await openSheet(page);
+    await sheet.evaluate((element) =>
+      Promise.all(element.getAnimations().map((animation) => animation.finished)),
+    );
+    const bottomOf = async (target: Locator) => {
+      const box = (await target.boundingBox())!;
+      return box.y + box.height;
+    };
+    const atRest = await sheet.boundingBox();
+    const visible = await openKeyboard(keyboard);
+    const expectAllVisible = async (targets: Locator[]) => {
+      for (const target of targets) {
+        const box = (await target.boundingBox())!;
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height).toBeLessThanOrEqual(visible);
+      }
+    };
+    const controls = [points(sheet), reason(sheet), send(sheet)];
+
+    await expectAllVisible(controls);
+    for (const control of controls) {
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+
+    await send(sheet).click();
+    const messages = sheet.getByRole("alert");
+    await expect(messages).toHaveCount(2);
+    await expect(async () =>
+      expectAllVisible([...controls, messages.nth(0), messages.nth(1)]),
+    ).toPass({ timeout: 3000 });
+
+    await points(sheet).fill("1");
+    await reason(sheet).fill(GIFT.reason);
+    await expect(messages).toHaveCount(0);
+    await openKeyboard(0);
+    expect(await bottomOf(sheet)).toBeCloseTo(atRest!.y + atRest!.height, 0);
+    expect((await sheet.boundingBox())!.height).toBeCloseTo(atRest!.height, 0);
+  });
+}
