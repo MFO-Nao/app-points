@@ -146,16 +146,23 @@ test("a save that never answers gives up and lets the parent try again", async (
 test("the home page offers to try again when the points cannot be read", async ({ page }) => {
   test.setTimeout(30_000);
   await signIn(page, { points: [{ child_id: LEA.id, category_id: "heart", points: 30 }] });
-  let failing = true;
-  await page.route("**/rest/v1/child_points*", (route) =>
-    failing ? route.fulfill({ status: 500, json: { message: "boom" } }) : route.fallback(),
-  );
+  // Reads fail until the button is tapped. Not a moment before: the app also reads again by itself,
+  // and the button would go away under the finger.
+  await page.route("**/rest/v1/child_points*", async (route) => {
+    const tapped = await page.evaluate(() => "tapped" in document.documentElement.dataset);
+    if (tapped) return route.fallback();
+    await route.fulfill({ status: 500, json: { message: "boom" } });
+  });
   await page.reload();
+  await page.evaluate(() =>
+    document.addEventListener("click", () => (document.documentElement.dataset.tapped = ""), {
+      capture: true,
+    }),
+  );
   await expect(page.getByRole("alert").filter({ hasText: "Un problème est survenu" })).toBeVisible({
     timeout: 15_000,
   });
 
-  failing = false;
   await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(page.getByRole("link", { name: /^Léa/ })).toHaveAccessibleName(cardName("Léa", 30));
 });

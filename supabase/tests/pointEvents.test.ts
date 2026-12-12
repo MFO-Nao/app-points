@@ -189,6 +189,20 @@ describe.each(GRANT_MODES)("on a Supabase project with %s default grants", (mode
       await expect(giveFreely(ALICE, points, reason)).rejects.toThrow(/check constraint/);
     });
 
+    it.each([0.5, 2.5])("refuses %s points, sent as JSON like the app does", async (points) => {
+      // The API reads the values from JSON with the types of the table.
+      await expect(
+        as(db, ALICE, (tx) =>
+          tx.query(
+            `insert into point_events (child_id, points, reason)
+             select child_id, points, reason
+             from json_populate_record(null::point_events, $1::json)`,
+            [JSON.stringify({ child_id: lea, points, reason: "A mis la table" })],
+          ),
+        ),
+      ).rejects.toThrow(/invalid input syntax for type integer/);
+    });
+
     it("cannot be rewritten", async () => {
       await giveFreely(ALICE, 10, "A mis la table");
       await expect(
