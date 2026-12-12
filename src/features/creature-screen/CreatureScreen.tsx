@@ -16,7 +16,7 @@ import {
 } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
 import { accessoriesCrossed } from "@/domain/accessories";
-import { isAboutToHatch, progressFor, stageCrossed } from "@/domain/progress";
+import { isAboutToHatch, progressFor, stagesToCelebrate } from "@/domain/progress";
 import { toggleAccessory, wornAccessories } from "@/domain/wardrobe";
 import { useChildren } from "@/features/children/ChildrenContext";
 import AccessoryCelebration from "@/features/celebration/AccessoryCelebration";
@@ -59,14 +59,11 @@ export default function CreatureScreen({ child }: { child: Child }) {
     setSeen(total);
     if (seen !== null && total !== null && total > seen) {
       setReactions((count) => count + 1);
-      const reached = stageCrossed(seen, total, STAGES);
       const unlocked = accessoriesCrossed(seen, total, ACCESSORIES);
-      // Out of the egg, the hatching always comes first, even when the points lead further: it is
-      // where the species is announced.
-      const hatched = reached && progressFor(seen, STAGES).stage.id === EGG.id;
-      const stages = hatched && reached.id !== BABY.id ? [BABY, reached] : reached ? [reached] : [];
       const added: Celebration[] = [
-        ...stages.map(({ id }) => ({ rise: reactions, kind: "stage", id }) as const),
+        ...stagesToCelebrate(seen, total, STAGES).map(
+          ({ id }) => ({ rise: reactions, kind: "stage", id }) as const,
+        ),
         ...unlocked.map(
           (accessory) => ({ rise: reactions, kind: "accessory", id: accessory.id }) as const,
         ),

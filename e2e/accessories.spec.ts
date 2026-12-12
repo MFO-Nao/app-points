@@ -3,7 +3,7 @@ import { ACCESSORIES, CATEGORIES, STAGES } from "../src/config/game";
 import { signInToChild } from "./support/auth";
 import { LEA } from "./support/children";
 import { accessoriesCrossed } from "../src/domain/accessories";
-import { stageCrossed } from "../src/domain/progress";
+import { stagesToCelebrate } from "../src/domain/progress";
 
 const [bow] = ACCESSORIES;
 const last = ACCESSORIES[ACCESSORIES.length - 1];
@@ -60,9 +60,9 @@ test("points from the other phone crossing several thresholds: the stage, then e
   // From the first accessory to the last one, in one go: whatever the thresholds in game.ts.
   const before = bow.threshold;
   const after = last.threshold;
-  const stage = stageCrossed(before, after, STAGES);
+  const stages = stagesToCelebrate(before, after, STAGES);
   const accessories = accessoriesCrossed(before, after, ACCESSORIES);
-  expect(stage, "game.ts puts a stage between the first and the last accessory").not.toBeNull();
+  expect(stages, "game.ts puts a stage between the first and the last accessory").not.toEqual([]);
   const fake = await signInToChild(page, startingWith(before));
   await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
 
@@ -76,7 +76,7 @@ test("points from the other phone crossing several thresholds: the stage, then e
   );
 
   const evolution = page.getByRole("dialog", { name: "Ta créature a grandi !" });
-  await expect(evolution.getByTestId("celebration-stage")).toHaveText(stage!.label, {
+  await expect(evolution.getByTestId("celebration-stage")).toHaveText(stages.at(-1)!.label, {
     timeout: 5000,
   });
   await evolution.click();

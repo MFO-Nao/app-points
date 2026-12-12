@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAboutToHatch, progressFor, stageCrossed, stageFor } from "./progress";
+import { isAboutToHatch, progressFor, stageFor, stagesToCelebrate } from "./progress";
 
 const STAGES = [
   { id: "egg", threshold: 0 },
@@ -66,26 +66,35 @@ describe("progressFor", () => {
   });
 });
 
-describe("stageCrossed", () => {
-  it("is null when no threshold is crossed", () => {
-    expect(stageCrossed(0, 10, STAGES)).toBeNull();
-    expect(stageCrossed(30, 40, STAGES)).toBeNull();
-    expect(stageCrossed(150, 160, STAGES)).toBeNull();
-    expect(stageCrossed(20, 20, STAGES)).toBeNull();
+describe("stagesToCelebrate", () => {
+  const celebrated = (before: number, after: number) =>
+    stagesToCelebrate(before, after, STAGES).map(({ id }) => id);
+
+  it("is empty when no threshold is crossed, or when the total goes down", () => {
+    expect(celebrated(0, 10)).toEqual([]);
+    expect(celebrated(30, 40)).toEqual([]);
+    expect(celebrated(150, 160)).toEqual([]);
+    expect(celebrated(20, 20)).toEqual([]);
+    expect(celebrated(30, 20)).toEqual([]);
   });
 
   it("returns the stage reached right on its threshold", () => {
-    expect(stageCrossed(20, 30, STAGES)?.id).toBe("baby");
-    expect(stageCrossed(90, 100, STAGES)?.id).toBe("adult");
+    expect(celebrated(20, 30)).toEqual(["baby"]);
+    expect(celebrated(90, 100)).toEqual(["adult"]);
   });
 
-  it("returns the highest stage when several thresholds are crossed at once", () => {
-    expect(stageCrossed(0, 120, STAGES)?.id).toBe("adult");
+  it("starts with the hatching when an egg goes past the baby stage at once", () => {
+    expect(celebrated(0, 120)).toEqual(["baby", "adult"]);
+  });
+
+  it("returns only the highest stage when a hatched creature skips one", () => {
+    const longer = [...STAGES, { id: "giant", threshold: 200 }];
+    expect(stagesToCelebrate(30, 250, longer).map(({ id }) => id)).toEqual(["giant"]);
   });
 
   it("refuses invalid totals", () => {
-    expect(() => stageCrossed(-10, 10, STAGES)).toThrow(RangeError);
-    expect(() => stageCrossed(10, 1.5, STAGES)).toThrow(RangeError);
+    expect(() => celebrated(-10, 10)).toThrow(RangeError);
+    expect(() => celebrated(10, 1.5)).toThrow(RangeError);
   });
 });
 

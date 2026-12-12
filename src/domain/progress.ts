@@ -58,17 +58,19 @@ export function progressFor<S extends StageThreshold>(
 }
 
 /**
- * Stage newly reached when the total goes from `before` to `after`, or null if no threshold was
- * crossed. When several thresholds are crossed at once, returns the highest stage reached.
+ * Stages to celebrate, in order, when the total goes from `before` to `after`: the highest one
+ * reached, after the hatching when the creature was still an egg, as this is where its species is
+ * announced. Empty if no threshold was crossed.
  */
-export function stageCrossed<S extends StageThreshold>(
+export function stagesToCelebrate<S extends StageThreshold>(
   before: number,
   after: number,
   stages: readonly S[],
-): S | null {
+): S[] {
   const from = stageIndexFor(before, stages);
   const to = stageIndexFor(after, stages);
-  return to > from ? stages[to] : null;
+  if (to <= from) return [];
+  return from === 0 && to > 1 ? [stages[1], stages[to]] : [stages[to]];
 }
 
 /**
