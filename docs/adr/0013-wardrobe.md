@@ -34,4 +34,4 @@ Sur les espèces (ADR 0017), les accessoires ne sont plus placés stade par stad
 - **Sous un chapeau**, la mèche ou la crête n'est pas dessinée. Les grandes cornes et les grands bois dépassent derrière lui ; au stade petit, ils passent devant, sinon il les cacherait.
 - Les e2e vérifient dans le navigateur que rien ne cache les yeux (hors lunettes), la bouche, les oreilles, les cornes ou les bois, et que rien n'est coupé par le cadre.
 
-La V2 garde ses placements par stade (`CreatureAccessories`) jusqu'à l'US-21.
+Les placements par stade de la V2 (`CreatureAccessories`) ont été supprimés avec elle (US-21).

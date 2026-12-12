@@ -17,6 +17,13 @@ Chaque enfant choisit la couleur de son œuf à sa création (US-09). Les deux p
 - **Routes** : l'accueil liste les enfants ; `/enfants/nouveau` (prénom, 6 couleurs, aperçu de l'œuf) ; `/enfants/<id>` ouvre la créature de l'enfant, lu dans l'adresse côté navigateur.
 - **Points locaux par enfant** jusqu'à la US-10 : journal `eclo.pointEvents.v2` avec `childId`. Les points de la v1, donnés avant l'existence des enfants, sont laissés de côté.
 
+## Mise à jour (US-21) : l'espèce
+
+- **Colonne `species`**, l'espèce cachée dans l'œuf choisi. Mêmes règles que la couleur : un identifiant bien formé pour la base, une espèce de `SPECIES` (`game.ts`) pour l'app, à l'écriture et à la lecture. Ne jamais renommer ni retirer l'`id` d'une espèce sans migration des données.
+- **Choix définitif** : aucun droit de modification n'est donné sur la colonne.
+- **Valeur par défaut `dragon`**, pour les enfants déjà enregistrés et pour un téléphone qui n'a pas encore rechargé l'app. C'est la seule valeur de jeu écrite en SQL ; un test vérifie qu'elle existe dans `game.ts`.
+- La migration s'applique avant la mise en ligne de l'app : la version précédente ignore la colonne, la nouvelle en a besoin.
+
 ## Conséquences
 
 - Un enfant ne se renomme pas et ne se supprime pas en V1 : à faire dans Supabase si besoin.
