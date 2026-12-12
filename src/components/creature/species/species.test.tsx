@@ -115,10 +115,10 @@ describe.each(SPECIES)("$id", (species) => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("hatches from its own egg", () => {
+  it("hatches from its own egg, without telling the species", () => {
     const svg = renderToStaticMarkup(<HatchingEgg species={species.id} color="sky" />);
     expect(svg).toContain(
-      `aria-label="Éclosion de la créature ciel, ${species.label.toLowerCase()}"`,
+      `aria-label="Éclosion de la créature ciel, ${species.eggLabel.toLowerCase()}"`,
     );
     for (const part of [...PARTS[species.id].egg, ...PARTS[species.id].baby]) {
       expect(hasPart(svg, part), part).toBe(true);

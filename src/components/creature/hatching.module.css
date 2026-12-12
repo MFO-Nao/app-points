@@ -3,12 +3,13 @@
  * Only transform and opacity are animated.
  */
 
+/* Moves from the feet, which are the origin of every drawing (see creature.module.css). */
 .shake,
 .top,
 .bottom,
 .baby {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+  transform-box: view-box;
+  transform-origin: 0 0;
 }
 
 .shake {
@@ -20,7 +21,8 @@
 }
 
 .top {
-  transform-origin: 50% 50%;
+  /* The middle of the egg: they are all about 120 high. */
+  transform-origin: 0 -60px;
   animation: fly-up 0.6s ease-in 1s both;
 }
 

@@ -72,13 +72,14 @@ export default function HatchingEgg({ color, species, className }: HatchingEggPr
   const topId = `${id}-top`;
   const bottomId = `${id}-bottom`;
   const shellId = `${id}-shell`;
-  const speciesLabel = speciesConfig ? `, ${speciesConfig.label.toLowerCase()}` : "";
+  // The egg is still closed when this starts: its name must not give the species away.
+  const eggLabel = speciesConfig ? `, ${speciesConfig.eggLabel.toLowerCase()}` : "";
 
   return (
     <svg
       viewBox="0 0 280 260"
       role="img"
-      aria-label={`Éclosion de la créature ${palette.label.toLowerCase()}${speciesLabel}`}
+      aria-label={`Éclosion de la créature ${palette.label.toLowerCase()}${eggLabel}`}
       className={className}
     >
       <defs>
