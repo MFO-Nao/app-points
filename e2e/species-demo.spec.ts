@@ -1,14 +1,76 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PALETTES, SPECIES, STAGES, type Species } from "../src/config/game";
+import { ACCESSORIES, PALETTES, SPECIES, STAGES, type Species } from "../src/config/game";
 import { positions, touch } from "./support/animations";
 
 const [egg, ...hatched] = STAGES;
+const hats = ACCESSORIES.filter(({ slot }) => slot === "hat");
+/** Everything that can be worn together: one outfit per hat. */
+const outfits = hats.map((hat) =>
+  ACCESSORIES.filter(({ id, slot }) => slot !== "hat" || id === hat.id),
+);
+const labelOf = (worn: readonly { label: string }[]) =>
+  `, avec ${worn.map(({ label }) => label.toLowerCase()).join(", ")}`;
 
 /** Accessible name of a creature: its kind of egg before hatching, its species after. */
 function nameOf(species: Species, color: string, stage: (typeof STAGES)[number], cracked = false) {
   const told = stage.id === egg.id ? species.eggLabel : species.label;
   const crack = cracked ? ", œuf qui va bientôt éclore" : "";
   return `Créature ${color.toLowerCase()}, stade ${stage.label.toLowerCase()}, ${told.toLowerCase()}${crack}`;
+}
+
+/** In the page: what the accessories of a creature hide, and what the frame cuts. */
+function inspect(svg: SVGElement) {
+  const frame = svg.getBoundingClientRect();
+  const accessoryAt = (x: number, y: number) =>
+    document.elementFromPoint(x, y)?.closest("[data-accessory]")?.getAttribute("data-accessory");
+  /** Points spread over the box of an element. */
+  const pointsOf = (element: Element) => {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return Array.from({ length: 144 }, (_, index) => ({
+      x: left + (width * ((index % 12) + 0.5)) / 12,
+      y: top + (height * (Math.floor(index / 12) + 0.5)) / 12,
+    }));
+  };
+  const hidden = ["pupils", "mouth"].flatMap((part) =>
+    [...svg.querySelectorAll(`[data-part="${part}"] *:not(g)`)].flatMap((shape) =>
+      pointsOf(shape)
+        .map(({ x, y }) => accessoryAt(x, y))
+        // Glasses are meant to be over the eyes.
+        .filter((id) => id && !(id === "glasses" && part === "pupils"))
+        .map((id) => `${part} by ${id}`),
+    ),
+  );
+  const shares: Record<string, number> = {};
+  for (const part of ["ears", "horns", "antlers"]) {
+    let inside = 0;
+    let visible = 0;
+    for (const shape of svg.querySelectorAll<SVGGeometryElement>(
+      `[data-part="${part}"] path:not(clipPath path)`,
+    )) {
+      const toShape = shape.getScreenCTM()!.inverse();
+      for (const { x, y } of pointsOf(shape)) {
+        const point = new DOMPoint(x, y).matrixTransform(toShape);
+        const isFilled = getComputedStyle(shape).fill !== "none" && shape.isPointInFill(point);
+        if (!isFilled && !shape.isPointInStroke(point)) continue;
+        inside += 1;
+        if (!accessoryAt(x, y)) visible += 1;
+      }
+    }
+    if (inside > 0) shares[part] = visible / inside;
+  }
+  const worn = [...svg.querySelectorAll("[data-accessory]")];
+  const cut = worn
+    .filter((accessory) => {
+      const box = accessory.getBoundingClientRect();
+      return (
+        box.left < frame.left ||
+        box.top < frame.top ||
+        box.right > frame.right ||
+        box.bottom > frame.bottom
+      );
+    })
+    .map((accessory) => accessory.getAttribute("data-accessory"));
+  return { hidden: [...new Set(hidden)], cut, shares, accessories: worn.length };
 }
 
 async function show(page: Page, species: Species) {
@@ -27,12 +89,11 @@ for (const species of SPECIES) {
           await expect(image(nameOf(species, color, stage))).toBeVisible();
         await expect(image(nameOf(species, color, egg, true))).toBeVisible();
       }
-      await expect(page.locator(`svg[data-species="${species.id}"]`)).toHaveCount(
-        PALETTES.length * (STAGES.length + 1),
-      );
-      await expect(page.locator("svg[data-species]")).toHaveCount(
-        PALETTES.length * (STAGES.length + 1),
-      );
+      const bare = PALETTES.length * (STAGES.length + 1);
+      const dressed = (ACCESSORIES.length + outfits.length) * hatched.length;
+      for (const drawn of [`svg[data-species="${species.id}"]`, "svg[data-species]"]) {
+        await expect(page.locator(drawn)).toHaveCount(bare + dressed);
+      }
     });
 
     for (const cracked of [false, true]) {
@@ -111,6 +172,41 @@ for (const species of SPECIES) {
         for (const [side, margin] of Object.entries(box)) {
           expect(margin, `${side} of ${stage.id}`).toBeGreaterThanOrEqual(0);
         }
+      }
+    });
+
+    test("wears every accessory, alone and together, without hiding its face", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await show(page, species);
+      for (const stage of hatched) {
+        for (const worn of [...ACCESSORIES.map((accessory) => [accessory]), ...outfits]) {
+          const name = nameOf(species, PALETTES[0].label, stage) + labelOf(worn);
+          const creature = page.getByRole("img", { name, exact: true });
+          await creature.scrollIntoViewIfNeeded();
+          const { hidden, cut, shares, accessories } = await creature.evaluate(inspect);
+          const where = `${worn.map(({ id }) => id).join("+")} at ${stage.id}`;
+          expect(accessories, where).toBe(worn.length);
+          expect(hidden, `hidden by ${where}`).toEqual([]);
+          expect(cut, `cut by the frame: ${where}`).toEqual([]);
+          // Ears, horns and antlers still stand out around a hat.
+          for (const [part, share] of Object.entries(shares)) {
+            expect(share, `${part} with ${where}`).toBeGreaterThan(0.4);
+          }
+        }
+      }
+    });
+
+    test("keeps its accessories on when it breathes and jumps", async ({ page }) => {
+      await show(page, species);
+      for (const stage of hatched) {
+        const name = nameOf(species, PALETTES[0].label, stage) + labelOf(outfits[0]);
+        const button = page.getByRole("button", { name, exact: true });
+        // On the head, far from the feet: what is at the feet hardly moves when it breathes.
+        const shapes = '[data-accessory="glasses"] *';
+        const breathing = await positions(button, '[data-part="breathing"]', "breathe", { shapes });
+        expect(Math.max(...breathing.map(({ bottom }) => bottom))).toBeGreaterThan(0.1);
+        const jump = await positions(button, "[data-reaction]", "jump", { touching: true, shapes });
+        expect(Math.min(...jump.map(({ bottom }) => bottom)), stage.id).toBeLessThan(-12);
       }
     });
 

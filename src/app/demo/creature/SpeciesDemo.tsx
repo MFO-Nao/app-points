@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Creature from "@/components/creature/Creature";
 import HatchingEgg from "@/components/creature/HatchingEgg";
-import { PALETTES, SPECIES, STAGES, type SpeciesId } from "@/config/game";
+import { ACCESSORIES, PALETTES, SPECIES, STAGES, type SpeciesId } from "@/config/game";
 
 /** Drawings in each row: every stage, with the cracked egg after the plain one. */
 const [EGG, ...HATCHED] = STAGES;
@@ -11,6 +11,15 @@ const DRAWINGS = [
   { id: "egg", stage: EGG.id, cracked: false, caption: EGG.label },
   { id: "cracked-egg", stage: EGG.id, cracked: true, caption: "Bientôt l'éclosion" },
   ...HATCHED.map(({ id, label }) => ({ id, stage: id, cracked: false, caption: label })),
+];
+
+/** Each accessory alone, then everything that can be worn together: one outfit per hat. */
+const OUTFITS = [
+  ...ACCESSORIES.map(({ id, label }) => ({ title: label, worn: [id] })),
+  ...ACCESSORIES.filter(({ slot }) => slot === "hat").map((hat) => ({
+    title: `Tenue complète, ${hat.label.toLowerCase()}`,
+    worn: ACCESSORIES.filter(({ id, slot }) => slot !== "hat" || id === hat.id).map(({ id }) => id),
+  })),
 ];
 
 /**
@@ -86,6 +95,29 @@ export default function SpeciesDemo() {
                       <figcaption className="text-foreground/70 text-center text-sm">
                         {caption}
                       </figcaption>
+                    </figure>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          <h3 className="mt-4 text-lg font-bold">Avec accessoires</h3>
+          {OUTFITS.map(({ title, worn }) => (
+            <div key={title}>
+              <h4 className="mb-2 font-bold">{title}</h4>
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {HATCHED.map(({ id, label }) => (
+                  <li key={id}>
+                    <figure className="flex flex-col items-center gap-1 rounded-2xl bg-white/70 p-2">
+                      <Creature
+                        species={species}
+                        stage={id}
+                        color={PALETTES[0].id}
+                        accessories={worn}
+                        interactive
+                        className="w-full"
+                      />
+                      <figcaption className="text-foreground/70 text-sm">{label}</figcaption>
                     </figure>
                   </li>
                 ))}
