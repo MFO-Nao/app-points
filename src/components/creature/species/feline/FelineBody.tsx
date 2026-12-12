@@ -116,9 +116,10 @@ function bodyPath({ neck, shoulders, leg, legWidth }: Shape, top: number) {
   );
 }
 
-/** Light chest, ending in locks of fur. */
-function chestPath({ neck, shoulders }: Shape, top: number) {
+/** Light chest: a smooth oval on the baby, ending in locks of fur later. */
+function chestPath({ neck, shoulders }: Shape, top: number, locks: boolean) {
   const half = shoulders * 0.72;
+  if (!locks) return ellipsePath(0, round(top * 0.62), round(half * 0.8), round(-top * 0.2));
   const bottom = top * 0.5;
   const x = (k: number) => round(half * k);
   const y = (dy: number) => round(bottom + dy);
@@ -209,7 +210,7 @@ export default function FelineBody({ palette, stage }: BodyProps) {
           palette={palette}
         />
       ))}
-      <path data-part="chest" d={chestPath(shape, neckTop)} fill={light} />
+      <path data-part="chest" d={chestPath(shape, neckTop, stage !== "baby")} fill={light} />
       <g data-part="ears">
         {SIDES.map((side) => (
           <g key={side}>
