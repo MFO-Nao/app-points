@@ -1,6 +1,6 @@
 // Proves that the game can be tuned from src/config/game.ts alone (US-17): replaces every stage
-// threshold, accessory threshold, category points and the egg crack ratio with a different set, runs the type check,
-// the unit tests and the end-to-end tests against it, then puts the file back as it was.
+// threshold, accessory threshold, the most points in a gift and the egg crack ratio with a different
+// set, runs the type check, the unit tests and the end-to-end tests against it, then puts the file back as it was.
 //
 //   npm run check:config            type check + unit tests + e2e (dev server)
 //   CI=1 npm run check:config       same, on a production build (as in the CI)
@@ -10,17 +10,17 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const FILE = "src/config/game.ts";
 
-// Another rhythm: faster hatching, accessories elsewhere, unequal categories. Each list is applied
+// Another rhythm: faster hatching, accessories elsewhere. Each list is applied
 // by position; it must have as many values as the file has entries.
 const OTHER_VALUES = {
   STAGES: { key: "threshold", values: [0, 20, 120, 300, 600] },
   ACCESSORIES: { key: "threshold", values: [40, 90, 160, 250, 380, 520] },
-  CATEGORIES: { key: "points", values: [5, 10, 20] },
 };
 
 // Single values, replaced as written in the file.
 const OTHER_SINGLE_VALUES = {
   EGG_CRACK_RATIO: "1 / 2",
+  MAX_POINTS_PER_GIFT: "35",
 };
 
 const original = readFileSync(FILE, "utf8");

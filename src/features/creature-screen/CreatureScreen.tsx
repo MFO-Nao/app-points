@@ -8,13 +8,13 @@ import ProgressGauge from "@/components/ui/ProgressGauge";
 import {
   ACCESSORIES,
   type AccessoryId,
-  type CategoryId,
   EGG_CRACK_RATIO,
   PALETTES,
   type StageId,
   STAGES,
 } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
+import type { Gift } from "@/data/pointsRepository";
 import { accessoriesCrossed } from "@/domain/accessories";
 import { isAboutToHatch, progressFor, stagesToCelebrate } from "@/domain/progress";
 import { toggleAccessory, wornAccessories } from "@/domain/wardrobe";
@@ -112,12 +112,12 @@ export default function CreatureScreen({ child }: { child: Child }) {
     if (!result.ok) setWardrobeError(WARDROBE_MESSAGES[result.reason]);
   }
 
-  async function give(categoryId: CategoryId) {
+  async function give(gift: Gift) {
     if (sendingNow.current) return;
     sendingNow.current = true;
     setSending(true);
     setError(null);
-    const result = await givePoints(child.id, categoryId);
+    const result = await givePoints(child.id, gift);
     sendingNow.current = false;
     setSending(false);
     // Nothing was saved: the sheet stays open so the parent can try again.
@@ -189,7 +189,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
         busy={sending}
         error={error}
         onClose={() => setSheetOpen(false)}
-        onGive={(categoryId) => void give(categoryId)}
+        onGive={(gift) => void give(gift)}
       />
       {celebration?.kind === "stage" && (
         <EvolutionCelebration

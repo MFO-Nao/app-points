@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { CATEGORIES, type CategoryId } from "@/config/game";
+import { MAX_POINTS_PER_GIFT } from "@/config/game";
+import { isGiftPoints, isReason, normalizeReason } from "@/domain/gift";
 import { getSupabase } from "./supabaseClient";
 
 /**
@@ -9,11 +10,18 @@ import { getSupabase } from "./supabaseClient";
  * minutes, by the parent who gave it (the database enforces both).
  */
 
-/** One point given. The category may be unknown to this version of the app: it is kept as is. */
+/** What a parent gives a child: how many points, and why. */
+export type Gift = { points: number; reason: string };
+
+/**
+ * Points given. `reason` is null for those given before parents wrote it: `categoryId` tells what
+ * they were for (it may be unknown to this version of the app, and is kept as is).
+ */
 export type PointEvent = {
   id: string;
   childId: string;
   categoryId: string;
+  reason: string | null;
   points: number;
   givenBy: string | null;
   givenAt: string;
@@ -49,8 +57,8 @@ type DataClient = Pick<SupabaseClient, "from" | "channel" | "removeChannel" | "a
 export type PointsRepository = {
   /** Each child's total, summed by the database. */
   listTotals(): Promise<PointsResult<PointTotals>>;
-  /** Records the points of a category for a child. */
-  givePoints(childId: string, categoryId: CategoryId): Promise<PointsResult<PointEvent>>;
+  /** Records points for a child, with the reason the parent wrote. */
+  givePoints(childId: string, gift: Gift): Promise<PointsResult<PointEvent>>;
   /** A page of a child's points, newest first (page 0 is the most recent). */
   listHistory(childId: string, page: number): Promise<PointsResult<HistoryPage>>;
   /** Undoes a point; "too-late" when the database refuses (window over, or not this parent's). */
@@ -62,7 +70,7 @@ export type PointsRepository = {
   watchPoints(familyId: string, onChange: () => void): () => void;
 };
 
-const EVENT_COLUMNS = "id, child_id, category_id, points, given_by, given_at";
+const EVENT_COLUMNS = "id, child_id, category_id, reason, points, given_by, given_at";
 
 const totalRowSchema = z.object({ child_id: z.uuid(), total: z.number().int().nonnegative() });
 
@@ -71,6 +79,7 @@ const eventRowSchema = z
     id: z.uuid(),
     child_id: z.uuid(),
     category_id: z.string().min(1),
+    reason: z.string().min(1).nullable(),
     points: z.number().int().positive(),
     given_by: z.uuid().nullable(),
     given_at: z.string().min(1),
@@ -79,6 +88,7 @@ const eventRowSchema = z
     id: row.id,
     childId: row.child_id,
     categoryId: row.category_id,
+    reason: row.reason,
     points: row.points,
     givenBy: row.given_by,
     givenAt: row.given_at,
@@ -109,15 +119,17 @@ export function createPointsRepository(client: () => DataClient): PointsReposito
 
   async function givePoints(
     childId: string,
-    categoryId: CategoryId,
+    { points, reason }: Gift,
   ): Promise<PointsResult<PointEvent>> {
-    const category = CATEGORIES.find((candidate) => candidate.id === categoryId);
-    if (!category) return { ok: false, reason: "unknown" };
+    // The form has already explained what is wrong: this is only a safety net.
+    if (!isGiftPoints(points, MAX_POINTS_PER_GIFT) || !isReason(reason)) {
+      return { ok: false, reason: "unknown" };
+    }
     try {
       // The family, the parent and the time are filled in by the database.
       const { data, error, status } = await client()
         .from("point_events")
-        .insert({ child_id: childId, category_id: category.id, points: category.points })
+        .insert({ child_id: childId, points, reason: normalizeReason(reason) })
         .select(EVENT_COLUMNS)
         .single();
       if (error) return { ok: false, reason: failureOf(status) };

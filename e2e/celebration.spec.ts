@@ -1,27 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CATEGORIES, SPECIES, STAGES } from "../src/config/game";
+import { SPECIES, STAGES } from "../src/config/game";
 import { signInToChild } from "./support/auth";
 import { LEA } from "./support/children";
+import { give, GIFT } from "./support/points";
 
 const [egg, baby, small] = STAGES;
-const category = CATEGORIES[0];
-
-async function give(page: Page) {
-  await page.getByRole("button", { name: "Donner des points" }).click();
-  await page
-    .getByRole("dialog", { name: "Donner des points" })
-    .getByRole("button", { name: new RegExp(`^${category.label}`) })
-    .click();
-}
 
 /** Points the child already has in the database when the app loads. */
 function startingWith(points: number) {
   return {
-    points: Array.from({ length: points / category.points }, () => ({
-      child_id: LEA.id,
-      category_id: category.id,
-      points: category.points,
-    })),
+    points: points > 0 ? [{ child_id: LEA.id, points }] : [],
   };
 }
 
@@ -36,7 +24,7 @@ async function openDemo(page: Page) {
 test("hatching: the egg cracks and splits open, then a tap closes the celebration", async ({
   page,
 }) => {
-  await signInToChild(page, startingWith(baby.threshold - category.points));
+  await signInToChild(page, startingWith(baby.threshold - GIFT.points));
   await expect(page.getByRole("img", { name: /stade œuf/ })).toBeVisible();
 
   await give(page);
@@ -58,7 +46,7 @@ test("hatching: the egg cracks and splits open, then a tap closes the celebratio
 });
 
 test("a later stage gets its own announcement", async ({ page }) => {
-  await signInToChild(page, startingWith(small.threshold - category.points));
+  await signInToChild(page, startingWith(small.threshold - GIFT.points));
 
   await give(page);
 
@@ -73,7 +61,7 @@ test("a later stage gets its own announcement", async ({ page }) => {
 test("no celebration when no threshold is crossed", async ({ page }) => {
   await signInToChild(page);
   await give(page);
-  await expect(page.getByTestId("total")).toHaveText(`${category.points} pts`);
+  await expect(page.getByTestId("total")).toHaveText(`${GIFT.points} pts`);
   await expect(
     page.getByRole("img", { name: new RegExp(`stade ${egg.label.toLowerCase()},`) }),
   ).toBeVisible();

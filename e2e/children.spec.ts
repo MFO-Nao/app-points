@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CATEGORIES, PALETTES, SPECIES, STAGES } from "../src/config/game";
+import { PALETTES, SPECIES, STAGES } from "../src/config/game";
 import { openChild, signIn } from "./support/auth";
 import { cardName, LEA } from "./support/children";
 import { creatureName } from "./support/creature";
+import { give, GIFT } from "./support/points";
 
 const colors = (page: Page) => page.getByRole("radiogroup", { name: "Couleur de l'œuf" });
 const eggs = (page: Page) => page.getByRole("radiogroup", { name: "Type d'œuf" });
@@ -90,16 +91,12 @@ test("each child has their own creature and points", async ({ page }) => {
   });
   await openChild(page, "Tom");
   await expect(page.getByRole("img", { name: "Créature ciel, stade œuf" })).toBeVisible();
-  await page.getByRole("button", { name: "Donner des points" }).click();
-  await page
-    .getByRole("dialog", { name: "Donner des points" })
-    .getByRole("button", { name: new RegExp(`^${CATEGORIES[0].label}`) })
-    .click();
-  await expect(page.getByTestId("total")).toHaveText(`${CATEGORIES[0].points} pts`);
+  await give(page);
+  await expect(page.getByTestId("total")).toHaveText(`${GIFT.points} pts`);
 
   await page.getByRole("link", { name: "Retour aux enfants" }).click();
   await expect(page.getByRole("link", { name: /^Tom/ })).toHaveAccessibleName(
-    cardName("Tom", CATEGORIES[0].points),
+    cardName("Tom", GIFT.points),
   );
   await expect(page.getByRole("link", { name: /^Léa/ })).toHaveAccessibleName(cardName("Léa", 0));
 });

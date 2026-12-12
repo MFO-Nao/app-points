@@ -1,18 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ACCESSORIES, CATEGORIES } from "../src/config/game";
+import { ACCESSORIES } from "../src/config/game";
 import { signInToChild } from "./support/auth";
 import { LEA } from "./support/children";
+import { GIFT } from "./support/points";
 
 const [bow, second] = ACCESSORIES;
 const hats = ACCESSORIES.filter((accessory) => accessory.slot === "hat");
 const [beanie, crown] = hats;
-const category = CATEGORIES[0];
 
 /** Léa with this total of points, and this outfit chosen. */
 function lea(total: number, accessories: string[] = []) {
   return {
     children: [{ ...LEA, accessories }],
-    points: [{ child_id: LEA.id, category_id: category.id, points: total }],
+    points: [{ child_id: LEA.id, points: total }],
   };
 }
 
@@ -89,7 +89,7 @@ test("an outfit that cannot be saved is put back, with a message", async ({ page
 
 test("the saved outfit is worn, except accessories locked again", async ({ page }) => {
   // The second accessory chosen earlier, but a point was undone since: they are locked again.
-  await signInToChild(page, lea(second.threshold - category.points, [bow.id, second.id]));
+  await signInToChild(page, lea(second.threshold - GIFT.points, [bow.id, second.id]));
   await expect(creature(page)).toHaveAccessibleName(wearing(bow));
   await expect(tile(page, bow.label)).toHaveAttribute("aria-pressed", "true");
   await expect(
