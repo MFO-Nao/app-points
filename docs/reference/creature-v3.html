@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Créatures V3 · maquette de référence (US-19)</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#fffaf3;color:#2c2c2a;margin:16px;padding-bottom:30px}
+h2{font-size:18px;margin:22px 0 8px}
+.row{display:flex;gap:8px;margin-bottom:8px}
+figure{margin:0;background:#fff;border-radius:16px;padding:4px;text-align:center;flex:1}
+figcaption{font-size:13px;color:#666;margin-bottom:6px}
+svg{width:100%;display:block}
+</style></head><body>
+<div id="out"></div>
+<script>
+const PALETTES = [
+  { id: "mint", label: "Menthe", body: "#5dcaa5", dark: "#0f6e56", light: "#e1f5ee" },
+  { id: "lavender", label: "Lavande", body: "#afa9ec", dark: "#534ab7", light: "#eeedfe" },
+  { id: "coral", label: "Corail", body: "#f0997b", dark: "#993c1d", light: "#faece7" },
+  { id: "sky", label: "Ciel", body: "#85b7eb", dark: "#185fa5", light: "#e6f1fb" },
+  { id: "sun", label: "Soleil", body: "#fac775", dark: "#854f0b", light: "#faeeda" },
+  { id: "pink", label: "Rose", body: "#ed93b1", dark: "#993556", light: "#fbeaf0" },
+];
+const INK = "#2c2c2a", CHEEK = "#e5636b", WHITE = "#ffffff", SW = 2.6;
+const SIDES = [-1, 1];
+let uid = 0;
+const n = (v) => +v.toFixed(1);
+const E = (cx, cy, rx, ry) => `M${n(cx - rx)},${n(cy)} a${n(rx)},${n(ry)} 0 1,0 ${n(2 * rx)},0 a${n(rx)},${n(ry)} 0 1,0 ${n(-2 * rx)},0Z`;
+/** Flat shape: base tone, crescent shadow bottom-right, inner decoration, outline (or `line`, an open outline). */
+function shape(d, fill, p, { shade = true, inner = "", line = d, tr = "", dx = -6, dy = -5, sw = SW } = {}) {
+  const id = "c" + uid++;
+  return `<g ${tr ? `transform="${tr}"` : ""}><clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" fill="${fill}"/><g clip-path="url(#${id})">` +
+    inner + (shade ? `<path d="M-400,-400H400V400H-400Z ${d}" fill="${p.dark}" opacity="0.2" fill-rule="evenodd" transform="translate(${dx} ${dy})"/>` : "") +
+    `</g>${line ? `<path d="${line}" fill="none" stroke="${p.dark}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>` : ""}</g>`;
+}
+const fillOnly = (d, c, o = 1) => `<path d="${d}" fill="${c}" opacity="${o}"/>`;
+const line = (d, c, w = 2, o = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`;
+const shine = (cx, cy, rx, ry, rot = -30) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff" opacity="0.4" transform="rotate(${rot} ${cx} ${cy})"/>`;
+
+/** Friendly sparkling eyes. `age` 0..3 adds a lash line that stretches outwards. */
+function eyes(p, cx, cy, gap, rx, ry, age) {
+  return SIDES.map((s) => {
+    const x = cx + gap * s, id = "c" + uid++;
+    let o = `<clipPath id="${id}"><path d="${E(x, cy, rx, ry)}"/></clipPath><path d="${E(x, cy, rx, ry)}" fill="${INK}"/>` +
+      `<g clip-path="url(#${id})"><ellipse cx="${n(x)}" cy="${n(cy + ry * 0.42)}" rx="${n(rx * 0.68)}" ry="${n(ry * 0.42)}" fill="${p.body}" opacity="0.75"/></g>` +
+      `<circle cx="${n(x - rx * 0.25)}" cy="${n(cy - ry * 0.4)}" r="${n(rx * 0.42)}" fill="#fff"/><circle cx="${n(x + rx * 0.4)}" cy="${n(cy + ry * 0.35)}" r="${n(rx * 0.2)}" fill="#fff"/>`;
+    if (age >= 2) {
+      const k = age === 3 ? 3.5 : 2;
+      o += line(`M${n(x + s * rx * 0.55)},${n(cy - ry * 0.82)} Q${n(x + s * rx * 0.95)},${n(cy - ry * 0.6)} ${n(x + s * (rx + k))},${n(cy - ry * 0.72)}`, INK, 2.4);
+    }
+    return o;
+  }).join("");
+}
+const cheeks = (cx, y, gap, r) => SIDES.map((s) => `<ellipse cx="${cx + gap * s}" cy="${y}" rx="${r}" ry="${n(r * 0.6)}" fill="${CHEEK}" opacity="0.45"/>`).join("");
+const muzzle = (cx, y, w) => `<path d="M${cx - 3.2},${y - 5} Q${cx},${y - 7} ${cx + 3.2},${y - 5} Q${cx + 1.5},${y - 1.5} ${cx},${y - 1.5} Q${cx - 1.5},${y - 1.5} ${cx - 3.2},${y - 5}Z" fill="${INK}"/>` +
+  line(`M${cx - w},${y} Q${cx - w / 2},${y + w * 0.75} ${cx},${y} Q${cx + w / 2},${y + w * 0.75} ${cx + w},${y}`, INK, 2);
+const smile = (cx, y, w) => `<path d="M${cx - w},${y} Q${cx},${y + 2.5} ${cx + w},${y} Q${cx},${y + w * 1.7} ${cx - w},${y}Z" fill="${INK}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`;
+/** Soft heart-like face: round skull, full cheeks, small chin. */
+const face = (cx, cy, w, h) => `M${cx},${n(cy - h)} C${n(cx + w * 0.62)},${n(cy - h)} ${cx + w},${n(cy - h * 0.5)} ${cx + w},${n(cy + h * 0.12)} C${cx + w},${n(cy + h * 0.68)} ${n(cx + w * 0.45)},${cy + h} ${cx},${cy + h} C${n(cx - w * 0.45)},${cy + h} ${cx - w},${n(cy + h * 0.68)} ${cx - w},${n(cy + h * 0.12)} C${cx - w},${n(cy - h * 0.5)} ${n(cx - w * 0.62)},${n(cy - h)} ${cx},${n(cy - h)}Z`;
+/** Pointed ear leaning outwards, base on the skull. */
+function ear(p, cx, cy, s, w, h, lean, innerFill = p.light) {
+  const b = (k, g) => `M${n(cx - s * w * 0.5 * k)},${n(cy + (1 - k) * -6)} C${n(cx - s * w * 0.35 * k)},${n(cy - h * 0.55 * g)} ${n(cx + s * lean * 0.6)},${n(cy - h * 0.92 * g)} ${n(cx + s * lean)},${n(cy - h * g)} C${n(cx + s * (lean + w * 0.35 * k))},${n(cy - h * 0.6 * g)} ${n(cx + s * w * 0.75 * k)},${n(cy - h * 0.25)} ${n(cx + s * w * 0.6 * k)},${n(cy + 6 * k)}Z`;
+  return shape(b(1, 1), p.body, p) + fillOnly(b(0.55, 0.82), innerFill);
+}
+
+/* ---------- A. Seated, big plume tail ---------- */
+function plume(p, o) {
+  let s = "";
+  const { hy, hw, hh, age } = o;
+  // tail
+  const T = [
+    "M14,-8 C34,0 50,-10 47,-26 C45,-38 34,-38 31,-28 C29,-20 22,-18 14,-20Z",
+    "M18,-8 C48,2 74,-14 72,-44 C71,-62 58,-70 50,-62 C56,-50 46,-30 20,-26Z",
+    "M20,-8 C62,6 98,-20 94,-66 C92,-92 76,-108 58,-104 C72,-90 68,-66 54,-50 C44,-38 32,-32 22,-30Z",
+    "M22,-8 C76,10 122,-26 118,-84 C115,-124 92,-148 62,-146 C84,-130 88,-102 72,-78 C58,-56 40,-42 24,-36Z",
+  ][age];
+  const strands = ["", "M34,-12 C52,-16 62,-30 61,-48", "M40,-12 C66,-18 82,-42 80,-74", "M46,-12 C80,-20 104,-54 99,-98 M50,-26 C76,-40 92,-68 88,-104"][age];
+  s += shape(T, p.body, p, { dx: -7, dy: -6 }) + (strands ? line(strands, p.dark, 2.2, 0.4) : "");
+  // haunches and hind paws
+  for (const x of SIDES) {
+    s += shape(E(o.hip * x, -o.hipR * 1.05, o.hipR * 0.85, o.hipR * 1.05), p.body, p);
+    s += shape(E((o.hip + 5) * x, -5, o.hipR * 0.62, 5.5), p.body, p);
+  }
+  // body
+  const ny = hy + hh * 0.55, d = `M${-o.neck},${ny} C${-o.neck},${n(ny * 0.84)} ${-o.sh},${n(ny * 0.8)} ${-o.sh},${n(ny * 0.6)} C${-o.sh},${n(ny * 0.42)} ${-o.leg - o.lw - 1},${n(ny * 0.34)} ${-o.leg - o.lw},-4 L${o.leg + o.lw},-4 C${o.leg + o.lw + 1},${n(ny * 0.34)} ${o.sh},${n(ny * 0.42)} ${o.sh},${n(ny * 0.6)} C${o.sh},${n(ny * 0.8)} ${o.neck},${n(ny * 0.84)} ${o.neck},${ny}Z`;
+  s += shape(d, p.body, p);
+  // front legs
+  s += line(`M0,${n(ny * 0.36)} L0,-5`, p.dark, 2.2);
+  for (const x of SIDES) s += shape(E(o.leg * x, -4.5, o.lw * 1.35, 5.5), p.body, p);
+  // chest fur
+  const c = o.sh * 0.72, b = ny * 0.5;
+  s += fillOnly(age === 0 ? E(0, ny * 0.62, c * 0.8, -ny * 0.2) : `M${-o.neck * 0.85},${ny} C${-c},${ny + 12} ${-c},${n(b - 14)} ${n(-c * 0.75)},${n(b - 4)} L${n(-c * 0.45)},${n(b - 7)} L${n(-c * 0.3)},${n(b + 6)} L0,${n(b + 1)} L${n(c * 0.3)},${n(b + 6)} L${n(c * 0.45)},${n(b - 7)} L${n(c * 0.75)},${n(b - 4)} C${c},${n(b - 14)} ${c},${ny + 12} ${o.neck * 0.85},${ny}Z`, p.light);
+  // head
+  for (const x of SIDES) s += ear(p, hw * 0.6 * x, hy - hh * 0.62, x, o.ew, o.eh, o.el);
+  if (age >= 2) for (const x of SIDES) s += shape(`M${hw * 0.8 * x},${hy - 2} Q${(hw + 4) * x},${hy + 8} ${(hw + 6 + age * 2) * x},${hy + 13} Q${(hw + 2) * x},${hy + 17} ${hw * 0.9 * x},${hy + 18} Q${hw * 0.95 * x},${hy + 23} ${(hw - 1 + age) * x},${hy + 27} Q${hw * 0.7 * x},${hy + 27} ${hw * 0.5 * x},${hy + hh * 0.75}Z`, p.body, p, { shade: false });
+  const f = face(0, hy, hw, hh);
+  s += shape(f, p.body, p, { inner: fillOnly(E(0, hy + hh * 0.85, hw * 0.62, hh * 0.52), p.light) + shine(-hw * 0.52, hy - hh * 0.52, hw * 0.2, hh * 0.12) });
+  // forelock
+  const t = hy - hh, k = [0.7, 0.9, 1.05, 1.25][age];
+  s += `<g transform="translate(0 ${t}) scale(${k})">` + shape("M-9,5 C-12,-8 -2,-20 12,-18 C7,-14 7,-11 9,-8 C14,-10 19,-8 21,-4 C14,-3 12,4 7,10 C5,5 2,4 0,12 C-3,7 -6,6 -9,5Z", p.dark, p, { shade: false, sw: 1.5 }) + `</g>`;
+  s += eyes(p, 0, hy + hh * 0.08, hw * 0.46, o.erx, o.ery, age) + cheeks(0, hy + hh * 0.48, hw * 0.72, hw * 0.14) + muzzle(0, hy + hh * 0.62, 5.5);
+  return s;
+}
+const A = [
+  { age: 0, hy: -64, hw: 42, hh: 35, neck: 16, sh: 22, hip: 21, hipR: 12, leg: 7.5, lw: 7, ew: 22, eh: 26, el: 9, erx: 8.5, ery: 10.5 },
+  { age: 1, hy: -88, hw: 41, hh: 34, neck: 13, sh: 22, hip: 22, hipR: 16, leg: 8, lw: 7, ew: 23, eh: 38, el: 13, erx: 8.2, ery: 10.5 },
+  { age: 2, hy: -118, hw: 39, hh: 33, neck: 13, sh: 25, hip: 25, hipR: 21, leg: 8.5, lw: 7.5, ew: 23, eh: 47, el: 16, erx: 7.8, ery: 10 },
+  { age: 3, hy: -150, hw: 38, hh: 33, neck: 14, sh: 29, hip: 28, hipR: 26, leg: 9.5, lw: 8.5, ew: 23, eh: 56, el: 20, erx: 7.6, ery: 9.8 },
+];
+
+/* ---------- B. Slender little dragon, no wings ---------- */
+function drake(p, o) {
+  let s = "";
+  const { hy, hw, hh, age } = o;
+  const T = [
+    "M14,-18 C32,-8 46,-14 50,-30 C40,-28 30,-30 18,-32Z",
+    "M16,-16 C46,0 74,-18 70,-54 C62,-34 44,-28 20,-34Z",
+    "M18,-18 C62,4 100,-22 92,-78 C84,-48 58,-32 22,-42Z",
+    "M18,-16 C70,14 128,-14 116,-76 C112,-98 98,-108 84,-122 C86,-104 94,-88 90,-70 C84,-42 52,-36 22,-52Z",
+  ][age];
+  const fins = [[], [], [[82, -26, 128], [91, -48, 102]], [[101, -19, 135], [114, -43, 106], [115, -72, 80]]][age];
+  for (const [x, y, a] of fins) s += shape("M-10,6 Q-5,-3 -3,-14 Q5,-6 10,6Z", p.dark, p, { shade: false, sw: 1.5, tr: `translate(${x} ${y}) rotate(${a}) scale(${age === 3 ? 1.15 : 0.95})` });
+  s += shape(T, p.body, p);
+  // horns
+  for (const x of SIDES) if (age >= 1) {
+    const h = [0, 16, 30, 46][age], bx = hw * 0.42, by = hy - hh * 0.8;
+    s += shape(`M${(bx - 6) * x},${by + 4} C${(bx - 4) * x},${by - h * 0.6} ${(bx + h * 0.1) * x},${by - h * 0.8} ${(bx + h * 0.45) * x},${by - h} C${(bx + h * 0.3) * x},${by - h * 0.5} ${(bx + 8) * x},${by - h * 0.3} ${(bx + 8) * x},${by + 8}Z`, p.light, p);
+  }
+  // ear fins
+  for (const x of SIDES) {
+    const k = [0.55, 0.75, 1, 1.25][age], bx = hw * 0.86, by = hy - 2;
+    const q = (a, b) => `${n((bx + a * k) * x)},${n(by + b * k)}`;
+    s += shape(`M${q(-6, -12)} Q${q(12, -22)} ${q(30, -24)} Q${q(25, -14)} ${q(22, -10)} Q${q(28, -8)} ${q(31, -3)} Q${q(22, 0)} ${q(17, 3)} Q${q(20, 7)} ${q(20, 12)} Q${q(6, 14)} ${q(-6, 10)}Z`, p.dark, p, { shade: false, sw: 1.5 });
+    s += line(`M${q(2, -7)} L${q(20, -17)} M${q(3, -2)} L${q(21, -4)} M${q(3, 4)} L${q(13, 7)}`, p.body, 2, 0.7);
+  }
+  // legs
+  for (const x of SIDES) {
+    s += shape(E(o.hip * 0.72 * x, -o.th, o.hip * 0.5, o.th * 0.95), p.body, p);
+    s += shape(`M${(o.hip * 0.72 - o.foot * 0.8) * x},0 C${(o.hip * 0.72 - o.foot) * x},-12 ${(o.hip * 0.72 + o.foot) * x},-12 ${(o.hip * 0.72 + o.foot * 1.15) * x},0Z`, p.body, p);
+  }
+  // body + neck
+  const ny = hy + hh * 0.5, hipY = -o.th * 1.35, shY = o.shY;
+  const d = `M${-o.neck},${ny} C${-o.neck},${n((ny + shY) / 2)} ${-o.sh},${shY - 10} ${-o.sh},${shY} C${-o.sh},${shY + 14} ${-o.hip},${hipY - 18} ${-o.hip},${hipY} C${-o.hip},-8 ${-o.hip * 0.5},-5 0,-5 C${o.hip * 0.5},-5 ${o.hip},-8 ${o.hip},${hipY} C${o.hip},${hipY - 18} ${o.sh},${shY + 14} ${o.sh},${shY} C${o.sh},${shY - 10} ${o.neck},${n((ny + shY) / 2)} ${o.neck},${ny}Z`;
+  const bw = o.hip * 0.62, nb = o.neck * 0.62;
+  let plates = fillOnly(`M${-nb},${ny} C${-nb},${shY} ${-bw},${hipY - 20} ${-bw},${hipY} C${-bw},-11 ${bw},-11 ${bw},${hipY} C${bw},${hipY - 20} ${nb},${shY} ${nb},${ny}Z`, p.light);
+  const from = hy + hh + 8, cnt = [0, 2, 4, 6][age];
+  for (let i = 0; i < cnt; i++) {
+    const t = (i + 0.5) / cnt, y = from + (-16 - from) * t, w = nb + (bw - nb) * Math.min(1, t * 1.3);
+    plates += line(`M${n(-w * 0.7)},${n(y)} Q0,${n(y + 4)} ${n(w * 0.7)},${n(y)}`, p.dark, 1.8, 0.28);
+  }
+  s += shape(d, p.body, p, { inner: plates });
+  // arms
+  for (const x of SIDES) s += shape(E(0, 0, o.aw, o.al), p.body, p, { tr: `translate(${(o.sh + 1) * x} ${shY + o.al * 0.75}) rotate(${-22 * x})` });
+  // head
+  s += shape(face(0, hy, hw, hh), p.body, p, { inner: fillOnly(E(0, hy + hh * 0.95, hw * 0.6, hh * 0.5), p.light) + shine(-hw * 0.52, hy - hh * 0.52, hw * 0.2, hh * 0.12) });
+  // crest on the forehead
+  const t = hy - hh, k = [0.75, 0.9, 1.05, 1.2][age];
+  s += `<g transform="translate(0 ${t}) scale(${k})">` + shape(age < 2 ? "M-7,4 C-6,-6 -3,-12 2,-16 C6,-10 7,-4 7,4 Q0,9 -7,4Z" : "M-13,5 C-15,-3 -14,-8 -11,-13 C-8,-9 -6,-7 -5,-5 C-5,-13 -3,-19 1,-24 C5,-18 6,-12 6,-5 C8,-7 10,-10 12,-13 C15,-7 15,-2 13,5 Q0,16 -13,5Z", p.dark, p, { shade: false, sw: 1.5 }) + `</g>`;
+  s += eyes(p, 0, hy + hh * 0.1, hw * 0.47, o.erx, o.ery, age) + cheeks(0, hy + hh * 0.5, hw * 0.74, hw * 0.14);
+  s += SIDES.map((x) => `<circle cx="${2.6 * x}" cy="${n(hy + hh * 0.47)}" r="1.2" fill="${p.dark}"/>`).join("") + smile(0, hy + hh * 0.62, 6);
+  return s;
+}
+const B = [
+  { age: 0, hy: -70, hw: 41, hh: 34, neck: 15, sh: 18, shY: -36, hip: 24, th: 13, foot: 10, aw: 5, al: 9, erx: 8.5, ery: 10.5 },
+  { age: 1, hy: -94, hw: 39, hh: 33, neck: 12, sh: 18, shY: -52, hip: 25, th: 17, foot: 10, aw: 5, al: 12, erx: 8.2, ery: 10.5 },
+  { age: 2, hy: -126, hw: 37, hh: 32, neck: 11, sh: 21, shY: -74, hip: 30, th: 24, foot: 11.5, aw: 5.4, al: 16, erx: 7.8, ery: 10 },
+  { age: 3, hy: -160, hw: 36, hh: 31, neck: 11, sh: 25, shY: -96, hip: 36, th: 31, foot: 13, aw: 6, al: 20, erx: 7.6, ery: 9.8 },
+];
+
+/* ---------- C. Forest fawn growing antlers ---------- */
+function fawn(p, o) {
+  let s = "";
+  const { L, BL, BH, NL, NW, hw, hh, age } = o;
+  const x0 = -BL / 2 + o.ox, x1 = BL / 2 + o.ox, yt = -L - BH, yb = -L, hx = x0 + 2, hy = yt - NL;
+  // tail
+  s += shape(`M${x1 - 4},${yt + 6} C${x1 + 6},${yt - 10} ${x1 + 16 + age * 3},${yt - 14 - age * 3} ${x1 + 22 + age * 3},${yt - 8 - age * 3} C${x1 + 20 + age * 2},${yt + 6} ${x1 + 10},${yt + 16} ${x1 - 2},${yt + 18}Z`, p.light, p);
+  const leg = (x, top, w, far) => {
+    const a = w, b = w * 0.62;
+    const d = `M${n(x - a)},${top} C${n(x - a)},${n(top * 0.6)} ${n(x - b)},${n(top * 0.5)} ${n(x - b)},-2 Q${x},1 ${n(x + b)},-2 C${n(x + b)},${n(top * 0.5)} ${n(x + a)},${n(top * 0.6)} ${n(x + a)},${top}`;
+    return shape(d + "Z", p.body, p, { line: d, dx: -4, dy: 0, inner: (far ? `<rect x="${n(x - 20)}" y="${top - 5}" width="40" height="${-top + 8}" fill="${p.dark}" opacity="0.2"/>` : "") + `<rect x="${n(x - 20)}" y="${n(-5 - L * 0.1)}" width="40" height="30" fill="${p.dark}"/>` });
+  };
+  const w = o.lw, fx = x0 + w * 0.55, bx = x1 - w * 0.5, lt = yb - 4, hoof = `<rect x="-200" y="${n(-5 - L * 0.1)}" width="400" height="40" fill="${p.dark}"/>`;
+  s += leg(fx + w * 2.1, lt, w * 0.85, true) + leg(bx - w * 2.4, lt, w * 0.85, true);
+  const k1 = w * 0.6, nb = hy + NL * 0.62;
+  const body = `M${hx - NW},${hy} C${hx - NW},${n(nb)} ${n(fx - w - 5)},${n(yt - 2)} ${n(fx - w - 3)},${n(yt + BH * 0.5)} C${n(fx - w - 1)},${yb} ${n(fx - k1)},${n(yb * 0.75)} ${n(fx - k1)},-2 Q${n(fx)},1 ${n(fx + k1)},-2 C${n(fx + k1)},${n(yb * 0.6)} ${n(fx + w)},${n(yb * 0.9)} ${n(fx + w * 1.5)},${yb} Q${n((fx + bx) / 2)},${yb - 3} ${n(bx - w * 1.9)},${yb - 4} C${n(bx - w * 0.6)},${n(yb * 0.8)} ${n(bx - k1)},${n(yb * 0.6)} ${n(bx - k1)},-2 Q${n(bx)},1 ${n(bx + k1)},-2 C${n(bx + k1)},${n(yb * 0.6)} ${n(bx + w * 0.9)},${n(yb * 0.8)} ${n(bx + w * 1.15)},${n(yt + BH * 0.55)} C${n(bx + w * 1.3)},${yt + 3} ${n(bx - 1)},${yt - 2} ${n(x1 - BL * 0.3)},${yt} C${n(x0 + BL * 0.5)},${yt + 3} ${n(hx + NW + 4)},${n(yt)} ${hx + NW},${hy}Z`;
+  const dots = [[0.5, 0.25], [0.66, 0.18], [0.82, 0.26], [0.58, 0.46], [0.75, 0.44], [0.9, 0.5]].slice(0, age === 0 ? 3 : 6).map(([a, b]) => `<ellipse cx="${n(x0 + BL * a)}" cy="${n(yt + BH * b)}" rx="${3 + age * 0.3}" ry="${2.4 + age * 0.25}" fill="${p.light}"/>`).join("");
+  const r = hx + NW * 0.45, e = yt + BH * 0.55;
+  const bib = age === 0 ? "" : fillOnly(`M${hx - NW - 20},${hy} L${r},${hy} C${r},${nb} ${r + 3},${n(e - 16)} ${r + 2},${n(e - 12)} L${r - 3},${n(e - 13)} L${r - 6},${n(e - 1)} L${r - 11},${n(e - 5)} L${r - 16},${n(e + 7)} L${r - 40},${n(e)}Z`, p.light);
+  s += shape(body, p.body, p, { inner: bib + dots + hoof, dx: -4, dy: -4 });
+  // antlers
+  const ant = [null, "M0,0 C0,-8 3,-14 8,-19", "M0,0 C-2,-14 4,-28 16,-38 M2,-16 C8,-19 13,-20 19,-19", "M0,0 C-6,-22 4,-46 26,-62 M-1,-18 C8,-22 16,-24 25,-22 M6,-38 C14,-42 24,-44 35,-42 M3,-32 C-2,-42 -3,-50 0,-58"][age];
+  if (ant) for (const x of SIDES) {
+    const tr = `transform="translate(${hx + hw * 0.32 * x} ${hy - hh * 0.82}) scale(${x} 1)"`, w = [0, 5.5, 5.5, 5.5][age];
+    s += `<g ${tr}>${line(ant, p.dark, w + 4)}${line(ant, p.light, w - 0.6)}</g>`;
+  }
+  // ears, leaf shaped and horizontal
+  for (const x of SIDES) {
+    const a = o.ear, q = (u, v) => `${n(hx + (hw * 0.78 + u * a) * x)},${n(hy - hh * 0.35 + v * a)}`;
+    s += shape(`M${q(-5, -7)} C${q(8, -20)} ${q(24, -20)} ${q(34, -14)} C${q(28, 0)} ${q(12, 8)} ${q(-4, 6)}Z`, p.body, p) + fillOnly(`M${q(3, -4)} C${q(12, -13)} ${q(20, -14)} ${q(27, -11)} C${q(21, -2)} ${q(12, 2)} ${q(3, 2)}Z`, p.light);
+  }
+  const f = face(hx, hy, hw, hh);
+  s += shape(f, p.body, p, { inner: fillOnly(E(hx, hy + hh * 0.88, hw * 0.56, hh * 0.5), p.light) + shine(hx - hw * 0.55, hy - hh * 0.5, hw * 0.18, hh * 0.12) + [[-5, 0.62], [5, 0.62], [0, 0.4]].map(([a, b]) => `<ellipse cx="${hx + a}" cy="${n(hy - hh * b)}" rx="2.3" ry="2" fill="${p.light}"/>`).join("") });
+  const k = [0.75, 0.75, 0.9, 1][age];
+  s += `<g transform="translate(${hx} ${hy - hh}) scale(${k})">` + shape("M-8,4 C-9,-6 -2,-14 9,-13 C5,-10 6,-7 8,-5 C11,-6 14,-5 15,-2 C10,0 8,4 4,8 C1,4 -4,5 -8,4Z", p.dark, p, { shade: false, sw: 1.5 }) + `</g>`;
+  s += eyes(p, hx, hy + hh * 0.1, hw * 0.5, o.erx, o.ery, age) + cheeks(hx, hy + hh * 0.5, hw * 0.74, hw * 0.14) + muzzle(hx, hy + hh * 0.68, 5);
+  return s;
+}
+const C = [
+  { age: 0, ox: 10, L: 22, BL: 44, BH: 28, NL: 20, NW: 12, hw: 37, hh: 32, lw: 7, ear: 0.75, erx: 8.2, ery: 10 },
+  { age: 1, ox: 12, L: 36, BL: 54, BH: 30, NL: 32, NW: 10, hw: 35, hh: 31, lw: 7.5, ear: 0.9, erx: 7.8, ery: 10 },
+  { age: 2, ox: 14, L: 50, BL: 68, BH: 34, NL: 42, NW: 10.5, hw: 33, hh: 30, lw: 8.5, ear: 1, erx: 7.4, ery: 9.6 },
+  { age: 3, ox: 16, L: 62, BL: 82, BH: 39, NL: 52, NW: 12, hw: 32, hh: 30, lw: 10, ear: 1.05, erx: 7.2, ery: 9.4 },
+];
+
+
+/* ---------- Eggs: one per species ---------- */
+const CRACK = (p, y, w) => { const d = `M${-w},${y + 3} L${n(-w * 0.62)},${y + 11} L${n(-w * 0.3)},${y} L${n(w * 0.02)},${y + 13} L${n(w * 0.34)},${y + 1} L${n(w * 0.64)},${y + 11} L${w},${y + 2}`; return line(d, p.light, 8) + line(d, INK, 3); };
+/** A: round egg, tabby stripes curling in from both sides, a small fur tuft on top. */
+function eggA(p, crack) {
+  const d = "M0,-112 C30,-112 51,-76 51,-47 C51,-17 30,0 0,0 C-30,0 -51,-17 -51,-47 C-51,-76 -30,-112 0,-112Z";
+  const st = (y, len, h) => SIDES.map((x) => fillOnly(`M${60 * x},${y - h} Q${(60 - len * 0.6) * x},${y - h * 0.8} ${(56 - len) * x},${y + 4} Q${(60 - len * 0.5) * x},${y + h * 0.9} ${60 * x},${y + h}Z`, p.body)).join("");
+  const top = fillOnly("M-6,-120 L6,-120 Q6,-96 0,-86 Q-6,-96 -6,-120Z M-22,-116 L-12,-116 Q-11,-100 -15,-92 Q-21,-100 -22,-116Z M22,-116 L12,-116 Q11,-100 15,-92 Q21,-100 22,-116Z", p.body);
+  return `<g transform="translate(0 -107) scale(0.95)">` + shape("M-9,5 C-12,-8 -2,-20 12,-18 C7,-14 7,-11 9,-8 C14,-10 19,-8 21,-4 C14,-3 12,4 7,10 L-6,9Z", p.dark, p, { shade: false, sw: 1.5 }) + `</g>` +
+    shape(d, p.light, p, { inner: st(-66, 27, 7) + st(-42, 36, 8) + st(-18, 27, 7) + top + shine(-25, -80, 6, 13, 24), dx: -8, dy: -6 }) + (crack ? CRACK(p, -84, 30) : "");
+}
+/** B: tall pointed egg covered in scales. */
+function eggB(p, crack) {
+  const d = "M0,-128 C26,-128 47,-80 47,-48 C47,-17 28,0 0,0 C-28,0 -47,-17 -47,-48 C-47,-80 -26,-128 0,-128Z";
+  let sc = "";
+  for (let r = 0; r < 8; r++) for (let i = -3; i <= 3; i++) {
+    const x = i * 22 + (r % 2 ? 11 : 0), y = -130 + r * 17;
+    if ((r * 2 + i * 3 + 14) % 7 === 0) sc += fillOnly(`M${x - 11},${y} Q${x - 11},${y + 13} ${x},${y + 17} Q${x + 11},${y + 13} ${x + 11},${y} Q${x},${y - 8} ${x - 11},${y}Z`, p.light, 0.75);
+    sc += line(`M${x - 11},${y} Q${x - 11},${y + 13} ${x},${y + 17} Q${x + 11},${y + 13} ${x + 11},${y}`, p.dark, 2, 0.45);
+  }
+  return shape(d, p.body, p, { inner: sc + shine(-19, -94, 5, 13, 22), dx: -8, dy: -6 }) + (crack ? CRACK(p, -95, 25) : "");
+}
+/** C: plump egg with a fawn's white spots, and two leaves sprouting on top. */
+function eggC(p, crack) {
+  const d = "M0,-114 C29,-114 53,-76 53,-46 C53,-16 32,0 0,0 C-32,0 -53,-16 -53,-46 C-53,-76 -29,-114 0,-114Z";
+  const dots = [[2, -99, 4.5], [-13, -85, 5.5], [16, -82, 6], [-27, -66, 6.5], [3, -62, 7], [32, -58, 6], [-42, -42, 5.5], [-14, -44, 7], [18, -40, 7], [43, -36, 5.5]]
+    .map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${n(r * 0.85)}" fill="${p.light}"/>`).join("");
+  const base = fillOnly("M-70,-20 Q-56,-32 -42,-20 Q-28,-32 -14,-20 Q0,-32 14,-20 Q28,-32 42,-20 Q56,-32 70,-20 V10 H-70Z", p.light);
+  const leaf = (s, a) => shape("M0,0 C2,-12 12,-20 27,-19 C26,-6 15,3 0,0Z", p.body, p, { tr: `translate(0 -118) scale(${s * 0.85} 0.85) rotate(${a})`, dx: -3, dy: -3, sw: 2.2 });
+  return line("M0,-110 L0,-119", p.dark, 4) + leaf(-1, 4) + leaf(1, -14) +
+    shape(d, p.body, p, { inner: base + dots + shine(-29, -76, 5.5, 13, 26), dx: -8, dy: -6 }) + (crack ? CRACK(p, -86, 30) : "");
+}
+
+/* ---------- Page ---------- */
+const STAGES = ["Bébé", "Petit", "Grand", "Adulte"];
+const frame = (inner, sc, cap, dx = 0) => `<figure><svg viewBox="0 0 280 260"><ellipse cx="140" cy="241" rx="${Math.round(52 * sc)}" ry="6" fill="#888780" opacity="0.2"/><g transform="translate(${140 - dx} 240) scale(${sc})">${inner}</g></svg><figcaption>${cap}</figcaption></figure>`;
+const SPECIES = [
+  { t: "Œuf tigré → félin", e: eggA, f: plume, o: A, sc: [0.78, 0.82, 0.86, 0.88], dx: 0 },
+  { t: "Œuf à écailles → dragon", e: eggB, f: drake, o: B, sc: [0.78, 0.82, 0.86, 0.88], dx: 0 },
+  { t: "Œuf tacheté → faon", e: eggC, f: fawn, o: C, sc: [0.82, 0.84, 0.86, 0.87], dx: 13 },
+];
+const M = PALETTES[0];
+document.getElementById("out").innerHTML = SPECIES.map((r) =>
+  `<h2>${r.t}</h2><div class="row">` + frame(r.e(M), 1.1, "Œuf") + frame(r.e(M, true), 1.1, "Bientôt l'éclosion") +
+  STAGES.map((st, k) => frame(r.f(M, r.o[k]), r.sc[k], st, r.dx)).join("") + `</div><div class="row">` +
+  PALETTES.map((p) => frame(r.e(p), 1.1, p.label)).join("") + `</div><div class="row">` +
+  PALETTES.map((p) => frame(r.f(p, r.o[3]), r.sc[3], p.label, r.dx)).join("") + `</div>`).join("");
+</script>
+</body></html>

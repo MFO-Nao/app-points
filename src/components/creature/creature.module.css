@@ -26,12 +26,16 @@
   height: auto;
 }
 
-/* Grows and squashes from the feet. */
+/*
+ * Grows and squashes from the feet.
+ * Every drawing stands on the origin of its group: that is where its feet are. The pivot is that
+ * point, not the bottom of the drawing's box, which also counts what is clipped (shadows, patterns).
+ */
 .breathe,
 .jump,
 .wobble {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+  transform-box: view-box;
+  transform-origin: 0 0;
 }
 
 .breathe {

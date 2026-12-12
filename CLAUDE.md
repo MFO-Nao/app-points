@@ -15,7 +15,7 @@ Spec complète et backlog : voir la spec V1 (doc partagé). Travailler **une use
 - Le stade et les accessoires débloqués sont **dérivés** du total de points et de la config. Ils ne sont jamais stockés en base.
 - Toutes les valeurs de jeu (catégories, points par catégorie, seuils des stades et des accessoires, palettes de couleurs) vivent dans `src/config/game.ts`. Aucune valeur de jeu en dur ailleurs, ni dans le code ni dans les tests : `npm run check:config` (lancé par la CI) le vérifie (voir `docs/adr/0015-game-tuning.md`).
 - Même barème pour tous les enfants en V1. Pas de classement ni de comparaison entre enfants.
-- Hors V1 (ne pas implémenter sans demande explicite) : missions, boutique, récompenses réelles, espèces multiples, parcours par âge, notifications push.
+- Hors V1 (ne pas implémenter sans demande explicite) : missions, boutique, récompenses réelles, parcours par âge, notifications push.
 
 ## Stack
 
@@ -66,13 +66,15 @@ e2e/                   # tests Playwright
 supabase/migrations/   # migrations SQL, RLS incluse
 supabase/tests/        # tests des migrations et de la RLS sur PGlite (Postgres dans Node)
 docs/adr/              # décisions d'architecture (une note courte par décision)
-docs/reference/        # prototypes de la créature (V0, V2 : références visuelles)
+docs/reference/        # prototypes de la créature (V0, V2, V3 : références visuelles)
 public/                # fichiers statiques (vide pour l'instant)
 ```
 
 PWA : le manifeste est généré par `src/app/manifest.ts`, les icônes par `src/app/icon.tsx` et `src/app/apple-icon.tsx` (voir `docs/adr/0002-pwa-icons.md`). Pas de fichier image à maintenir dans `public/`.
 
 Créature : `<Creature stage color cracked />` dessine la créature en SVG (voir `docs/adr/0003-creature-svg.md` et `0016-creature-v2.md`) : contour, volume en aplats sans dégradé (`ShadedShape`), un corps par stade dans `bodies/` qui mûrit (yeux, silhouette, crinière en piques derrière le corps), maquette `docs/reference/creature-v2.html`. L'œuf se fissure à l'approche de l'éclosion (`isAboutToHatch`, `EGG_CRACK_RATIO`). Les stades et palettes viennent de `game.ts`, les formes restent dans le composant. Accessoires : 6, seuils dans `game.ts`, débloqués d'après le total (`src/domain/accessories.ts`, jamais stockés), dessinés par `AccessoryIcon` ; chaque déblocage a sa célébration, à la suite de celle du stade (voir `docs/adr/0012-accessories.md`). Garde-robe sur l'écran de l'enfant : la créature porte les accessoires choisis et débloqués (`src/domain/wardrobe.ts`), placés par stade par `CreatureAccessories`, un seul chapeau à la fois (voir `docs/adr/0013-wardrobe.md`). La page `/demo/creature` montre toutes les combinaisons pour relire le visuel.
+
+Espèces : félin, dragon et faon, listés dans `SPECIES` (`game.ts`), dessinés dans `components/creature/species/<espèce>/` avec un tableau de mesures par stade. `<Creature species … />` et `<HatchingEgg species … />` les affichent ; sans `species`, la créature V2 reste affichée jusqu'à l'US-21. L'espèce n'est jamais montrée ni lue par VoiceOver avant l'éclosion : seul le type d'œuf l'est (voir `docs/adr/0017-species.md`).
 
 Sons : notes jouées par le téléphone avec la Web Audio API, sans fichier audio (`src/features/sound/sounds.ts`) : toucher, évolution, accessoire. Réglage « Sons » par téléphone, gardé dans le stockage local (voir `docs/adr/0014-sounds.md`).
 
@@ -103,7 +105,7 @@ Les frontières sont vérifiées par ESLint (`no-restricted-imports` dans `eslin
 - Mobile first, pensé pour un iPhone tenu à une main. Cibles tactiles de 44 px minimum.
 - Style rond, doux, épuré (kawaii) : aplats de couleur, pas de dégradés, beaucoup d'espace.
 - Créature originale : ne jamais imiter un personnage existant (Pokémon, Tamagotchi, Oolee, Foodvisor…).
-- Partir de la maquette `docs/reference/creature-v2.html` (V0 : `creature-v0.html`) : 5 stades (œuf, bébé, petit, grand, adulte) qui mûrissent, palette par enfant (corps, détails foncés, ventre clair), contour et volume en aplats, animations de respiration, clignement, saut au toucher avec cœurs, oscillation de l'œuf.
+- Partir de la maquette `docs/reference/creature-v3.html` (précédentes : `creature-v2.html`, `creature-v0.html`) : 3 espèces aux visages toujours amicaux, 5 stades (œuf, bébé, petit, grand, adulte) qui mûrissent, palette par enfant (corps, détails foncés, ventre clair), contour et volume en aplats, animations de respiration, clignement, saut au toucher avec cœurs, oscillation de l'œuf.
 - Animations fluides sur iPhone : animer `transform` et `opacity` uniquement.
 
 ## Façon de travailler

@@ -7,9 +7,9 @@ test("demo page shows every creature stage in every color", async ({ page }) => 
   const response = await page.goto("/demo/creature");
   expect(response?.ok()).toBe(true);
 
-  // 30 plain creatures and a cracked egg per color, then the 4 stages after the egg for each
+  // Creatures without a species: 30 plain creatures and a cracked egg per color, then the 4 stages after the egg for each
   // accessory and the full outfit.
-  await expect(page.getByRole("img", { name: /^Créature / })).toHaveCount(30 + 6 + 7 * 4);
+  await expect(page.locator("svg[data-stage]:not([data-species])")).toHaveCount(30 + 6 + 7 * 4);
   for (const color of COLORS) {
     for (const stage of STAGES) {
       await expect(

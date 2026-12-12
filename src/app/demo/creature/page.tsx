@@ -3,6 +3,7 @@ import AccessoryIcon from "@/components/creature/AccessoryIcon";
 import Creature from "@/components/creature/Creature";
 import { ACCESSORIES, PALETTES, STAGES, type AccessoryId } from "@/config/game";
 import CelebrationDemo from "@/features/celebration/CelebrationDemo";
+import SpeciesDemo from "./SpeciesDemo";
 
 export const metadata: Metadata = {
   title: "Démo créature",
@@ -16,7 +17,11 @@ export default function CreatureDemoPage() {
         <h1 className="text-3xl font-extrabold tracking-tight">Toutes les créatures</h1>
         <p className="text-foreground/70">Touche une créature pour la faire réagir.</p>
       </header>
-      <CelebrationDemo />
+      <SpeciesDemo />
+      <div className="flex flex-col gap-3 border-t pt-8">
+        <h2 className="text-xl font-bold">Créature actuelle de l&apos;app</h2>
+        <CelebrationDemo />
+      </div>
       <section aria-labelledby="accessories">
         <h2 id="accessories" className="mb-3 text-xl font-bold">
           Accessoires

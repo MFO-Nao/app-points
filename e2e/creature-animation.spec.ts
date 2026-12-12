@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { touch } from "./support/animations";
 
 /** Names of the CSS animations currently running on the element or its descendants. */
 async function animationNames(locator: Locator) {
@@ -43,11 +44,10 @@ test("creatures breathe and blink at rest, forever", async ({ page }) => {
 
 test("touching a hatched creature makes it jump with hearts", async ({ page }) => {
   const adult = creature(page, "Créature corail, stade adulte");
-  await adult.click();
+  const started = await touch(adult);
 
-  await expect(adult.locator('[data-reaction="jump"]')).toHaveCount(1);
-  await expect(adult.locator('[data-part="heart"]')).toHaveCount(3);
-  expect(hasAnimation(await animationNames(adult), "jump")).toBe(true);
+  await expect.poll(() => started("jump")).toBe(1);
+  await expect.poll(() => started("heart-rise")).toBe(3);
 
   // Hearts fade out and are removed, and the creature goes back to rest.
   await expect(adult.locator('[data-part="heart"]')).toHaveCount(0, { timeout: 3000 });
@@ -56,11 +56,10 @@ test("touching a hatched creature makes it jump with hearts", async ({ page }) =
 
 test("touching an egg makes it wobble, without hearts", async ({ page }) => {
   const egg = creature(page, "Créature ciel, stade œuf");
-  await egg.click();
+  const started = await touch(egg);
 
-  await expect(egg.locator('[data-reaction="wobble"]')).toHaveCount(1);
-  expect(hasAnimation(await animationNames(egg), "wobble")).toBe(true);
-  await expect(egg.locator('[data-part="heart"]')).toHaveCount(0);
+  await expect.poll(() => started("wobble")).toBe(1);
+  expect(await started("heart-rise")).toBe(0);
 });
 
 test("animations only move transform and opacity", async ({ page }) => {

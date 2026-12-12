@@ -1,11 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { ellipsePath, spikesPath } from "./drawing";
+import { ellipsePath, facePath, spikesPath } from "./drawing";
 
 const MANE = { cx: 0, cy: -100, rx: 50, ry: 50, inner: 1, outer: 1.4, from: 180, to: 360 };
 
 describe("ellipsePath", () => {
   it("draws a closed ellipse as two arcs", () => {
     expect(ellipsePath(0, -60, 50, 40)).toBe("M-50,-60 a50,40 0 1,0 100,0 a50,40 0 1,0 -100,0Z");
+  });
+});
+
+describe("facePath", () => {
+  it("draws a closed, symmetrical face around its center", () => {
+    const path = facePath(0, -100, 40, 30);
+    expect(path.startsWith("M0,-130 ")).toBe(true);
+    expect(path.endsWith(" 0,-130Z")).toBe(true);
+    expect(path).toContain(" 0,-70 ");
+    expect(path).toContain(" 40,-96.4 ");
+    expect(path).toContain(" -40,-96.4 ");
   });
 });
 

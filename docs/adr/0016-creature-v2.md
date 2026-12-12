@@ -1,6 +1,6 @@
 # 0016 · Créature V2 : contour, volume en aplats, un corps par stade
 
-- Statut : acceptée
+- Statut : acceptée ; les dessins seront remplacés par ceux des espèces avec l'US-21 (voir [0017](0017-species.md))
 - Date : 2026-12-10
 
 ## Contexte
