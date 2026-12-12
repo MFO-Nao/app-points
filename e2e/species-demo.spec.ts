@@ -196,6 +196,42 @@ for (const species of SPECIES) {
       }
     });
 
+    test("wears its glasses on its eyes, its bow and its flower on each side", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await show(page, species);
+      for (const stage of hatched) {
+        const name = nameOf(species, PALETTES[0].label, stage) + labelOf(outfits[0]);
+        const places = await page.getByRole("img", { name, exact: true }).evaluate((svg) => {
+          const unit = svg.getBoundingClientRect().width / 280;
+          const middle = (selector: string) => {
+            const { left, right, top, bottom } = svg
+              .querySelector(selector)!
+              .getBoundingClientRect();
+            return { x: (left + right) / 2 / unit, y: (top + bottom) / 2 / unit };
+          };
+          return {
+            eyes: middle('[data-part="pupils"]'),
+            mouth: middle('[data-part="mouth"]'),
+            glasses: middle('[data-accessory="glasses"]'),
+            bow: middle('[data-accessory="bow"]'),
+            flower: middle('[data-accessory="flower"]'),
+            scarf: middle('[data-accessory="scarf"]'),
+          };
+        });
+        const { eyes, mouth, glasses, bow, flower, scarf } = places;
+        // Units of the drawing, 280 wide.
+        expect(Math.abs(glasses.x - eyes.x), `glasses at ${stage.id}`).toBeLessThan(2);
+        expect(Math.abs(glasses.y - eyes.y), `glasses at ${stage.id}`).toBeLessThan(2);
+        for (const beside of [bow, flower]) {
+          expect(beside.y, `bow and flower at ${stage.id}`).toBeLessThan(eyes.y);
+          expect(Math.abs(beside.x - eyes.x)).toBeGreaterThan(15);
+        }
+        expect(flower.x).toBeLessThan(eyes.x);
+        expect(bow.x).toBeGreaterThan(eyes.x);
+        expect(scarf.y, `scarf at ${stage.id}`).toBeGreaterThan(mouth.y);
+      }
+    });
+
     test("keeps its accessories on when it breathes and jumps", async ({ page }) => {
       await show(page, species);
       for (const stage of hatched) {

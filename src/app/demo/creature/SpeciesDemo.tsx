@@ -24,8 +24,8 @@ const OUTFITS = [
 
 /**
  * One species at a time, at every stage and in every color, and its hatching to replay. Nothing is
- * drawn until one is picked: the three together would animate more than a hundred creatures at once
- * on an iPhone.
+ * drawn until one is picked: the three together would animate about two hundred creatures at once,
+ * on top of the V2 ones below, which is a lot for an iPhone.
  */
 export default function SpeciesDemo() {
   const [species, setSpecies] = useState<SpeciesId | null>(null);
