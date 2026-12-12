@@ -4,7 +4,7 @@ import Muzzle from "../../parts/Muzzle";
 import SoftHead from "../../parts/SoftHead";
 import SoftShape from "../../parts/SoftShape";
 import SparklingEyes from "../../parts/SparklingEyes";
-import type { BodyProps, HatchedStageId } from "../types";
+import type { BodyProps, Head, HatchedStageId } from "../types";
 
 type Shape = {
   /** Height of the middle of the head, its half width and half height. */
@@ -154,8 +154,24 @@ function cheekFurPath({ headY, headRx, headRy }: Shape, side: 1 | -1, fur: numbe
   );
 }
 
+/** The head at each stage, from the measures of the body. */
+const headOf = ({ headY, headRx, headRy }: Shape): Head => ({
+  cx: 0,
+  cy: headY,
+  rx: headRx,
+  ry: headRy,
+  eyes: { y: round(headY + headRy * 0.08), gap: headRx * 0.46 },
+});
+
+export const FELINE_HEADS: Record<HatchedStageId, Head> = {
+  baby: headOf(SHAPES.baby),
+  small: headOf(SHAPES.small),
+  big: headOf(SHAPES.big),
+  adult: headOf(SHAPES.adult),
+};
+
 /** The feline, sitting, at each stage after the egg. */
-export default function FelineBody({ palette, stage }: BodyProps) {
+export default function FelineBody({ palette, stage, outfit }: BodyProps) {
   const shape = SHAPES[stage];
   const { headY, headRx, headRy, hip, haunch, leg, legWidth, eye, tuft, cheekFur } = shape;
   const { body, dark, light } = palette;
@@ -211,6 +227,7 @@ export default function FelineBody({ palette, stage }: BodyProps) {
         />
       ))}
       <path data-part="chest" d={chestPath(shape, neckTop, stage !== "baby")} fill={light} />
+      {outfit.neck}
       <g data-part="ears">
         {SIDES.map((side) => (
           <g key={side}>
@@ -233,21 +250,18 @@ export default function FelineBody({ palette, stage }: BodyProps) {
         </g>
       )}
       <SoftHead palette={palette} cy={headY} rx={headRx} ry={headRy} />
-      <SoftShape
-        part="tuft"
-        d={TUFT}
-        fill={dark}
-        palette={palette}
-        shade={0}
-        outlineWidth={1.5}
-        transform={`translate(0 ${headY - headRy}) scale(${tuft})`}
-      />
-      <SparklingEyes
-        palette={palette}
-        y={round(headY + headRy * 0.08)}
-        gap={headRx * 0.46}
-        {...eye}
-      />
+      {!outfit.hat && (
+        <SoftShape
+          part="tuft"
+          d={TUFT}
+          fill={dark}
+          palette={palette}
+          shade={0}
+          outlineWidth={1.5}
+          transform={`translate(0 ${headY - headRy}) scale(${tuft})`}
+        />
+      )}
+      <SparklingEyes palette={palette} {...FELINE_HEADS[stage].eyes} {...eye} />
       <Cheeks
         x={round(headRx * 0.72)}
         y={round(headY + headRy * 0.48)}
@@ -255,6 +269,8 @@ export default function FelineBody({ palette, stage }: BodyProps) {
         opacity={0.45}
       />
       <Muzzle y={round(headY + headRy * 0.62)} width={5.5} />
+      {outfit.hat}
+      {outfit.face}
     </g>
   );
 }

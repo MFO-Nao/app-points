@@ -20,6 +20,7 @@ import CreatureAccessories from "./CreatureAccessories";
 import { SHADOW_HALF_WIDTH, STAGE_SCALE } from "./drawing";
 import Egg from "./Egg";
 import { SPECIES_DRAWINGS } from "./species";
+import { outfitOf } from "./species/outfit";
 
 /** Each stage after the egg has its own body: the creature matures, it does not only grow. */
 const BODIES = { baby: BabyBody, small: SmallBody, big: BigBody, adult: AdultBody } as const;
@@ -40,7 +41,7 @@ type CreatureProps = {
   color: PaletteId;
   /**
    * Species to draw. Without one, the creature keeps its V2 drawings: the app moves to the species
-   * with US-21, and their accessories come with US-20 (none is drawn or named on a species yet).
+   * with US-21.
    */
   species?: SpeciesId;
   /** Accessories to wear (only those unlocked: see src/domain/wardrobe). An egg wears nothing. */
@@ -87,12 +88,11 @@ export default function Creature({
   const speciesLabel = speciesConfig
     ? `, ${(isEgg ? speciesConfig.eggLabel : speciesConfig.label).toLowerCase()}`
     : "";
-  const wornLabels =
-    isEgg || species
-      ? []
-      : ACCESSORIES.filter((accessory) => accessories.includes(accessory.id)).map((accessory) =>
-          accessory.label.toLowerCase(),
-        );
+  const wornLabels = isEgg
+    ? []
+    : ACCESSORIES.filter((accessory) => accessories.includes(accessory.id)).map((accessory) =>
+        accessory.label.toLowerCase(),
+      );
   const wornLabel = wornLabels.length > 0 ? `, avec ${wornLabels.join(", ")}` : "";
 
   let drawing;
@@ -102,7 +102,11 @@ export default function Creature({
       stage === "egg" ? (
         <SpeciesEgg palette={palette} cracked={cracked} />
       ) : (
-        <Body palette={palette} stage={stage} />
+        <Body
+          palette={palette}
+          stage={stage}
+          outfit={outfitOf(accessories, speciesDrawing.heads[stage])}
+        />
       );
   } else if (stage === "egg") {
     drawing = <Egg palette={palette} cracked={cracked} />;

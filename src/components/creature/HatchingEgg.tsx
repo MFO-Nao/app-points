@@ -5,6 +5,7 @@ import { SHADOW_HALF_WIDTH, STAGE_SCALE } from "./drawing";
 import Egg, { BAND_TOP, EGG_PATH } from "./Egg";
 import styles from "./hatching.module.css";
 import { SPECIES_DRAWINGS } from "./species";
+import { outfitOf } from "./species/outfit";
 
 const SHADOW = "#888780";
 
@@ -41,10 +42,10 @@ function v2Hatching(palette: Palette): Hatching {
 }
 
 function speciesHatching(species: SpeciesId, palette: Palette): Hatching {
-  const { Egg: SpeciesEgg, Body, scale, shell } = SPECIES_DRAWINGS[species];
+  const { Egg: SpeciesEgg, Body, heads, scale, shell } = SPECIES_DRAWINGS[species];
   return {
     egg: <SpeciesEgg palette={palette} />,
-    baby: <Body palette={palette} stage="baby" />,
+    baby: <Body palette={palette} stage="baby" outfit={outfitOf([], heads.baby)} />,
     eggScale: scale.egg,
     babyScale: scale.baby,
     outline: shell.outline,
