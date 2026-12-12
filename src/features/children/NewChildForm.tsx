@@ -3,20 +3,25 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import Creature from "@/components/creature/Creature";
 import { INPUT, PRIMARY } from "@/components/ui/formStyles";
-import { PALETTES, type PaletteId } from "@/config/game";
+import { PALETTES, SPECIES, type PaletteId, type SpeciesId } from "@/config/game";
 import { childrenRepository } from "@/data/childrenRepository";
 import { FIRST_NAME_MAX_LENGTH } from "@/domain/child";
 import { useChildren } from "./ChildrenContext";
 import { CHILDREN_MESSAGES } from "./childrenMessages";
 import ColorPicker from "./ColorPicker";
+import EggPicker from "./EggPicker";
+import EggPortrait from "./EggPortrait";
 
-/** First name and egg color, with the egg drawn in the chosen color as a preview. */
+/**
+ * First name, egg and color, with the chosen egg as a large preview. Nothing here may say which
+ * species hides in an egg: the child finds out when it hatches.
+ */
 export default function NewChildForm() {
   const router = useRouter();
   const { added } = useChildren();
   const [firstName, setFirstName] = useState("");
+  const [species, setSpecies] = useState<SpeciesId>(SPECIES[0].id);
   const [color, setColor] = useState<PaletteId>(PALETTES[0].id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +31,7 @@ export default function NewChildForm() {
     if (busy) return;
     setBusy(true);
     setError(null);
-    const result = await childrenRepository.addChild(firstName, color);
+    const result = await childrenRepository.addChild({ firstName, species, color });
     if (!result.ok) {
       setBusy(false);
       return setError(CHILDREN_MESSAGES[result.reason]);
@@ -50,7 +55,7 @@ export default function NewChildForm() {
 
       <form onSubmit={submit} className="flex flex-1 flex-col gap-6" noValidate>
         <div data-testid="egg-preview" className="mx-auto w-40">
-          <Creature stage="egg" color={color} className="w-full" />
+          <EggPortrait species={species} color={color} />
         </div>
         <label className="flex flex-col gap-2">
           <span className="font-bold">Prénom</span>
@@ -66,6 +71,7 @@ export default function NewChildForm() {
             className={INPUT}
           />
         </label>
+        <EggPicker value={species} color={color} onChange={setSpecies} />
         <ColorPicker value={color} onChange={setColor} />
         {error && (
           <p role="alert" className="text-danger text-center font-bold">

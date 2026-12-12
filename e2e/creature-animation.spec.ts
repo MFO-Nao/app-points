@@ -1,5 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { SPECIES } from "../src/config/game";
 import { touch } from "./support/animations";
+
+/** Any species will do: each one's own movements are tested in species-demo.spec.ts. */
+const [species] = SPECIES;
+const told = `, ${species.label.toLowerCase()}`;
+const eggTold = `, ${species.eggLabel.toLowerCase()}`;
 
 /** Names of the CSS animations currently running on the element or its descendants. */
 async function animationNames(locator: Locator) {
@@ -21,10 +27,11 @@ function hasAnimation(names: string[], keyframes: string) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/demo/creature");
+  await page.getByRole("radio", { name: species.label }).click();
 });
 
 test("creatures breathe and blink at rest, forever", async ({ page }) => {
-  const baby = creature(page, "Créature menthe, stade bébé");
+  const baby = creature(page, `Créature menthe, stade bébé${told}`);
   const loops = await baby.evaluate((element) =>
     element.getAnimations({ subtree: true }).map((animation) => ({
       name: (animation as CSSAnimation).animationName,
@@ -36,14 +43,13 @@ test("creatures breathe and blink at rest, forever", async ({ page }) => {
     expect.objectContaining({ target: "breathing", iterations: Infinity }),
   );
   expect(loops).toContainEqual(expect.objectContaining({ target: "pupils", iterations: Infinity }));
-  expect(loops.find((loop) => loop.target === "eye-shine")).toBeUndefined();
 
-  const egg = creature(page, "Créature menthe, stade œuf");
+  const egg = creature(page, `Créature menthe, stade œuf${eggTold}`);
   expect(hasAnimation(await animationNames(egg), "breathe")).toBe(true);
 });
 
 test("touching a hatched creature makes it jump with hearts", async ({ page }) => {
-  const adult = creature(page, "Créature corail, stade adulte");
+  const adult = creature(page, `Créature corail, stade adulte${told}`);
   const started = await touch(adult);
 
   await expect.poll(() => started("jump")).toBe(1);
@@ -55,7 +61,7 @@ test("touching a hatched creature makes it jump with hearts", async ({ page }) =
 });
 
 test("touching an egg makes it wobble, without hearts", async ({ page }) => {
-  const egg = creature(page, "Créature ciel, stade œuf");
+  const egg = creature(page, `Créature ciel, stade œuf${eggTold}`);
   const started = await touch(egg);
 
   await expect.poll(() => started("wobble")).toBe(1);
@@ -63,8 +69,8 @@ test("touching an egg makes it wobble, without hearts", async ({ page }) => {
 });
 
 test("animations only move transform and opacity", async ({ page }) => {
-  await creature(page, "Créature rose, stade grand").click();
-  await creature(page, "Créature soleil, stade œuf").click();
+  await creature(page, `Créature rose, stade grand${told}`).click();
+  await creature(page, `Créature soleil, stade œuf${eggTold}`).click();
 
   const properties = await page.evaluate(() => {
     const animated = new Set<string>();
@@ -88,7 +94,7 @@ test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("creatures stay still and hearts only fade", async ({ page }) => {
-    const baby = creature(page, "Créature lavande, stade bébé");
+    const baby = creature(page, `Créature lavande, stade bébé${told}`);
     expect(await animationNames(baby)).toEqual([]);
 
     await baby.click();

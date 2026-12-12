@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CATEGORIES, PALETTES } from "../src/config/game";
+import { CATEGORIES, PALETTES, SPECIES, STAGES } from "../src/config/game";
 import { openChild, signIn } from "./support/auth";
 import { cardName, LEA } from "./support/children";
+import { creatureName } from "./support/creature";
 
 const colors = (page: Page) => page.getByRole("radiogroup", { name: "Couleur de l'œuf" });
+const eggs = (page: Page) => page.getByRole("radiogroup", { name: "Type d'œuf" });
 const preview = (page: Page) => page.getByTestId("egg-preview").getByRole("img");
 
 test("a family without children is invited to add one", async ({ page }) => {
@@ -24,14 +26,36 @@ test("the form offers the 6 colors of the game, with an egg preview", async ({ p
     const swatch = colors(page).getByRole("radio", { name: palette.label });
     await swatch.click();
     await expect(swatch).toHaveAttribute("aria-checked", "true");
-    await expect(preview(page)).toHaveAccessibleName(
-      `Créature ${palette.label.toLowerCase()}, stade œuf`,
-    );
+    await expect(preview(page)).toHaveAccessibleName(creatureName(SPECIES[0], palette, STAGES[0]));
   }
   // Large enough for a finger.
   const box = await colors(page).getByRole("radio").first().boundingBox();
   expect(box?.width).toBeGreaterThanOrEqual(44);
   expect(box?.height).toBeGreaterThanOrEqual(44);
+});
+
+test("the form offers the eggs of the game, drawn in the chosen color, with a preview", async ({
+  page,
+}) => {
+  await signIn(page, { children: [] });
+  await page.getByRole("link", { name: "Ajouter un enfant" }).click();
+  await expect(eggs(page).getByRole("radio")).toHaveCount(SPECIES.length);
+
+  const color = PALETTES[2];
+  await colors(page).getByRole("radio", { name: color.label }).click();
+  for (const species of SPECIES) {
+    const egg = eggs(page).getByRole("radio", { name: species.eggLabel, exact: true });
+    await egg.click();
+    await expect(egg).toHaveAttribute("aria-checked", "true");
+    // Told by a tick as well as by the outline.
+    await expect(page.getByTestId("chosen-egg")).toHaveCount(1);
+    await expect(egg.getByTestId("chosen-egg")).toBeVisible();
+    await expect(egg.locator("svg")).toHaveAttribute("data-color", color.id);
+    await expect(preview(page)).toHaveAccessibleName(creatureName(species, color, STAGES[0]));
+    const box = await egg.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  }
 });
 
 test("the new child appears on the home page with an egg of their color", async ({ page }) => {

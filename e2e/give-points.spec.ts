@@ -58,7 +58,9 @@ test("crossing a stage threshold changes the creature's stage", async ({ page })
     given += category.points;
   }
 
-  await expect(page.getByRole("img", { name: /stade bébé$/ })).toBeVisible();
+  // The baby shows once its hatching has been celebrated.
+  await page.getByRole("dialog", { name: "Ton œuf a éclos !" }).click();
+  await expect(page.getByRole("img", { name: /stade bébé,/ })).toBeVisible();
   await expect(gauge(page)).toHaveAttribute(
     "aria-valuenow",
     String(Math.round(((given - baby.threshold) / (STAGES[2].threshold - baby.threshold)) * 100)),

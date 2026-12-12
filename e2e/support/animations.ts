@@ -1,11 +1,11 @@
 import type { Locator } from "@playwright/test";
 
 /**
- * Touches a creature and returns a reader of the CSS animations started since, by keyframes name.
+ * Returns a reader of the CSS animations a creature starts from now on, by keyframes name.
  * They are noted by the page as they start: a reaction lasts less than a second, so looking for it
  * afterwards could come too late on a busy machine.
  */
-export async function touch(creature: Locator) {
+export async function watch(creature: Locator) {
   await creature.evaluate((element) => {
     const started: string[] = [];
     element.addEventListener("animationstart", (event) =>
@@ -13,7 +13,6 @@ export async function touch(creature: Locator) {
     );
     Object.assign(element, { startedAnimations: started });
   });
-  await creature.click();
   /** Number of animations started with these keyframes (CSS modules hash their names). */
   return (keyframes: string) =>
     creature.evaluate(
@@ -23,6 +22,13 @@ export async function touch(creature: Locator) {
         ).length,
       keyframes,
     );
+}
+
+/** Touches a creature and returns a reader of the animations started since (see `watch`). */
+export async function touch(creature: Locator) {
+  const started = await watch(creature);
+  await creature.click();
+  return started;
 }
 
 /**

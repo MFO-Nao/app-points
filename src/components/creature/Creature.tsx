@@ -11,19 +11,10 @@ import {
   type SpeciesId,
   type StageId,
 } from "@/config/game";
-import AdultBody from "./bodies/AdultBody";
-import BabyBody from "./bodies/BabyBody";
-import BigBody from "./bodies/BigBody";
-import SmallBody from "./bodies/SmallBody";
 import styles from "./creature.module.css";
-import CreatureAccessories from "./CreatureAccessories";
-import { SHADOW_HALF_WIDTH, STAGE_SCALE } from "./drawing";
-import Egg from "./Egg";
+import { SHADOW_HALF_WIDTH } from "./drawing";
 import { SPECIES_DRAWINGS } from "./species";
 import { outfitOf } from "./species/outfit";
-
-/** Each stage after the egg has its own body: the creature matures, it does not only grow. */
-const BODIES = { baby: BabyBody, small: SmallBody, big: BigBody, adult: AdultBody } as const;
 
 const SHADOW = "#888780";
 const HEART = "#d85a30";
@@ -39,11 +30,8 @@ export type CreatureHandle = { react: () => void };
 type CreatureProps = {
   stage: StageId;
   color: PaletteId;
-  /**
-   * Species to draw. Without one, the creature keeps its V2 drawings: the app moves to the species
-   * with US-21.
-   */
-  species?: SpeciesId;
+  /** Chosen with the egg. Until it hatches, only the kind of egg is told. */
+  species: SpeciesId;
   /** Accessories to wear (only those unlocked: see src/domain/wardrobe). An egg wears nothing. */
   accessories?: readonly AccessoryId[];
   /** The egg shows a crack: hatching is near (see isAboutToHatch in src/domain/progress). */
@@ -56,7 +44,7 @@ type CreatureProps = {
   ref?: Ref<CreatureHandle>;
 };
 
-/** The child's creature, drawn in SVG at a given stage and in a given color. Breathes and blinks at rest. */
+/** The child's creature, drawn in SVG for a species, at a given stage and in a given color. Breathes and blinks at rest. */
 export default function Creature({
   stage,
   color,
@@ -78,16 +66,14 @@ export default function Creature({
   if (stageIndex === -1) throw new Error(`Unknown creature stage: ${stage}`);
   const stageLabel = STAGES[stageIndex].label;
   const speciesConfig = SPECIES.find((candidate) => candidate.id === species);
-  if (species && !speciesConfig) throw new Error(`Unknown creature species: ${species}`);
-  const speciesDrawing = species && SPECIES_DRAWINGS[species];
-  const scale = speciesDrawing ? speciesDrawing.scale[stage] : STAGE_SCALE[stage];
+  if (!speciesConfig) throw new Error(`Unknown creature species: ${species}`);
+  const { Egg, Body, heads, scale: scales } = SPECIES_DRAWINGS[species];
+  const scale = scales[stage];
 
   const isEgg = stage === "egg";
   const showsCrack = isEgg && cracked;
   // Before hatching, only the kind of egg is told: the species is a surprise.
-  const speciesLabel = speciesConfig
-    ? `, ${(isEgg ? speciesConfig.eggLabel : speciesConfig.label).toLowerCase()}`
-    : "";
+  const speciesLabel = (isEgg ? speciesConfig.eggLabel : speciesConfig.label).toLowerCase();
   const wornLabels = isEgg
     ? []
     : ACCESSORIES.filter((accessory) => accessories.includes(accessory.id)).map((accessory) =>
@@ -95,30 +81,12 @@ export default function Creature({
       );
   const wornLabel = wornLabels.length > 0 ? `, avec ${wornLabels.join(", ")}` : "";
 
-  let drawing;
-  if (speciesDrawing) {
-    const { Egg: SpeciesEgg, Body } = speciesDrawing;
-    drawing =
-      stage === "egg" ? (
-        <SpeciesEgg palette={palette} cracked={cracked} />
-      ) : (
-        <Body
-          palette={palette}
-          stage={stage}
-          outfit={outfitOf(accessories, speciesDrawing.heads[stage])}
-        />
-      );
-  } else if (stage === "egg") {
-    drawing = <Egg palette={palette} cracked={cracked} />;
-  } else {
-    const Body = BODIES[stage];
-    drawing = (
-      <>
-        <Body palette={palette} />
-        <CreatureAccessories accessories={accessories} stage={stage} />
-      </>
+  const drawing =
+    stage === "egg" ? (
+      <Egg palette={palette} cracked={cracked} />
+    ) : (
+      <Body palette={palette} stage={stage} outfit={outfitOf(accessories, heads[stage])} />
     );
-  }
 
   function react() {
     const id = nextId.current;
@@ -151,12 +119,12 @@ export default function Creature({
     <svg
       viewBox="0 0 280 260"
       role="img"
-      aria-label={`Créature ${palette.label.toLowerCase()}, stade ${stageLabel.toLowerCase()}${speciesLabel}${showsCrack ? ", œuf qui va bientôt éclore" : ""}${wornLabel}`}
+      aria-label={`Créature ${palette.label.toLowerCase()}, stade ${stageLabel.toLowerCase()}, ${speciesLabel}${showsCrack ? ", œuf qui va bientôt éclore" : ""}${wornLabel}`}
       data-stage={stage}
       data-color={color}
       data-species={species}
       // The species stand tall: a jump may go a little over the top of the frame.
-      overflow={species ? "visible" : undefined}
+      overflow="visible"
       className={interactive ? styles.svg : className}
     >
       <ellipse

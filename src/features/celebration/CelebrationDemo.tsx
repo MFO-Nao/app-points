@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { AccessoryId, StageId } from "@/config/game";
+import { PALETTES, type AccessoryId, type SpeciesId, type StageId } from "@/config/game";
 import AccessoryCelebration from "./AccessoryCelebration";
 import EvolutionCelebration from "./EvolutionCelebration";
 
 /** Buttons to replay the celebrations on the demo page, without touching real points. */
-export default function CelebrationDemo() {
+export default function CelebrationDemo({ species }: { species: SpeciesId }) {
   const [stage, setStage] = useState<StageId | null>(null);
   const [accessory, setAccessory] = useState<AccessoryId | null>(null);
 
@@ -36,11 +36,18 @@ export default function CelebrationDemo() {
       {accessory && (
         <AccessoryCelebration
           accessory={accessory}
-          color="mint"
+          color={PALETTES[0].id}
           onClose={() => setAccessory(null)}
         />
       )}
-      {stage && <EvolutionCelebration stage={stage} color="mint" onClose={() => setStage(null)} />}
+      {stage && (
+        <EvolutionCelebration
+          stage={stage}
+          species={species}
+          color={PALETTES[0].id}
+          onClose={() => setStage(null)}
+        />
+      )}
     </div>
   );
 }

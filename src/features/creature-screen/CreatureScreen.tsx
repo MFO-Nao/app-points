@@ -16,7 +16,7 @@ import {
 } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
 import { accessoriesCrossed } from "@/domain/accessories";
-import { isAboutToHatch, progressFor, stageCrossed } from "@/domain/progress";
+import { isAboutToHatch, progressFor, stagesToCelebrate } from "@/domain/progress";
 import { toggleAccessory, wornAccessories } from "@/domain/wardrobe";
 import { useChildren } from "@/features/children/ChildrenContext";
 import AccessoryCelebration from "@/features/celebration/AccessoryCelebration";
@@ -33,6 +33,8 @@ import { WARDROBE_MESSAGES } from "@/features/wardrobe/wardrobeMessages";
 type Celebration = { rise: number } & (
   { kind: "stage"; id: StageId } | { kind: "accessory"; id: AccessoryId }
 );
+
+const [EGG, BABY] = STAGES;
 
 /** A child's creature, its progress towards the next stage, and the « Donner des points » sheet. */
 export default function CreatureScreen({ child }: { child: Child }) {
@@ -57,10 +59,11 @@ export default function CreatureScreen({ child }: { child: Child }) {
     setSeen(total);
     if (seen !== null && total !== null && total > seen) {
       setReactions((count) => count + 1);
-      const reached = stageCrossed(seen, total, STAGES);
       const unlocked = accessoriesCrossed(seen, total, ACCESSORIES);
       const added: Celebration[] = [
-        ...(reached ? [{ rise: reactions, kind: "stage", id: reached.id } as const] : []),
+        ...stagesToCelebrate(seen, total, STAGES).map(
+          ({ id }) => ({ rise: reactions, kind: "stage", id }) as const,
+        ),
         ...unlocked.map(
           (accessory) => ({ rise: reactions, kind: "accessory", id: accessory.id }) as const,
         ),
@@ -91,6 +94,8 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const palette = PALETTES.find((candidate) => candidate.id === child.color);
   const worn = wornAccessories(child.accessories, total ?? 0, ACCESSORIES).map(({ id }) => id);
   const celebration = celebrations[0];
+  // The egg stays on screen until its hatching has been shown: the baby is a surprise.
+  const hatching = celebrations.some(({ kind, id }) => kind === "stage" && id === BABY.id);
   const closeCelebration = () => setCelebrations((queue) => queue.slice(1));
   const remaining = next
     ? `Encore ${pointsToNext} points avant ${next.label}`
@@ -141,10 +146,11 @@ export default function CreatureScreen({ child }: { child: Child }) {
       </header>
       <Creature
         ref={creature}
-        stage={stage.id}
+        stage={hatching ? EGG.id : stage.id}
+        species={child.species}
         color={child.color}
         accessories={worn}
-        cracked={isAboutToHatch(total ?? 0, STAGES, EGG_CRACK_RATIO)}
+        cracked={hatching || isAboutToHatch(total ?? 0, STAGES, EGG_CRACK_RATIO)}
         onTouch={() => playSound("tap")}
         interactive
         className="w-full max-w-xs"
@@ -189,6 +195,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
         <EvolutionCelebration
           key={`${celebration.rise}-stage-${celebration.id}`}
           stage={celebration.id}
+          species={child.species}
           color={child.color}
           onClose={closeCelebration}
         />

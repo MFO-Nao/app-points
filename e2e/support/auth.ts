@@ -103,7 +103,7 @@ export async function signIn(page: Page, data: FakeData = {}): Promise<FakeAuth>
 
 /** Opens a child's creature from the home page. */
 export async function openChild(page: Page, firstName = LEA.first_name) {
-  await page.getByRole("link", { name: new RegExp(`^${firstName}\\b`) }).click();
+  await page.getByRole("link", { name: new RegExp(`^${firstName},`) }).click();
   await expect(page.getByRole("heading", { level: 1, name: firstName })).toBeVisible();
   await expect(page.getByRole("button", { name: "Donner des points" })).toBeVisible();
 }

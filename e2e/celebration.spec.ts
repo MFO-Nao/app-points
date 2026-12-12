@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CATEGORIES, STAGES } from "../src/config/game";
+import { CATEGORIES, SPECIES, STAGES } from "../src/config/game";
 import { signInToChild } from "./support/auth";
 import { LEA } from "./support/children";
 
@@ -27,6 +27,12 @@ function startingWith(points: number) {
 
 const celebration = (page: Page) => page.getByRole("dialog", { name: /éclos|grandi/ });
 
+/** The demo page, with the buttons that replay the celebrations of a species. */
+async function openDemo(page: Page) {
+  await page.goto("/demo/creature");
+  await page.getByRole("radio", { name: SPECIES[0].label }).click();
+}
+
 test("hatching: the egg cracks and splits open, then a tap closes the celebration", async ({
   page,
 }) => {
@@ -48,7 +54,7 @@ test("hatching: the egg cracks and splits open, then a tap closes the celebratio
 
   await dialog.click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("img", { name: /stade bébé$/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /stade bébé,/ })).toBeVisible();
 });
 
 test("a later stage gets its own announcement", async ({ page }) => {
@@ -59,7 +65,7 @@ test("a later stage gets its own announcement", async ({ page }) => {
   const dialog = celebration(page);
   await expect(dialog.getByRole("heading", { name: "Ta créature a grandi !" })).toBeVisible();
   await expect(dialog.getByTestId("celebration-stage")).toHaveText(small.label);
-  await expect(dialog.getByRole("img", { name: /stade petit$/ })).toBeVisible();
+  await expect(dialog.getByRole("img", { name: /stade petit,/ })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });
@@ -69,13 +75,13 @@ test("no celebration when no threshold is crossed", async ({ page }) => {
   await give(page);
   await expect(page.getByTestId("total")).toHaveText(`${category.points} pts`);
   await expect(
-    page.getByRole("img", { name: new RegExp(`stade ${egg.label.toLowerCase()}$`) }),
+    page.getByRole("img", { name: new RegExp(`stade ${egg.label.toLowerCase()},`) }),
   ).toBeVisible();
   await expect(celebration(page)).toHaveCount(0);
 });
 
 test("celebration animations only move transform and opacity", async ({ page }) => {
-  await page.goto("/demo/creature");
+  await openDemo(page);
   await page.getByRole("button", { name: "Voir l'éclosion" }).click();
   await expect(celebration(page)).toBeVisible();
 
@@ -95,7 +101,7 @@ test("celebration animations only move transform and opacity", async ({ page }) 
 });
 
 test("the demo page replays an evolution", async ({ page }) => {
-  await page.goto("/demo/creature");
+  await openDemo(page);
   await page.getByRole("button", { name: "Voir une évolution" }).click();
   await expect(celebration(page).getByTestId("celebration-stage")).toHaveText(small.label);
 });
@@ -104,7 +110,7 @@ test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("nothing moves: no confetti, the new stage only fades in", async ({ page }) => {
-    await page.goto("/demo/creature");
+    await openDemo(page);
     await page.getByRole("button", { name: "Voir l'éclosion" }).click();
     const dialog = celebration(page);
     await expect(dialog).toBeVisible();

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ACCESSORIES, PALETTES, SPECIES, STAGES, type Species } from "../src/config/game";
 import { positions, touch } from "./support/animations";
+import { creatureName } from "./support/creature";
 
 const [egg, ...hatched] = STAGES;
 const hats = ACCESSORIES.filter(({ slot }) => slot === "hat");
@@ -10,13 +11,6 @@ const outfits = hats.map((hat) =>
 );
 const labelOf = (worn: readonly { label: string }[]) =>
   `, avec ${worn.map(({ label }) => label.toLowerCase()).join(", ")}`;
-
-/** Accessible name of a creature: its kind of egg before hatching, its species after. */
-function nameOf(species: Species, color: string, stage: (typeof STAGES)[number], cracked = false) {
-  const told = stage.id === egg.id ? species.eggLabel : species.label;
-  const crack = cracked ? ", œuf qui va bientôt éclore" : "";
-  return `Créature ${color.toLowerCase()}, stade ${stage.label.toLowerCase()}, ${told.toLowerCase()}${crack}`;
-}
 
 /** In the page: what the accessories of a creature hide, and what the frame cuts. */
 function inspect(svg: SVGElement) {
@@ -84,10 +78,10 @@ for (const species of SPECIES) {
     test("shows every stage and the cracked egg in every color", async ({ page }) => {
       await show(page, species);
       const image = (name: string) => page.getByRole("img", { name, exact: true });
-      for (const { label: color } of PALETTES) {
+      for (const color of PALETTES) {
         for (const stage of STAGES)
-          await expect(image(nameOf(species, color, stage))).toBeVisible();
-        await expect(image(nameOf(species, color, egg, true))).toBeVisible();
+          await expect(image(creatureName(species, color, stage))).toBeVisible();
+        await expect(image(creatureName(species, color, egg, { cracked: true }))).toBeVisible();
       }
       const bare = PALETTES.length * (STAGES.length + 1);
       const dressed = (ACCESSORIES.length + outfits.length) * hatched.length;
@@ -101,7 +95,7 @@ for (const species of SPECIES) {
         page,
       }) => {
         await show(page, species);
-        const name = nameOf(species, PALETTES[0].label, egg, cracked);
+        const name = creatureName(species, PALETTES[0], egg, { cracked });
         const shell = page.getByRole("button", { name, exact: true });
         const started = await touch(shell);
         await expect.poll(() => started("wobble")).toBe(1);
@@ -112,7 +106,7 @@ for (const species of SPECIES) {
     for (const stage of hatched) {
       test(`jumps with hearts at the ${stage.id} stage`, async ({ page }) => {
         await show(page, species);
-        const name = nameOf(species, PALETTES[0].label, stage);
+        const name = creatureName(species, PALETTES[0], stage);
         const started = await touch(page.getByRole("button", { name, exact: true }));
         await expect.poll(() => started("jump")).toBe(1);
         await expect.poll(() => started("heart-rise")).toBe(3);
@@ -122,7 +116,7 @@ for (const species of SPECIES) {
     test("keeps its feet on the ground when it breathes, wobbles or jumps", async ({ page }) => {
       await show(page, species);
       for (const stage of STAGES) {
-        const name = nameOf(species, PALETTES[0].label, stage);
+        const name = creatureName(species, PALETTES[0], stage);
         const button = page.getByRole("button", { name, exact: true });
         const breathing = await positions(button, '[data-part="breathing"]', "breathe");
         for (const { x, bottom } of breathing) {
@@ -148,10 +142,10 @@ for (const species of SPECIES) {
     test("stays inside its frame at rest", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await show(page, species);
-      const [{ label: color }] = PALETTES;
+      const [color] = PALETTES;
       for (const stage of STAGES) {
         const box = await page
-          .getByRole("img", { name: nameOf(species, color, stage), exact: true })
+          .getByRole("img", { name: creatureName(species, color, stage), exact: true })
           .evaluate((svg: SVGSVGElement) => {
             // Outlines only: what is clipped (shadows, patterns) is larger than what shows.
             const outlines = [
@@ -180,7 +174,7 @@ for (const species of SPECIES) {
       await show(page, species);
       for (const stage of hatched) {
         for (const worn of [...ACCESSORIES.map((accessory) => [accessory]), ...outfits]) {
-          const name = nameOf(species, PALETTES[0].label, stage) + labelOf(worn);
+          const name = creatureName(species, PALETTES[0], stage) + labelOf(worn);
           const creature = page.getByRole("img", { name, exact: true });
           await creature.scrollIntoViewIfNeeded();
           const { hidden, cut, shares, accessories } = await creature.evaluate(inspect);
@@ -200,7 +194,7 @@ for (const species of SPECIES) {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await show(page, species);
       for (const stage of hatched) {
-        const name = nameOf(species, PALETTES[0].label, stage) + labelOf(outfits[0]);
+        const name = creatureName(species, PALETTES[0], stage) + labelOf(outfits[0]);
         const places = await page.getByRole("img", { name, exact: true }).evaluate((svg) => {
           const unit = svg.getBoundingClientRect().width / 280;
           const middle = (selector: string) => {
@@ -235,7 +229,7 @@ for (const species of SPECIES) {
     test("keeps its accessories on when it breathes and jumps", async ({ page }) => {
       await show(page, species);
       for (const stage of hatched) {
-        const name = nameOf(species, PALETTES[0].label, stage) + labelOf(outfits[0]);
+        const name = creatureName(species, PALETTES[0], stage) + labelOf(outfits[0]);
         const button = page.getByRole("button", { name, exact: true });
         // On the head, far from the feet: what is at the feet hardly moves when it breathes.
         const shapes = '[data-accessory="glasses"] *';
@@ -248,7 +242,7 @@ for (const species of SPECIES) {
 
     test("hatches from its own egg, moving only transform and opacity", async ({ page }) => {
       await show(page, species);
-      await page.getByRole("button", { name: "Voir cette éclosion" }).click();
+      await page.getByRole("button", { name: "Voir l'éclosion" }).click();
       const hatching = page.getByRole("img", {
         name: new RegExp(`^Éclosion .*, ${species.eggLabel}$`, "i"),
       });

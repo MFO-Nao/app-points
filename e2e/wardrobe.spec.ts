@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ACCESSORIES, CATEGORIES, STAGES } from "../src/config/game";
+import { ACCESSORIES, CATEGORIES } from "../src/config/game";
 import { signInToChild } from "./support/auth";
 import { LEA } from "./support/children";
 
@@ -127,27 +127,4 @@ test("quick taps are saved in order, so the last outfit is kept", async ({ page 
     .poll(() => fake.children.outfits)
     .toEqual([[bow.id], [bow.id, beanie.id], [beanie.id]]);
   expect(fake.children.list[0].accessories).toEqual([beanie.id]);
-});
-
-test("every accessory is drawn at every stage after the egg, over the body", async ({ page }) => {
-  await page.goto("/demo/creature");
-  for (const accessory of ACCESSORIES) {
-    for (const stage of STAGES.slice(1)) {
-      const dressed = page.getByRole("img", {
-        name: `Créature menthe, stade ${stage.label.toLowerCase()}, avec ${accessory.label.toLowerCase()}`,
-        exact: true,
-      });
-      await expect(dressed).toBeVisible();
-      const drawn = dressed.locator(`[data-accessory="${accessory.id}"]`);
-      await expect(drawn).toHaveCount(1);
-      // Drawn after the body, so nothing hides it.
-      const behind = await drawn.evaluate((element) => {
-        const body = element.closest("svg")?.querySelector('[data-part="creature"]');
-        return (
-          !!body && !!(element.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING)
-        );
-      });
-      expect(behind, `${accessory.id} at ${stage.id}`).toBe(false);
-    }
-  }
 });
