@@ -1,9 +1,12 @@
-import { CATEGORIES } from "@/config/game";
-import type { Giver } from "@/data/pointsRepository";
+import { PAST_CATEGORIES } from "@/config/game";
+import type { Giver, PointEvent } from "@/data/pointsRepository";
 
-/** The category's label, or « Autre » for a category this version of the game no longer has. */
-export function categoryLabel(categoryId: string): string {
-  return CATEGORIES.find((category) => category.id === categoryId)?.label ?? "Autre";
+/**
+ * Why the points were given: what the parent wrote or, for points given before they could, the label
+ * of the category (« Autre » when this version of the game does not know it).
+ */
+export function reasonLabel({ reason, categoryId }: Pick<PointEvent, "reason" | "categoryId">) {
+  return reason ?? PAST_CATEGORIES.find(({ id }) => id === categoryId)?.label ?? "Autre";
 }
 
 /** Who gave the point, without ever showing an e-mail address. */

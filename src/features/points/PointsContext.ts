@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { CategoryId } from "@/config/game";
 import type {
+  Gift,
   PointEvent,
   PointsFailure,
   PointsResult,
@@ -19,8 +19,8 @@ export type PointsStore = {
   state: PointsState;
   /** Reads the totals again, for example after a network failure. */
   reload(): void;
-  /** Records points for a child; once saved, the child's total includes them. */
-  give(childId: string, categoryId: CategoryId): Promise<PointsResult<PointEvent>>;
+  /** Records points for a child, and why; once saved, the child's total includes them. */
+  give(childId: string, gift: Gift): Promise<PointsResult<PointEvent>>;
   /** Undoes a point given by mistake; once done, the totals are read again. */
   undo(id: string): Promise<UndoResult>;
 };

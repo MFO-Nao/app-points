@@ -1,13 +1,33 @@
-import type { Page } from "@playwright/test";
-import { UNDO_WINDOW_MINUTES } from "../../src/config/game";
+import { expect, type Page } from "@playwright/test";
+import { MAX_POINTS_PER_GIFT, UNDO_WINDOW_MINUTES } from "../../src/config/game";
 
 /** Fake Supabase data API for the family's points: totals, points given, history and undo. */
 
-/** A point in the fake database; the id, the parent and the time get defaults. */
+/** An ordinary gift, for the tests where how many points and why do not matter. */
+export const GIFT = { points: Math.min(10, MAX_POINTS_PER_GIFT), reason: "A mis la table" };
+
+/** Opens the « Donner des points » sheet. */
+export async function openSheet(page: Page) {
+  await page.getByRole("button", { name: "Donner des points" }).click();
+  const sheet = page.getByRole("dialog", { name: "Donner des points" });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+/** Gives points as a parent does: how many, why, then « Donner ». */
+export async function give(page: Page, gift: { points: number; reason: string } = GIFT) {
+  const sheet = await openSheet(page);
+  await sheet.getByLabel("Nombre de points").fill(String(gift.points));
+  await sheet.getByLabel("Motif").fill(gift.reason);
+  await sheet.getByRole("button", { name: "Donner" }).click();
+}
+
+/** A point in the fake database; all but the child and the points get defaults. */
 export type FakePointEvent = {
   id?: string;
   child_id: string;
-  category_id: string;
+  category_id?: string;
+  reason?: string | null;
   points: number;
   given_by?: string | null;
   given_at?: string;
@@ -44,6 +64,9 @@ export async function fakeSupabasePoints(
       created++;
       const row: Row = {
         id: event.id ?? eventId(created),
+        // Points given by category, before US-22, have no reason.
+        category_id: "free",
+        reason: event.category_id ? null : GIFT.reason,
         given_by: event.given_by === undefined ? parentId : event.given_by,
         // Spread one millisecond apart, so the order is the order of creation.
         given_at: event.given_at ?? new Date(Date.now() + created).toISOString(),
@@ -71,9 +94,9 @@ export async function fakeSupabasePoints(
     if (request.method() === "POST") {
       const body = request.postDataJSON();
       fake.sent.push(body);
-      const { child_id, category_id, points } = body;
+      const { child_id, points, reason } = body;
       // .single() asks PostgREST for one object rather than a list.
-      return route.fulfill({ status: 201, json: fake.add({ child_id, category_id, points }) });
+      return route.fulfill({ status: 201, json: fake.add({ child_id, points, reason }) });
     }
     if (request.method() === "DELETE") {
       // Like the database's policy: this parent's own point, within the undo window.

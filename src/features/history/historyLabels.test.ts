@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES } from "@/config/game";
-import { categoryLabel, givenAtLabel } from "./historyLabels";
+import { PAST_CATEGORIES } from "@/config/game";
+import { givenAtLabel, reasonLabel } from "./historyLabels";
 
-describe("categoryLabel", () => {
-  it("uses the game's label, and « Autre » for a category the game no longer has", () => {
-    expect(categoryLabel(CATEGORIES[0].id)).toBe(CATEGORIES[0].label);
-    expect(categoryLabel("dishes")).toBe("Autre");
+describe("reasonLabel", () => {
+  it("is what the parent wrote", () => {
+    expect(reasonLabel({ reason: "A mis la table", categoryId: "free" })).toBe("A mis la table");
+  });
+
+  it("is the category of points given before, or « Autre » when it is unknown", () => {
+    for (const { id, label } of PAST_CATEGORIES) {
+      expect(reasonLabel({ reason: null, categoryId: id })).toBe(label);
+    }
+    expect(reasonLabel({ reason: null, categoryId: "dishes" })).toBe("Autre");
   });
 });
 

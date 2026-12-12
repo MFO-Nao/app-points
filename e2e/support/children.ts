@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { STAGES, type SpeciesId } from "../../src/config/game";
+import { pointsText, shortPointsText } from "../../src/components/ui/pointsText";
 import { progressFor } from "../../src/domain/progress";
 
 /** Fake Supabase data API for the family's children: list, add, and save an outfit. */
@@ -67,6 +68,8 @@ export async function fakeSupabaseChildren(
 /** The accessible name of a child's card on the home page, for a total of points. */
 export function cardName(firstName: string, total: number): string {
   const { stage, next, pointsToNext } = progressFor(total, STAGES);
-  const remaining = next ? `Encore ${pointsToNext} pts avant ${next.label}` : "Forme finale";
-  return `${firstName}, ${stage.label.toLowerCase()}, ${total} points. ${remaining}`;
+  const remaining = next
+    ? `Encore ${shortPointsText(pointsToNext)} avant ${next.label}`
+    : "Forme finale";
+  return `${firstName}, ${stage.label.toLowerCase()}, ${pointsText(total)}. ${remaining}`;
 }

@@ -15,6 +15,10 @@ Après deux semaines d'usage, les parents voudront peut-être accélérer ou ral
 - **Tests écrits d'après la config** : les tests lisent les valeurs dans `game.ts` (par exemple « du premier au dernier accessoire ») au lieu de les recopier.
 - **Accessoires alignés** sur le tableau de référence du backlog : 60, 100, 200, 280, 500 et 650 points.
 
+## Mise à jour (US-22)
+
+Les points par catégorie n'existent plus : le maximum par don (`MAX_POINTS_PER_GIFT`) les remplace dans `game.ts` et dans les valeurs essayées par `check:config` (35 au lieu de 50).
+
 ## Conséquences
 
 - La vérification a trouvé un test qui ne passait que parce que toutes les catégories valaient 10 points.

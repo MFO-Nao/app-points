@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CATEGORIES, PALETTES, SPECIES, STAGES } from "../src/config/game";
+import { PALETTES, SPECIES, STAGES } from "../src/config/game";
 import { openChild, signIn } from "./support/auth";
 import { cardName, LEA } from "./support/children";
 import { creatureName } from "./support/creature";
+import { give, GIFT } from "./support/points";
 
 const colors = (page: Page) => page.getByRole("radiogroup", { name: "Couleur de l'œuf" });
 const eggs = (page: Page) => page.getByRole("radiogroup", { name: "Type d'œuf" });
@@ -90,16 +91,12 @@ test("each child has their own creature and points", async ({ page }) => {
   });
   await openChild(page, "Tom");
   await expect(page.getByRole("img", { name: "Créature ciel, stade œuf" })).toBeVisible();
-  await page.getByRole("button", { name: "Donner des points" }).click();
-  await page
-    .getByRole("dialog", { name: "Donner des points" })
-    .getByRole("button", { name: new RegExp(`^${CATEGORIES[0].label}`) })
-    .click();
-  await expect(page.getByTestId("total")).toHaveText(`${CATEGORIES[0].points} pts`);
+  await give(page);
+  await expect(page.getByTestId("total")).toHaveText(`${GIFT.points} pts`);
 
   await page.getByRole("link", { name: "Retour aux enfants" }).click();
   await expect(page.getByRole("link", { name: /^Tom/ })).toHaveAccessibleName(
-    cardName("Tom", CATEGORIES[0].points),
+    cardName("Tom", GIFT.points),
   );
   await expect(page.getByRole("link", { name: /^Léa/ })).toHaveAccessibleName(cardName("Léa", 0));
 });
@@ -149,16 +146,23 @@ test("a save that never answers gives up and lets the parent try again", async (
 test("the home page offers to try again when the points cannot be read", async ({ page }) => {
   test.setTimeout(30_000);
   await signIn(page, { points: [{ child_id: LEA.id, category_id: "heart", points: 30 }] });
-  let failing = true;
-  await page.route("**/rest/v1/child_points*", (route) =>
-    failing ? route.fulfill({ status: 500, json: { message: "boom" } }) : route.fallback(),
-  );
+  // Reads fail until the button is tapped. Not a moment before: the app also reads again by itself,
+  // and the button would go away under the finger.
+  await page.route("**/rest/v1/child_points*", async (route) => {
+    const tapped = await page.evaluate(() => "tapped" in document.documentElement.dataset);
+    if (tapped) return route.fallback();
+    await route.fulfill({ status: 500, json: { message: "boom" } });
+  });
   await page.reload();
+  await page.evaluate(() =>
+    document.addEventListener("click", () => (document.documentElement.dataset.tapped = ""), {
+      capture: true,
+    }),
+  );
   await expect(page.getByRole("alert").filter({ hasText: "Un problème est survenu" })).toBeVisible({
     timeout: 15_000,
   });
 
-  failing = false;
   await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(page.getByRole("link", { name: /^Léa/ })).toHaveAccessibleName(cardName("Léa", 30));
 });
