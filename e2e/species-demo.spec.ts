@@ -68,9 +68,10 @@ for (const species of SPECIES) {
           expect(Math.abs(bottom), `feet of ${stage.id} breathing`).toBeLessThan(2);
           expect(Math.abs(x), `${stage.id} breathing`).toBeLessThan(2);
         }
-        await button.evaluate((element: HTMLElement) => element.click());
         const isEgg = stage.id === egg.id;
-        const reaction = await positions(button, "[data-reaction]", isEgg ? "wobble" : "jump");
+        const reaction = await positions(button, "[data-reaction]", isEgg ? "wobble" : "jump", {
+          touching: true,
+        });
         // Units of the drawing, 280 wide: an egg leans on its base, a creature only goes up. The box
         // of a leaning egg goes about 7 under the ground by its corner, not the egg itself.
         for (const { x, bottom } of reaction) {

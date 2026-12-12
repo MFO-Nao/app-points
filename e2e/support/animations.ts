@@ -28,11 +28,21 @@ export async function touch(creature: Locator) {
 /**
  * Where a part of a creature is all along one of its animations: how far the middle and the bottom
  * of its outlines are from their place at rest, in units of the drawing (280 wide, down is
- * positive). Its other animations are held at rest.
+ * positive). Its other animations are held at rest. With `touching`, the creature is touched first,
+ * in the same step: its reaction is too short to be caught by another one.
  */
-export async function positions(creature: Locator, part: string, keyframes: string) {
+export async function positions(
+  creature: Locator,
+  part: string,
+  keyframes: string,
+  { touching = false } = {},
+) {
   return creature.evaluate(
-    (element, [selector, name]) => {
+    async (element, { selector, name, touching }) => {
+      if (touching) {
+        (element as HTMLElement).click();
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
       const svg = element.closest("svg") ?? element.querySelector("svg")!;
       const target = svg.querySelector(selector)!;
       const unit = svg.getBoundingClientRect().width / 280;
@@ -67,6 +77,6 @@ export async function positions(creature: Locator, part: string, keyframes: stri
         return { x: x - rest.x, bottom: bottom - rest.bottom };
       });
     },
-    [part, keyframes] as const,
+    { selector: part, name: keyframes, touching },
   );
 }

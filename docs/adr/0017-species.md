@@ -17,7 +17,6 @@ Les deux derniers stades de la créature V2 (ADR 0016) n'ont pas plu : trop mass
 - **L'espèce est une surprise** : avant l'éclosion, le libellé accessible ne donne que le type d'œuf (« œuf tigré »), l'espèce après seulement (« félin »). L'éclosion aussi n'annonce que l'œuf, encore fermé quand elle commence.
 - **L'éclosion fend chaque œuf** à la hauteur donnée par son dessin (`shell.splitAt`), avec les animations existantes.
 - **`species` est facultatif dans `Creature` et `HatchingEgg`** : sans lui, la V2 s'affiche. Le reste de l'app ne change donc pas avant l'US-21, qui rendra la propriété obligatoire et supprimera les dessins V2.
-
 - **Les animations pivotent autour de l'origine du dessin**, où sont les pieds, et non du bas de sa boîte : celle-ci compte aussi ce qui est masqué par une découpe (ombres, motifs), bien plus grand que la créature. Tout nouveau dessin doit donc être posé sur l'origine.
 
 ## Conséquences
