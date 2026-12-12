@@ -21,8 +21,8 @@ Les deux derniers stades de la créature V2 (ADR 0016) n'ont pas plu : trop mass
 
 ## Conséquences
 
-- Les accessoires ne sont ni dessinés ni annoncés sur une espèce avant l'US-20.
+- Les accessoires se placent d'après la tête de chaque espèce (US-20, voir [0013](0013-wardrobe.md)).
 - Le cadre d'une espèce laisse dépasser le dessin (`overflow: visible`) pour ne pas couper l'adulte quand il saute. Au repos, tout tient dans le cadre (vérifié en e2e).
 - `/demo/creature` ne montre qu'une espèce à la fois, et aucune à l'ouverture, pour rester fluide sur iPhone.
-- Ajouter une espèce : une ligne dans `SPECIES`, un dossier de dessins, ses accessoires.
+- Ajouter une espèce : une ligne dans `SPECIES`, un dossier de dessins avec les mesures de sa tête (`heads`), et un corps qui dessine les trois couches de la tenue (`outfit`).
 - L'icône de l'app garde l'œuf d'origine.

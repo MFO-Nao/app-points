@@ -25,3 +25,13 @@ L'enfant choisit les accessoires que porte sa créature (US-14). Il regarde l'é
 ## Mise à jour (US-17)
 
 Les accessoires suivent le tableau de référence du backlog : la Cape et la Couronne de fleurs sont remplacées par la Fleur et une Couronne dorée. Une tenue enregistrée avec un accessoire disparu est simplement relue sans lui (les identifiants inconnus sont ignorés à la lecture), sans migration.
+
+## Mise à jour (US-20)
+
+Sur les espèces (ADR 0017), les accessoires ne sont plus placés stade par stade : `outfitOf` (`species/outfit.tsx`) les cale sur la tête de la créature, dont chaque espèce donne les mesures à chaque stade (`heads`). Il n'y a donc qu'une règle de placement par accessoire pour les 12 silhouettes, et une tête manquante ne compile pas.
+
+- **Trois couches**, dessinées par le corps à leur profondeur : au cou (l'écharpe, sous la tête, pour ne jamais cacher la bouche), chapeau, visage (lunettes, nœud, fleur).
+- **Sous un chapeau**, la mèche ou la crête n'est pas dessinée. Les grandes cornes et les grands bois dépassent derrière lui ; au stade petit, ils passent devant, sinon il les cacherait.
+- Les e2e vérifient dans le navigateur que rien ne cache les yeux (hors lunettes), la bouche, les oreilles, les cornes ou les bois, et que rien n'est coupé par le cadre.
+
+La V2 garde ses placements par stade (`CreatureAccessories`) jusqu'à l'US-21.
