@@ -20,7 +20,12 @@
 
 .axis::before {
   width: 100%;
-  background: white;
+  background: color-mix(in srgb, var(--foreground) 15%, transparent);
+}
+
+/* Points are being saved: as pale as the buttons. */
+.axis:has(.slider:disabled) {
+  opacity: 0.4;
 }
 
 /* Reaches the middle of the handle, which stops half its width before each end. */

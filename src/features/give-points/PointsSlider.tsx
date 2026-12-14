@@ -10,11 +10,12 @@ type PointsSliderProps = {
 };
 
 const STEP =
-  "flex size-11 shrink-0 touch-manipulation select-none items-center justify-center rounded-full bg-white text-2xl font-extrabold active:scale-95 disabled:opacity-40";
+  "flex size-11 shrink-0 touch-manipulation select-none items-center justify-center rounded-full bg-white text-2xl font-extrabold active:scale-95 disabled:opacity-40 aria-disabled:opacity-40";
 
 /**
  * How many points to give: a slider to get there fast, from 1 to `max`, and a button on each side to
- * stop on the exact number, since one point is narrower than a finger.
+ * stop on the exact number, since one point is narrower than a finger. At each end its button is only
+ * announced as disabled: really disabled, it would lose the focus, and VoiceOver its place.
  */
 export default function PointsSlider({ points, max, disabled, onChange }: PointsSliderProps) {
   const ratio = max > 1 ? (points - 1) / (max - 1) : 1;
@@ -38,8 +39,9 @@ export default function PointsSlider({ points, max, disabled, onChange }: Points
         <button
           type="button"
           aria-label="Un point de moins"
-          disabled={disabled || points <= 1}
-          onClick={() => onChange(points - 1)}
+          disabled={disabled}
+          aria-disabled={points <= 1}
+          onClick={() => onChange(Math.max(1, points - 1))}
           className={STEP}
         >
           −
@@ -62,8 +64,9 @@ export default function PointsSlider({ points, max, disabled, onChange }: Points
         <button
           type="button"
           aria-label="Un point de plus"
-          disabled={disabled || points >= max}
-          onClick={() => onChange(points + 1)}
+          disabled={disabled}
+          aria-disabled={points >= max}
+          onClick={() => onChange(Math.min(max, points + 1))}
           className={STEP}
         >
           +

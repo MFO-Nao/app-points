@@ -104,14 +104,19 @@ test("the slider stops at 1 and at the maximum, one point at a time", async ({ p
   await slideTo(page, sheet, -20);
   await page.mouse.up();
   await expect(shown(sheet)).toHaveText("1 point");
-  await expect(less(sheet)).toBeDisabled();
+  // Pressed at the end, the button does nothing and keeps the focus.
+  await less(sheet).focus();
+  await page.keyboard.press("Enter");
+  await expect(shown(sheet)).toHaveText("1 point");
+  await expect(less(sheet)).toHaveAttribute("aria-disabled", "true");
+  await expect(less(sheet)).toBeFocused();
   await more(sheet).click();
   await expect(shown(sheet)).toHaveText("2 points");
 
   await slideTo(page, sheet, MAX_POINTS_PER_GIFT + 20);
   await page.mouse.up();
   await expect(shown(sheet)).toHaveText(pointsText(MAX_POINTS_PER_GIFT));
-  await expect(more(sheet)).toBeDisabled();
+  await expect(more(sheet)).toHaveAttribute("aria-disabled", "true");
   await points(sheet).press("ArrowLeft");
   await expect(shown(sheet)).toHaveText(pointsText(MAX_POINTS_PER_GIFT - 1));
   await expect(points(sheet)).toHaveAttribute(
@@ -125,11 +130,12 @@ test("sliding neither scrolls the page nor closes the sheet, even when the finge
 }) => {
   const sheet = await openSheet(page);
   const scrolled = await page.evaluate(() => window.scrollY);
-  await slideTo(page, sheet, 20, -400);
+  const target = MAX_POINTS_PER_GIFT - 3;
+  await slideTo(page, sheet, target, -400);
   await page.mouse.up();
 
   await expect(sheet).toBeVisible();
-  await expect(shown(sheet)).toHaveText("20 points");
+  await expect(shown(sheet)).toHaveText(pointsText(target));
   expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
   // No test browser scrolls with a finger: this is what stops Safari from doing it.
   await expect(points(sheet)).toHaveCSS("touch-action", "none");
