@@ -62,7 +62,9 @@ export default function PointsProvider({ children }: { children: ReactNode }) {
         if (stopped) return;
         // Without the children, lower totals could be wrong: keep those on screen and try again.
         if (!upToDate) return schedule(RETRY_DELAY_MS);
-        if (due === childrenDue) childrenDue = 0;
+        // More points went meanwhile: another read is already scheduled, children first again.
+        if (due !== childrenDue) return;
+        childrenDue = 0;
       }
       await load(true);
     }

@@ -153,7 +153,7 @@ test("an outfit being saved is kept when the children are read again meanwhile",
   // A point undone on the other phone: the children are read again.
   fake.realtime.remove("00000000-0000-4000-8000-0000000000e1");
 
-  await expect.poll(() => reads, { timeout: 6000 }).toEqual(["after the save"]);
+  await expect.poll(() => reads.at(-1), { timeout: 6000 }).toBe("after the save");
   await page.waitForLoadState("networkidle");
   await expect(creature(page)).toHaveAccessibleName(wearing(bow));
   await expect(tile(page, bow.label)).toHaveAttribute("aria-pressed", "true");
