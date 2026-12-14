@@ -25,7 +25,7 @@ const OUTFITS = [
 
 /**
  * One species at a time, at every stage and in every color, and its celebrations to replay. Nothing is
- * drawn until one is picked: the three together would animate about two hundred creatures at once,
+ * drawn until one is picked: the three together would animate hundreds of creatures at once,
  * which is a lot for an iPhone.
  */
 export default function SpeciesDemo() {

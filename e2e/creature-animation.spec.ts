@@ -97,11 +97,9 @@ test.describe("with reduced motion", () => {
     const baby = creature(page, `Créature lavande, stade bébé${told}`);
     expect(await animationNames(baby)).toEqual([]);
 
-    await baby.click();
-    await expect(baby.locator('[data-part="heart"]')).toHaveCount(3);
-    await expect(baby.locator("[data-reaction]")).toHaveCount(0);
-    const names = await animationNames(baby);
-    expect(names.length).toBeGreaterThan(0);
-    expect(names.every((name) => name.includes("heart-fade"))).toBe(true);
+    const started = await touch(baby);
+    await expect.poll(() => started("heart-fade")).toBe(3);
+    // Nothing else has moved.
+    expect(await started("")).toBe(3);
   });
 });
