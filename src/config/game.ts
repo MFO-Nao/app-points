@@ -40,15 +40,25 @@ export type SlotId = (typeof SLOTS)[number]["id"];
 /**
  * Accessories a creature earns along the way, between two stages. `threshold` is the total of
  * points that unlocks the accessory: unlocks are derived from the total, never stored. A creature
- * wears one accessory per `slot`: wearing one takes the other off.
+ * wears one accessory per `slot`: wearing one takes the others off.
  */
 export const ACCESSORIES = [
   { id: "bow", label: "Nœud", threshold: 60, slot: "forehead" },
+  { id: "bowtie", label: "Nœud papillon", threshold: 80, slot: "neck" },
   { id: "glasses", label: "Lunettes rondes", threshold: 100, slot: "eyes" },
+  { id: "cap", label: "Casquette", threshold: 125, slot: "head" },
   { id: "beanie", label: "Bonnet", threshold: 200, slot: "head" },
+  { id: "sunglasses", label: "Lunettes de soleil", threshold: 240, slot: "eyes" },
   { id: "flower", label: "Fleur", threshold: 280, slot: "forehead" },
+  { id: "bandana", label: "Foulard", threshold: 340, slot: "neck" },
+  { id: "ladybug", label: "Coccinelle", threshold: 450, slot: "forehead" },
   { id: "scarf", label: "Écharpe", threshold: 500, slot: "neck" },
+  { id: "heart-glasses", label: "Lunettes cœur", threshold: 570, slot: "eyes" },
   { id: "crown", label: "Couronne", threshold: 650, slot: "head" },
+  { id: "hero-mask", label: "Masque de héros", threshold: 725, slot: "eyes" },
+  { id: "star", label: "Étoile", threshold: 900, slot: "forehead" },
+  { id: "medal", label: "Médaille", threshold: 1050, slot: "neck" },
+  { id: "wizard-hat", label: "Chapeau magique", threshold: 1200, slot: "head" },
 ] as const;
 
 export type AccessoryId = (typeof ACCESSORIES)[number]["id"];

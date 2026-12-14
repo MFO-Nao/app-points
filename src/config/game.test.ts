@@ -22,9 +22,9 @@ describe("game config", () => {
     }
   });
 
-  it("has 6 accessories with unique ids, earned between two stages after hatching", () => {
-    expect(ACCESSORIES).toHaveLength(6);
-    expect(new Set(ACCESSORIES.map((accessory) => accessory.id)).size).toBe(6);
+  it("has 16 accessories with unique ids, earned between two stages after hatching", () => {
+    expect(ACCESSORIES).toHaveLength(16);
+    expect(new Set(ACCESSORIES.map((accessory) => accessory.id)).size).toBe(16);
     const stageThresholds: number[] = STAGES.map((stage) => stage.threshold);
     for (let i = 0; i < ACCESSORIES.length; i++) {
       const { threshold } = ACCESSORIES[i];
@@ -36,11 +36,18 @@ describe("game config", () => {
     }
   });
 
-  it("has 4 slots, each with at least one accessory", () => {
+  it("has 4 slots of 4 accessories, each with one to earn before the first growth", () => {
     expect(SLOTS.map(({ id }) => id)).toEqual(["head", "eyes", "neck", "forehead"]);
-    expect(new Set(ACCESSORIES.map(({ slot }) => slot))).toEqual(
-      new Set(SLOTS.map(({ id }) => id)),
-    );
+    for (const { id } of SLOTS) {
+      const accessories = ACCESSORIES.filter(({ slot }) => slot === id);
+      expect(accessories, id).toHaveLength(4);
+      expect(accessories[0].threshold, id).toBeLessThan(STAGES[2].threshold);
+    }
+  });
+
+  it("keeps 3 accessories to earn once the creature is an adult", () => {
+    const adult = STAGES[STAGES.length - 1].threshold;
+    expect(ACCESSORIES.filter(({ threshold }) => threshold > adult)).toHaveLength(3);
   });
 
   it("has 6 palettes with unique ids and valid hex colors", () => {

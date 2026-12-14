@@ -14,7 +14,10 @@ const FILE = "src/config/game.ts";
 // by position; it must have as many values as the file has entries.
 const OTHER_VALUES = {
   STAGES: { key: "threshold", values: [0, 20, 120, 300, 600] },
-  ACCESSORIES: { key: "threshold", values: [40, 90, 160, 250, 380, 520] },
+  ACCESSORIES: {
+    key: "threshold",
+    values: [40, 55, 90, 110, 160, 190, 250, 280, 330, 380, 430, 520, 560, 700, 800, 950],
+  },
 };
 
 // Single values, replaced as written in the file.
