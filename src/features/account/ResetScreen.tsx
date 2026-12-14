@@ -27,7 +27,14 @@ export default function ResetScreen() {
     () => void refresh().then((upToDate) => setChecked(upToDate ? "yes" : "failed")),
     [refresh],
   );
-  useEffect(check, [check]);
+  useEffect(() => {
+    check();
+    // Next.js keeps the screens it leaves, hidden, with their state: start afresh next time.
+    return () => {
+      setChecked("loading");
+      setDone(false);
+    };
+  }, [check]);
   useEffect(() => {
     if (done) doneMessage.current?.focus();
   }, [done]);

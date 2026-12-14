@@ -14,7 +14,7 @@ const erase = (page: Page) => page.getByRole("button", { name: "Tout effacer" })
 const alert = (page: Page) => page.getByRole("main").getByRole("alert");
 
 async function openReset(page: Page) {
-  await page.getByRole("link", { name: "Réglages" }).click();
+  await page.getByRole("link", { name: "Réglages", exact: true }).click();
   await page.getByRole("link", { name: /^Remettre à zéro/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Remettre à zéro" })).toBeVisible();
 }
@@ -35,7 +35,7 @@ test("a parent erases every child, then starts over in the same family", async (
   expect(fake.resets).toBe(1);
   await page.getByRole("link", { name: "Retour à l'accueil" }).click();
   await expect(page.getByText(/Ajoute ton premier enfant/)).toBeVisible();
-  await page.getByRole("link", { name: "Réglages" }).click();
+  await page.getByRole("link", { name: "Réglages", exact: true }).click();
   await expect(page.getByTestId("family-code")).toHaveText(FAMILY_CODE);
 });
 
@@ -96,6 +96,26 @@ test("a child added on the other phone is named before being erased", async ({ p
   fake.children.list.push({ accessories: [], species: "dragon", ...TOM });
   await openReset(page);
   await expect(page.getByText(/\(Léa et Tom\)/)).toBeVisible();
+});
+
+test("the screen starts afresh each time: the word is never left typed, nor the last reset shown", async ({
+  page,
+}) => {
+  const fake = await signIn(page);
+  await openReset(page);
+  await word(page).fill("EFFACER");
+  await page.getByRole("link", { name: "Retour aux réglages" }).click();
+  await page.getByRole("link", { name: /^Remettre à zéro/ }).click();
+  await expect(word(page)).toHaveValue("");
+
+  await word(page).fill("EFFACER");
+  await erase(page).click();
+  await page.getByRole("link", { name: "Retour à l'accueil" }).click();
+  // Added since, here or on the other phone.
+  fake.children.list.push({ accessories: [], species: "dragon", ...TOM });
+  await openReset(page);
+  await expect(page.getByText(/\(Tom\) seront effacés/)).toBeVisible();
+  await expect(word(page)).toHaveValue("");
 });
 
 test("without the family or its children, nothing can be erased until they are read", async ({
