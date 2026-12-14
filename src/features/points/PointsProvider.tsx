@@ -11,6 +11,9 @@ import { PointsContext, type PointsState } from "./PointsContext";
 /** Changes often come in bursts: read the totals once after the last one. */
 const REFRESH_DELAY_MS = 300;
 
+/** How long to wait before reading the children again when they could not be read. */
+const RETRY_DELAY_MS = 5000;
+
 /**
  * Loads each child's total once for every parent page, adds the points given here, and keeps the
  * totals in step with the other parent's phone (Realtime) and after the app comes back to the front.
@@ -43,28 +46,40 @@ export default function PointsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let removed = false;
+    let stopped = false;
+    // Points may have gone because the other parent started over. The children are then read first,
+    // so that erased ones leave the screen instead of going back to their egg.
+    let childrenFirst = false;
+    function schedule(delay: number) {
+      clearTimeout(timer);
+      timer = setTimeout(() => void read(), delay);
+    }
     async function read() {
-      // Points also go when the other parent starts over: read the children first, so that erased
-      // ones leave the screen instead of going back to their egg.
-      if (removed) {
-        removed = false;
-        await refreshChildren();
+      if (childrenFirst) {
+        childrenFirst = false;
+        const upToDate = await refreshChildren();
+        if (stopped) return;
+        if (!upToDate) {
+          // Without the children, lower totals could be wrong: keep those on screen and try again.
+          childrenFirst = true;
+          return schedule(RETRY_DELAY_MS);
+        }
       }
       await load(true);
     }
-    const refresh = (change?: PointsChange) => {
-      removed ||= change === "removed";
-      clearTimeout(timer);
-      timer = setTimeout(() => void read(), REFRESH_DELAY_MS);
+    const refresh = (change: PointsChange) => {
+      // Only new points are sure to come without anything erased.
+      childrenFirst ||= change !== "given";
+      schedule(REFRESH_DELAY_MS);
     };
     // iOS pauses an app in the background and drops its connection: catch up when it is back.
     const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState === "visible") refresh("reconnected");
     };
     const stop = pointsRepository.watchPoints(family.id, refresh);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      stopped = true;
       clearTimeout(timer);
       stop();
       document.removeEventListener("visibilitychange", onVisible);

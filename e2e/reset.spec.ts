@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn, signInToChild } from "./support/auth";
+import { signIn, signInToChild, type FakeAuth } from "./support/auth";
 import { LEA } from "./support/children";
 import { EXISTING_FAMILY, FAMILY_CODE } from "./support/family";
 
@@ -98,31 +98,99 @@ test("a child added on the other phone is named before being erased", async ({ p
   await expect(page.getByText(/\(Léa et Tom\)/)).toBeVisible();
 });
 
-test("the other phone loses the children too, without showing them back as eggs", async ({
+test("without the family or its children, nothing can be erased until they are read", async ({
   page,
 }) => {
-  const fake = await signInToChild(page, { points: [{ child_id: LEA.id, points: 12 }] });
-  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
-  await expect(page.getByTestId("total")).toHaveText("12 pts");
-  // Every total the screen shows from now on.
-  await page.evaluate(() => {
-    const seen: string[] = [];
-    Object.assign(window, { seen });
-    new MutationObserver(() => {
-      const total = document.querySelector('[data-testid="total"]')?.textContent;
-      if (total) seen.push(total);
-    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  await signIn(page);
+  const failing = new Set(["families", "children"]);
+  for (const table of [...failing]) {
+    await page.route(`**/rest/v1/${table}*`, (route) =>
+      failing.has(table)
+        ? route.fulfill({ status: 400, json: { message: "boom" } })
+        : route.fallback(),
+    );
+  }
+  await openReset(page);
+  await expect(alert(page)).toHaveText(/enfants de ta famille n'ont pas pu être lus/);
+  await expect(erase(page)).toHaveCount(0);
+  failing.delete("children");
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  // The children are there, the family still is not.
+  await expect(alert(page)).toHaveText(/Un problème est survenu/);
+  await expect(erase(page)).toHaveCount(0);
+  failing.delete("families");
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByText(/\(Léa\)/)).toBeVisible();
+  await expect(erase(page)).toBeVisible();
+});
+
+test.describe("the other phone loses the children too, without showing them back as eggs", () => {
+  /** Léa's screen, open on this phone, remembering every total it shows from now on. */
+  async function watchLea(page: Page): Promise<FakeAuth> {
+    const fake = await signInToChild(page, { points: [{ child_id: LEA.id, points: 12 }] });
+    await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+    await expect(page.getByTestId("total")).toHaveText("12 pts");
+    // The reads made when the connection opens are over.
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      Object.assign(window, { seen });
+      new MutationObserver(() => {
+        const total = document.querySelector('[data-testid="total"]')?.textContent;
+        if (total) seen.push(total);
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+    return fake;
+  }
+
+  /** The other parent starts over; returns the id of Léa's point. */
+  function eraseElsewhere(fake: FakeAuth): string {
+    const [erased] = fake.points.events.splice(0);
+    fake.children.list.length = 0;
+    return erased.id;
+  }
+
+  async function expectGone(page: Page) {
+    await expect(page.getByText("Cet enfant n'est pas dans ta famille.")).toBeVisible({
+      timeout: 12_000,
+    });
+    const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+    expect(seen.filter((total) => total !== "12 pts")).toEqual([]);
+    await page.getByRole("link", { name: "Retour aux enfants" }).click();
+    await expect(page.getByText(/Ajoute ton premier enfant/)).toBeVisible();
+  }
+
+  test("when the app is open", async ({ page }) => {
+    const fake = await watchLea(page);
+    fake.realtime.remove(eraseElsewhere(fake));
+    await expectGone(page);
   });
 
-  const [erased] = fake.points.events.splice(0);
-  fake.children.list.length = 0;
-  fake.realtime.remove(erased.id);
-
-  await expect(page.getByText("Cet enfant n'est pas dans ta famille.")).toBeVisible({
-    timeout: 5000,
+  test("when the children cannot be read at first", async ({ page }) => {
+    const fake = await watchLea(page);
+    let failures = 1;
+    await page.route("**/rest/v1/children*", (route) =>
+      failures-- > 0 ? route.fulfill({ status: 400, json: { message: "boom" } }) : route.fallback(),
+    );
+    fake.realtime.remove(eraseElsewhere(fake));
+    await expectGone(page);
   });
-  const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
-  expect(seen).not.toContain("0 pt");
-  await page.getByRole("link", { name: "Retour aux enfants" }).click();
-  await expect(page.getByText(/Ajoute ton premier enfant/)).toBeVisible();
+
+  test("when the connection was down", async ({ page }) => {
+    const fake = await watchLea(page);
+    eraseElsewhere(fake);
+    await fake.realtime.drop();
+    await expectGone(page);
+  });
+
+  test("when the app comes back to the front on a slow network", async ({ page }) => {
+    const fake = await watchLea(page);
+    await page.route("**/rest/v1/children*", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      return route.fallback();
+    });
+    eraseElsewhere(fake);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expectGone(page);
+  });
 });

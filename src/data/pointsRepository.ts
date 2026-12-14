@@ -56,7 +56,7 @@ type DataClient = Pick<SupabaseClient, "from" | "channel" | "removeChannel" | "a
 
 /**
  * Why the points may have changed: given, removed (undone, or erased with their child), or unknown
- * after the connection was down.
+ * after the connection was down or the app was in the background.
  */
 export type PointsChange = "given" | "removed" | "reconnected";
 

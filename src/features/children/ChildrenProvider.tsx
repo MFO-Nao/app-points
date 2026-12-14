@@ -28,20 +28,29 @@ export default function ChildrenProvider({ children }: { children: ReactNode }) 
   const [state, setState] = useState<ChildrenState>({ status: "loading" });
   // Only the latest read is shown, and no read sent before an outfit change can undo it.
   const latest = useRef(0);
+  // The read whose answer will be shown, for those who wait for an older one.
+  const reading = useRef<Promise<boolean>>(Promise.resolve(false));
   // The outfit saves waiting or on their way, chained in the order of the taps.
   const saving = useRef<Promise<unknown>>(Promise.resolve());
 
-  const load = useCallback(async (silent: boolean) => {
+  const load = useCallback((silent: boolean) => {
     const request = ++latest.current;
-    const result = await childrenRepository.listChildren();
-    if (request !== latest.current) return;
-    setState((current) => {
-      if (result.ok) return { status: "ready", children: result.value };
-      // A background read that fails keeps the list on screen.
-      return silent && current.status === "ready"
-        ? current
-        : { status: "failed", reason: result.reason };
-    });
+    async function run(): Promise<boolean> {
+      const result = await childrenRepository.listChildren();
+      // Another read has left since, or an outfit change made this one useless.
+      if (request !== latest.current) return reading.current === read ? false : reading.current;
+      setState((current) => {
+        if (result.ok) return { status: "ready", children: result.value };
+        // A background read that fails keeps the list on screen.
+        return silent && current.status === "ready"
+          ? current
+          : { status: "failed", reason: result.reason };
+      });
+      return result.ok;
+    }
+    const read = run();
+    reading.current = read;
+    return read;
   }, []);
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PRIMARY } from "@/components/ui/formStyles";
 import { accountRepository } from "@/data/accountRepository";
 import { useChildren } from "@/features/children/ChildrenContext";
@@ -17,11 +17,17 @@ const names = new Intl.ListFormat("fr", { type: "conjunction" });
 export default function ResetScreen() {
   const { state, refresh, reload } = useChildren();
   const { reload: reloadPoints } = usePoints();
+  // Whether the children shown are those of the family right now.
+  const [checked, setChecked] = useState<"loading" | "yes" | "failed">("loading");
   const [done, setDone] = useState(false);
   const doneMessage = useRef<HTMLParagraphElement>(null);
 
   // The other parent may have added a child since the list was read.
-  useEffect(() => void refresh(), [refresh]);
+  const check = useCallback(
+    () => void refresh().then((upToDate) => setChecked(upToDate ? "yes" : "failed")),
+    [refresh],
+  );
+  useEffect(check, [check]);
   useEffect(() => {
     if (done) doneMessage.current?.focus();
   }, [done]);
@@ -38,15 +44,33 @@ export default function ResetScreen() {
       </AccountPage>
     );
   }
-  if (state.status === "loading") {
+  if (checked === "failed") {
+    return (
+      <AccountPage title={TITLE}>
+        <p role="alert" className="text-danger font-bold">
+          Les enfants de ta famille n&apos;ont pas pu être lus.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setChecked("loading");
+            check();
+          }}
+          className={PRIMARY}
+        >
+          Réessayer
+        </button>
+      </AccountPage>
+    );
+  }
+  if (checked === "loading" || state.status !== "ready") {
     return (
       <AccountPage title={TITLE}>
         <div className="flex-1" aria-busy="true" />
       </AccountPage>
     );
   }
-  const firstNames = state.status === "ready" ? state.children.map((c) => c.firstName) : null;
-  if (firstNames?.length === 0) {
+  if (state.children.length === 0) {
     return (
       <AccountPage title={TITLE}>
         <p className="text-lg">Il n&apos;y a aucun enfant dans ta famille : rien à effacer.</p>
@@ -60,8 +84,9 @@ export default function ResetScreen() {
           <>
             <div className="flex flex-col gap-3 text-lg">
               <p>
-                Tous les enfants de ta famille{firstNames && ` (${names.format(firstNames)})`}{" "}
-                seront effacés, avec leurs points et leurs accessoires.
+                Tous les enfants de ta famille (
+                {names.format(state.children.map((child) => child.firstName))}) seront effacés, avec
+                leurs points et leurs accessoires.
               </p>
               {family.parentCount > 1 && (
                 <p className="font-bold">L&apos;autre parent les perdra aussi.</p>

@@ -15,6 +15,8 @@ export type FakeRealtime = {
   insert(record: Record<string, unknown>): void;
   /** Announces that a point_events row was deleted (undone). */
   remove(id: string): void;
+  /** Cuts the connection, as a change of network does: the app connects again by itself. */
+  drop(): Promise<void>;
   /** How many channels the app is listening to now. */
   joined(): number;
 };
@@ -74,6 +76,12 @@ export async function fakeSupabaseRealtime(page: Page): Promise<FakeRealtime> {
     insert: (record) => send("INSERT", { record }),
     // Like Supabase: a deleted row only carries its id.
     remove: (id) => send("DELETE", { old_record: { id } }),
+    drop: async () => {
+      channels.length = 0;
+      const open = [...sockets];
+      sockets.clear();
+      await Promise.all(open.map((ws) => ws.close({ code: 1012 })));
+    },
     joined: () => channels.length,
   };
 }
