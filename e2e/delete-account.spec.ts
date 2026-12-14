@@ -8,7 +8,7 @@ const remove = (page: Page) => page.getByRole("button", { name: "Supprimer mon c
 const alert = (page: Page) => page.getByRole("main").getByRole("alert");
 
 async function openDeletion(page: Page) {
-  await page.getByRole("link", { name: "Réglages" }).click();
+  await page.getByRole("link", { name: "Réglages", exact: true }).click();
   await page.getByRole("link", { name: /^Supprimer mon compte/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Supprimer mon compte" })).toBeVisible();
 }
@@ -65,6 +65,11 @@ test("nothing is deleted without the word", async ({ page }) => {
     await remove(page).click();
     await expect(alert(page)).toHaveText("Rien n'a changé : écris d'abord SUPPRIMER.");
   }
+  // Nor does a word typed, then left there, wait for the next visit.
+  await word(page).fill("SUPPRIMER");
+  await page.getByRole("link", { name: "Retour aux réglages" }).click();
+  await page.getByRole("link", { name: /^Supprimer mon compte/ }).click();
+  await expect(word(page)).toHaveValue("");
   expect(fake.account.deletions).toBe(0);
 });
 
