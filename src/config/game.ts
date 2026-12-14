@@ -1,11 +1,11 @@
-// All game values live here: stages, accessories, thresholds, palettes and categories.
+// All game values live here: stages, accessories, thresholds, palettes and the most points in a gift.
 // Changing a value here must not require any other code change.
 //
 // To change the rhythm of the game, edit the thresholds and points below, then run
 // `npm test` and `npm run check:config`. The config test (game.test.ts) checks the rules:
 // - stage thresholds start at 0 and go up;
 // - accessory thresholds go up, after hatching, never on a stage threshold;
-// - category points are whole numbers above 0;
+// - MAX_POINTS_PER_GIFT is a whole number above 0;
 // - the egg cracks part of the way to hatching (EGG_CRACK_RATIO between 0 and 1).
 // Stages and unlocked accessories are derived from the total: nothing stored needs updating.
 // Only UNDO_WINDOW_MINUTES is also written in the database (see its comment).
@@ -75,15 +75,21 @@ export const PALETTES = [
 export type PaletteId = (typeof PALETTES)[number]["id"];
 export type Palette = (typeof PALETTES)[number];
 
-/** Behaviors a parent can reward. Each one is worth a fixed number of points. */
-export const CATEGORIES = [
-  { id: "tidy-room", label: "Ranger sa chambre", points: 10 },
-  { id: "first-time-listening", label: "Écouter du premier coup", points: 10 },
-  { id: "heart", label: "Coup de cœur", points: 10 },
-] as const;
+/**
+ * The most points a parent can give at once. It keeps the pace of the game, and a slip of the finger
+ * (100 for 10) from making the creature grow at once.
+ */
+export const MAX_POINTS_PER_GIFT = 50;
 
-export type CategoryId = (typeof CATEGORIES)[number]["id"];
-export type Category = (typeof CATEGORIES)[number];
+/**
+ * What points were given for before parents wrote the reason themselves. No longer offered: they
+ * only name those points in the history.
+ */
+export const PAST_CATEGORIES = [
+  { id: "tidy-room", label: "Ranger sa chambre" },
+  { id: "first-time-listening", label: "Écouter du premier coup" },
+  { id: "heart", label: "Coup de cœur" },
+] as const;
 
 /**
  * A point given by mistake can be undone for this long after it was given (the only way points

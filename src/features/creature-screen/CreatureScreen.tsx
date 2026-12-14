@@ -4,17 +4,18 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
 import { PRIMARY } from "@/components/ui/formStyles";
+import { pointsText, shortPointsText } from "@/components/ui/pointsText";
 import ProgressGauge from "@/components/ui/ProgressGauge";
 import {
   ACCESSORIES,
   type AccessoryId,
-  type CategoryId,
   EGG_CRACK_RATIO,
   PALETTES,
   type StageId,
   STAGES,
 } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
+import type { Gift } from "@/data/pointsRepository";
 import { accessoriesCrossed } from "@/domain/accessories";
 import { isAboutToHatch, progressFor, stagesToCelebrate } from "@/domain/progress";
 import { toggleAccessory, wornAccessories } from "@/domain/wardrobe";
@@ -98,7 +99,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const hatching = celebrations.some(({ kind, id }) => kind === "stage" && id === BABY.id);
   const closeCelebration = () => setCelebrations((queue) => queue.slice(1));
   const remaining = next
-    ? `Encore ${pointsToNext} points avant ${next.label}`
+    ? `Encore ${pointsText(pointsToNext)} avant ${next.label}`
     : "Forme finale atteinte";
 
   function openSheet() {
@@ -112,12 +113,12 @@ export default function CreatureScreen({ child }: { child: Child }) {
     if (!result.ok) setWardrobeError(WARDROBE_MESSAGES[result.reason]);
   }
 
-  async function give(categoryId: CategoryId) {
+  async function give(gift: Gift) {
     if (sendingNow.current) return;
     sendingNow.current = true;
     setSending(true);
     setError(null);
-    const result = await givePoints(child.id, categoryId);
+    const result = await givePoints(child.id, gift);
     sendingNow.current = false;
     setSending(false);
     // Nothing was saved: the sheet stays open so the parent can try again.
@@ -159,7 +160,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
         <p className="flex items-baseline justify-between">
           <span className="text-2xl font-extrabold">{stage.label}</span>
           <span className="text-foreground/70 text-lg font-bold" data-testid="total">
-            {total} pts
+            {shortPointsText(total ?? 0)}
           </span>
         </p>
         <ProgressGauge
@@ -189,7 +190,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
         busy={sending}
         error={error}
         onClose={() => setSheetOpen(false)}
-        onGive={(categoryId) => void give(categoryId)}
+        onGive={(gift) => void give(gift)}
       />
       {celebration?.kind === "stage" && (
         <EvolutionCelebration

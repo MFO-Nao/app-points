@@ -1,18 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CATEGORIES, STAGES } from "../src/config/game";
+import { STAGES } from "../src/config/game";
 import { watch } from "./support/animations";
 import { signInToChild, type FakeAuth } from "./support/auth";
 import { cardName, LEA } from "./support/children";
+import { give, GIFT } from "./support/points";
 
 const OTHER_PARENT = "00000000-0000-4000-8000-000000000002";
-const category = CATEGORIES[0];
 const total = (page: Page) => page.getByTestId("total");
 
 /** The other parent gives points: the database gets the row and Realtime announces it. */
-function otherParentGives(fake: FakeAuth, points = category.points) {
+function otherParentGives(fake: FakeAuth, points = GIFT.points) {
   const row = fake.points.add({
     child_id: LEA.id,
-    category_id: category.id,
     points,
     given_by: OTHER_PARENT,
   });
@@ -28,21 +27,21 @@ test("points given on the other phone show up within 5 seconds, and the creature
 }) => {
   const fake = await signInToChild(page);
   await waitForRealtime(fake);
-  await expect(total(page)).toHaveText("0 pts");
+  await expect(total(page)).toHaveText("0 pt");
   const started = await watch(page.getByRole("button", { name: /^Créature / }));
 
   otherParentGives(fake);
 
-  await expect(total(page)).toHaveText(`${category.points} pts`, { timeout: 5000 });
+  await expect(total(page)).toHaveText(`${GIFT.points} pts`, { timeout: 5000 });
   // An egg wobbles when it reacts.
   await expect.poll(() => started("wobble")).toBe(1);
 });
 
 test("a stage crossed on the other phone is celebrated here too", async ({ page }) => {
   const baby = STAGES[1];
-  const start = baby.threshold - category.points;
+  const start = baby.threshold - GIFT.points;
   const fake = await signInToChild(page, {
-    points: [{ child_id: LEA.id, category_id: category.id, points: start }],
+    points: [{ child_id: LEA.id, points: start }],
   });
   await waitForRealtime(fake);
   await expect(total(page)).toHaveText(`${start} pts`);
@@ -59,17 +58,13 @@ test("points given here are counted once, even when Realtime announces them too"
 }) => {
   const fake = await signInToChild(page);
   await waitForRealtime(fake);
-  await page.getByRole("button", { name: "Donner des points" }).click();
-  await page
-    .getByRole("dialog", { name: "Donner des points" })
-    .getByRole("button", { name: new RegExp(`^${category.label}`) })
-    .click();
-  await expect(total(page)).toHaveText(`${category.points} pts`);
+  await give(page);
+  await expect(total(page)).toHaveText(`${GIFT.points} pts`);
 
   // The database announces the row this phone just saved.
   fake.realtime.insert({ ...fake.points.events[0], given_by: "self" });
   await page.waitForTimeout(1000);
-  await expect(total(page)).toHaveText(`${category.points} pts`);
+  await expect(total(page)).toHaveText(`${GIFT.points} pts`);
 });
 
 test("coming back to the front catches up on points missed in the background", async ({ page }) => {
@@ -77,10 +72,10 @@ test("coming back to the front catches up on points missed in the background", a
   await waitForRealtime(fake);
 
   // Given while this phone slept: no Realtime message reached it.
-  fake.points.add({ child_id: LEA.id, category_id: category.id, points: category.points });
+  fake.points.add({ child_id: LEA.id, points: GIFT.points });
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 
-  await expect(total(page)).toHaveText(`${category.points} pts`, { timeout: 5000 });
+  await expect(total(page)).toHaveText(`${GIFT.points} pts`, { timeout: 5000 });
 });
 
 test("the home page follows the other phone too", async ({ page }) => {
@@ -91,7 +86,7 @@ test("the home page follows the other phone too", async ({ page }) => {
   otherParentGives(fake);
 
   await expect(page.getByRole("link", { name: /^Léa/ })).toHaveAccessibleName(
-    cardName("Léa", category.points),
+    cardName("Léa", GIFT.points),
     { timeout: 5000 },
   );
 });
@@ -100,10 +95,10 @@ test("a background read that fails keeps the totals on screen, and the next one 
   page,
 }) => {
   const fake = await signInToChild(page, {
-    points: [{ child_id: LEA.id, category_id: category.id, points: category.points }],
+    points: [{ child_id: LEA.id, points: GIFT.points }],
   });
   await waitForRealtime(fake);
-  await expect(total(page)).toHaveText(`${category.points} pts`);
+  await expect(total(page)).toHaveText(`${GIFT.points} pts`);
   let failing = true;
   await page.route("**/rest/v1/child_points*", (route) =>
     failing ? route.fulfill({ status: 500, json: { message: "boom" } }) : route.fallback(),
@@ -114,10 +109,10 @@ test("a background read that fails keeps the totals on screen, and the next one 
   );
   otherParentGives(fake);
   await failedRead;
-  await expect(total(page)).toHaveText(`${category.points} pts`);
+  await expect(total(page)).toHaveText(`${GIFT.points} pts`);
   await expect(page.getByRole("alert").filter({ hasText: "problème" })).toHaveCount(0);
 
   failing = false;
   otherParentGives(fake);
-  await expect(total(page)).toHaveText(`${3 * category.points} pts`, { timeout: 5000 });
+  await expect(total(page)).toHaveText(`${3 * GIFT.points} pts`, { timeout: 5000 });
 });

@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ACCESSORIES, CATEGORIES, STAGES } from "../src/config/game";
+import { ACCESSORIES, STAGES } from "../src/config/game";
 import { SOUNDS, type SoundName } from "../src/features/sound/sounds";
 import { fakeAudio } from "./support/audio";
 import { openChild, signIn, signInToChild } from "./support/auth";
 import { LEA } from "./support/children";
+import { give, GIFT } from "./support/points";
 
-const category = CATEGORIES[0];
 const [bow] = ACCESSORIES;
 const baby = STAGES[1];
 
@@ -14,16 +14,8 @@ const notes = (...names: SoundName[]) =>
   names.flatMap((name) => SOUNDS[name].map((note) => note.frequency));
 
 const startingWith = (points: number) => ({
-  points: [{ child_id: LEA.id, category_id: category.id, points }],
+  points: [{ child_id: LEA.id, points }],
 });
-
-async function give(page: Page) {
-  await page.getByRole("button", { name: "Donner des points" }).click();
-  await page
-    .getByRole("dialog", { name: "Donner des points" })
-    .getByRole("button", { name: new RegExp(`^${category.label}`) })
-    .click();
-}
 
 const creature = (page: Page) => page.getByRole("button", { name: /^Créature / });
 
@@ -36,7 +28,7 @@ test("touching the creature plays a pop", async ({ page }) => {
 
 test("a new stage plays the fanfare, a new accessory the chime", async ({ page }) => {
   const audio = await fakeAudio(page);
-  await signInToChild(page, startingWith(baby.threshold - category.points));
+  await signInToChild(page, startingWith(baby.threshold - GIFT.points));
   await give(page);
   await expect(page.getByRole("dialog", { name: "Ton œuf a éclos !" })).toBeVisible();
   // The fanfare plays after the points are saved, out of the touch: the audio was started
@@ -48,8 +40,7 @@ test("a new stage plays the fanfare, a new accessory the chime", async ({ page }
 
   const before = (await audio.played()).length;
   // From the baby stage to the first accessory.
-  for (let total = baby.threshold; total < bow.threshold; total += category.points)
-    await give(page);
+  for (let total = baby.threshold; total < bow.threshold; total += GIFT.points) await give(page);
   await expect(page.getByRole("dialog", { name: "Nouvel accessoire !" })).toBeVisible();
   await expect.poll(async () => (await audio.played()).slice(before)).toEqual(notes("accessory"));
 });

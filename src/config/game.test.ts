@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   ACCESSORIES,
-  CATEGORIES,
   EGG_CRACK_RATIO,
+  MAX_POINTS_PER_GIFT,
   PALETTES,
+  PAST_CATEGORIES,
   SPECIES,
   STAGES,
   UNDO_WINDOW_MINUTES,
@@ -58,13 +59,17 @@ describe("game config", () => {
     }
   });
 
-  it("has 3 categories with unique ids, each worth a positive whole number of points", () => {
-    expect(CATEGORIES).toHaveLength(3);
-    expect(new Set(CATEGORIES.map((category) => category.id)).size).toBe(3);
-    for (const category of CATEGORIES) {
-      expect(Number.isInteger(category.points)).toBe(true);
-      expect(category.points).toBeGreaterThan(0);
-    }
+  it("caps a gift at a whole number of points", () => {
+    expect(Number.isInteger(MAX_POINTS_PER_GIFT)).toBe(true);
+    expect(MAX_POINTS_PER_GIFT).toBeGreaterThan(0);
+  });
+
+  it("still names the categories of the points given before", () => {
+    expect(PAST_CATEGORIES.map(({ id }) => id)).toEqual([
+      "tidy-room",
+      "first-time-listening",
+      "heart",
+    ]);
   });
 
   it("cracks the egg part of the way to hatching, never at the start nor once hatched", () => {

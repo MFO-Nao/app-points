@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { CategoryId } from "@/config/game";
 import { browserStorage } from "@/data/browserStorage";
 import { forgetLocalPoints } from "@/data/legacyLocalPoints";
-import { pointsRepository } from "@/data/pointsRepository";
+import { pointsRepository, type Gift } from "@/data/pointsRepository";
 import { useFamily } from "@/features/family/FamilyContext";
 import { PointsContext, type PointsState } from "./PointsContext";
 
@@ -66,8 +65,8 @@ export default function PointsProvider({ children }: { children: ReactNode }) {
         setState({ status: "loading" });
         void load(false);
       },
-      async give(childId: string, categoryId: CategoryId) {
-        const result = await pointsRepository.givePoints(childId, categoryId);
+      async give(childId: string, gift: Gift) {
+        const result = await pointsRepository.givePoints(childId, gift);
         if (result.ok) {
           // Reads already on their way may not include these points: their answers are ignored.
           latest.current++;

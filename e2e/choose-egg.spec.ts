@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CATEGORIES, PALETTES, SPECIES, STAGES } from "../src/config/game";
+import { PALETTES, SPECIES, STAGES } from "../src/config/game";
 import { openChild, signIn } from "./support/auth";
 import { creatureName } from "./support/creature";
+import { give, GIFT } from "./support/points";
 
 const [egg, baby, small] = STAGES;
-const category = CATEGORIES[0];
 
 /** Everything written or read aloud on the page: texts, then names given to images and buttons. */
 async function told(page: Page) {
@@ -19,14 +19,6 @@ async function told(page: Page) {
 async function expectNoSpoiler(page: Page) {
   const text = await told(page);
   for (const { label } of SPECIES) expect(text).not.toContain(label.toLowerCase());
-}
-
-async function give(page: Page) {
-  await page.getByRole("button", { name: "Donner des points" }).click();
-  await page
-    .getByRole("dialog", { name: "Donner des points" })
-    .getByRole("button", { name: new RegExp(`^${category.label}`) })
-    .click();
 }
 
 /** Reads the stages the child's creature has been drawn at since now, however briefly. */
@@ -68,9 +60,9 @@ for (const [index, species] of SPECIES.entries()) {
     const [zoe] = fake.children.list;
     expect(zoe).toMatchObject({ species: species.id, color: color.id });
     // All the points but the last ones before hatching, given earlier.
-    const missing = baby.threshold - category.points;
+    const missing = baby.threshold - GIFT.points;
     if (missing > 0) {
-      fake.points.add({ child_id: zoe.id, category_id: category.id, points: missing });
+      fake.points.add({ child_id: zoe.id, points: missing });
       await page.reload();
     }
     await openChild(page, "Zoé");
@@ -97,9 +89,7 @@ for (const [index, species] of SPECIES.entries()) {
 
     // It grows up as the same species, here and on the home page.
     const next = small.threshold - baby.threshold;
-    fake.realtime.insert(
-      fake.points.add({ child_id: zoe.id, category_id: category.id, points: next }),
-    );
+    fake.realtime.insert(fake.points.add({ child_id: zoe.id, points: next }));
     const grown = page.getByRole("dialog", { name: "Ta créature a grandi !" });
     await expect(
       grown.getByRole("img", { name: new RegExp(`, ${species.label}$`, "i") }),
@@ -116,9 +106,7 @@ test("points that lead past the baby stage still show the hatching first", async
   const behind = await stagesShown(page);
   const [lea] = fake.children.list;
   // Given on the other phone, all at once.
-  fake.realtime.insert(
-    fake.points.add({ child_id: lea.id, category_id: category.id, points: small.threshold }),
-  );
+  fake.realtime.insert(fake.points.add({ child_id: lea.id, points: small.threshold }));
   const dialog = page.getByRole("dialog", { name: "Ton œuf a éclos !" });
   const reveal = SPECIES.find(({ id }) => id === lea.species)!.reveal;
   await expect(dialog.getByTestId("celebration-species")).toHaveText(reveal);

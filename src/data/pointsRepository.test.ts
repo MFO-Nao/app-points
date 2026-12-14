@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { CATEGORIES } from "@/config/game";
+import { MAX_POINTS_PER_GIFT } from "@/config/game";
 import { createPointsRepository, HISTORY_PAGE_SIZE } from "./pointsRepository";
 
 const LEA = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
@@ -32,11 +32,14 @@ function fakeClient(response: Response | Error) {
   return { client, builder, repository: createPointsRepository(() => client as never) };
 }
 
+const GIFT = { points: 1, reason: "A mis la table" };
+
 const row = {
   id: EVENT_ID,
   child_id: LEA,
-  category_id: CATEGORIES[0].id,
-  points: CATEGORIES[0].points,
+  category_id: "free",
+  reason: GIFT.reason,
+  points: GIFT.points,
   given_by: PARENT,
   given_at: "2026-12-09T14:00:00.000Z",
 };
@@ -76,18 +79,16 @@ describe("pointsRepository.listTotals", () => {
 });
 
 describe("pointsRepository.givePoints", () => {
-  it("sends the child, the category and its points from the game config, nothing else", async () => {
-    const category = CATEGORIES[1];
-    const { client, builder, repository } = fakeClient(
-      ok({ ...row, category_id: category.id, points: category.points }, 201),
-    );
-    expect(await repository.givePoints(LEA, category.id)).toEqual({
+  it("sends the child, the points and the reason without useless spaces, nothing else", async () => {
+    const { client, builder, repository } = fakeClient(ok(row, 201));
+    expect(await repository.givePoints(LEA, { ...GIFT, reason: "  A mis  la table " })).toEqual({
       ok: true,
       value: {
         id: EVENT_ID,
         childId: LEA,
-        categoryId: category.id,
-        points: category.points,
+        categoryId: "free",
+        reason: GIFT.reason,
+        points: GIFT.points,
         givenBy: PARENT,
         givenAt: row.given_at,
       },
@@ -95,42 +96,44 @@ describe("pointsRepository.givePoints", () => {
     expect(client.from).toHaveBeenCalledWith("point_events");
     expect(builder.insert).toHaveBeenCalledWith({
       child_id: LEA,
-      category_id: category.id,
-      points: category.points,
+      points: GIFT.points,
+      reason: GIFT.reason,
     });
     expect(builder.select).toHaveBeenCalledWith(
-      "id, child_id, category_id, points, given_by, given_at",
+      "id, child_id, category_id, reason, points, given_by, given_at",
     );
   });
 
-  it("refuses a category the game does not know, without calling Supabase", async () => {
+  it.each([
+    ["no points", { ...GIFT, points: 0 }],
+    ["fewer than no points", { ...GIFT, points: -1 }],
+    ["part of a point", { ...GIFT, points: 0.5 }],
+    ["too many points", { ...GIFT, points: MAX_POINTS_PER_GIFT + 1 }],
+    ["no reason", { ...GIFT, reason: "  " }],
+  ])("refuses %s, without calling Supabase", async (_, gift) => {
     const { client, repository } = fakeClient(ok(row, 201));
-    expect(await repository.givePoints(LEA, "dishes" as never)).toEqual({
-      ok: false,
-      reason: "unknown",
-    });
+    expect(await repository.givePoints(LEA, gift)).toEqual({ ok: false, reason: "unknown" });
     expect(client.from).not.toHaveBeenCalled();
   });
 
   it("refuses an answer that is not a point given", async () => {
     const { repository } = fakeClient(ok({ ...row, points: 0 }, 201));
-    expect(await repository.givePoints(LEA, CATEGORIES[0].id)).toEqual({
+    expect(await repository.givePoints(LEA, GIFT)).toEqual({
       ok: false,
       reason: "unknown",
     });
   });
 
   it("tells a network failure from a server error", async () => {
-    const id = CATEGORIES[0].id;
-    expect(await fakeClient(failed(0)).repository.givePoints(LEA, id)).toEqual({
+    expect(await fakeClient(failed(0)).repository.givePoints(LEA, GIFT)).toEqual({
       ok: false,
       reason: "network",
     });
-    expect(await fakeClient(failed(403)).repository.givePoints(LEA, id)).toEqual({
+    expect(await fakeClient(failed(403)).repository.givePoints(LEA, GIFT)).toEqual({
       ok: false,
       reason: "unknown",
     });
-    expect(await fakeClient(new TypeError("offline")).repository.givePoints(LEA, id)).toEqual({
+    expect(await fakeClient(new TypeError("offline")).repository.givePoints(LEA, GIFT)).toEqual({
       ok: false,
       reason: "network",
     });

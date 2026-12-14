@@ -1,6 +1,6 @@
 # 0009 · Points en base : une ligne par point, total calculé par la base
 
-- Statut : acceptée
+- Statut : acceptée ; depuis l'US-22, le parent choisit les points et écrit le motif au lieu d'une catégorie (voir [0018](0018-free-gifts.md))
 - Date : 2026-12-09
 
 ## Contexte

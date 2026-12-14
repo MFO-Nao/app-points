@@ -3,7 +3,8 @@ import { join } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
 import { UNDO_WINDOW_MINUTES } from "../../src/config/game";
-import { as, createDatabase, createUser, GRANT_MODES } from "./supabaseHarness";
+import { REASON_MAX_LENGTH } from "../../src/domain/gift";
+import { as, createDatabase, createUser, GRANT_MODES, migrate } from "./supabaseHarness";
 
 const ALICE = "00000000-0000-4000-8000-00000000000a";
 const BOB = "00000000-0000-4000-8000-00000000000b";
@@ -139,6 +140,98 @@ describe.each(GRANT_MODES)("on a Supabase project with %s default grants", (mode
       as(db, ALICE, (tx) => tx.query("update point_events set points = 100")),
     ).rejects.toThrow(/permission denied/);
     expect(await visiblePoints(ALICE)).toEqual([10]);
+  });
+
+  describe("reason", () => {
+    async function giveFreely(userId: string | null, points: number, reason: string | null) {
+      return as(db, userId, async (tx) => {
+        const { rows } = await tx.query(
+          `insert into point_events (child_id, points, reason) values ($1, $2, $3)
+           returning category_id, points, reason`,
+          [lea, points, reason],
+        );
+        return rows[0];
+      });
+    }
+
+    const reasonsSeenBy = (userId: string | null) =>
+      as(db, userId, async (tx) => {
+        const { rows } = await tx.query<{ reason: string | null }>(
+          "select reason from point_events order by reason",
+        );
+        return rows.map(({ reason }) => reason);
+      });
+
+    it("is kept with the points, seen by both parents and nobody else", async () => {
+      expect(await giveFreely(ALICE, 17, "A mis la table")).toEqual({
+        category_id: "free",
+        points: 17,
+        reason: "A mis la table",
+      });
+      expect(await reasonsSeenBy(BOB)).toEqual(["A mis la table"]);
+      expect(await reasonsSeenBy(CAROL)).toEqual([]);
+      await expect(reasonsSeenBy(null)).rejects.toThrow(/permission denied/);
+    });
+
+    it("takes up to the same length as the app", async () => {
+      const longest = "é".repeat(REASON_MAX_LENGTH);
+      expect(await giveFreely(ALICE, 1, longest)).toMatchObject({ reason: longest });
+      await expect(giveFreely(ALICE, 1, `${longest}é`)).rejects.toThrow(/check constraint/);
+    });
+
+    it.each([
+      ["no reason", 10, null],
+      ["an empty reason", 10, ""],
+      ["outer spaces", 10, " A mis la table "],
+      ["zero points", 0, "A mis la table"],
+      ["negative points", -5, "A mis la table"],
+    ])("refuses %s", async (_, points, reason) => {
+      await expect(giveFreely(ALICE, points, reason)).rejects.toThrow(/check constraint/);
+    });
+
+    it.each([0.5, 2.5])("refuses %s points, sent as JSON like the app does", async (points) => {
+      // The API reads the values from JSON with the types of the table.
+      await expect(
+        as(db, ALICE, (tx) =>
+          tx.query(
+            `insert into point_events (child_id, points, reason)
+             select child_id, points, reason
+             from json_populate_record(null::point_events, $1::json)`,
+            [JSON.stringify({ child_id: lea, points, reason: "A mis la table" })],
+          ),
+        ),
+      ).rejects.toThrow(/invalid input syntax for type integer/);
+    });
+
+    it("cannot be rewritten", async () => {
+      await giveFreely(ALICE, 10, "A mis la table");
+      await expect(
+        as(db, ALICE, (tx) => tx.query("update point_events set reason = 'Autre chose'")),
+      ).rejects.toThrow(/permission denied/);
+    });
+
+    it("is not asked from a phone still giving points by category", async () => {
+      await give(ALICE, lea, 10, "heart");
+      expect(await reasonsSeenBy(BOB)).toEqual([null]);
+    });
+
+    it("leaves the points already given as they were", async () => {
+      const isNew = (file: string) => file.endsWith("_point_events_reason.sql");
+      db = await createDatabase(mode, (file) => !isNew(file));
+      await createUser(db, ALICE);
+      await createFamily(ALICE);
+      const child = await addChild(ALICE, "Léa");
+      const before = await give(ALICE, child, 10, "heart");
+
+      await migrate(db, isNew);
+
+      const { rows } = await as(db, ALICE, (tx) =>
+        tx.query(
+          "select family_id, child_id, category_id, points, given_by, reason from point_events",
+        ),
+      );
+      expect(rows).toEqual([{ ...before, reason: null }]);
+    });
   });
 
   describe("undo", () => {

@@ -1,17 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CATEGORIES } from "../src/config/game";
+import { PAST_CATEGORIES } from "../src/config/game";
+import { REASON_MAX_LENGTH } from "../src/domain/gift";
 import { openChild, signIn, type FakeAuth } from "./support/auth";
 import { LEA } from "./support/children";
 import type { FakePointEvent } from "./support/points";
 
 const OTHER_PARENT = "00000000-0000-4000-8000-000000000002";
-const [tidy, listening, heart] = CATEGORIES;
+const tidy = { points: 12, reason: "Chambre bien rangée" };
+const listening = { points: 5, reason: "A écouté du premier coup" };
+const heart = { points: 8, reason: "Coup de cœur du soir" };
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
-const point = (category: (typeof CATEGORIES)[number], extra: Partial<FakePointEvent> = {}) => ({
+const point = (gift: { points: number; reason: string }, extra: Partial<FakePointEvent> = {}) => ({
   child_id: LEA.id,
-  category_id: category.id,
-  points: category.points,
+  ...gift,
   ...extra,
 });
 
@@ -27,7 +29,7 @@ async function openHistory(page: Page, points: FakePointEvent[]): Promise<FakeAu
   return fake;
 }
 
-test("the history lists date, category, points and parent, newest first", async ({ page }) => {
+test("the history lists date, reason, points and parent, newest first", async ({ page }) => {
   await openHistory(page, [
     point(tidy, { given_by: OTHER_PARENT, given_at: minutesAgo(24 * 60 + 30) }),
     point(listening, { given_by: OTHER_PARENT, given_at: minutesAgo(30) }),
@@ -35,14 +37,55 @@ test("the history lists date, category, points and parent, newest first", async 
   ]);
 
   await expect(rows(page)).toHaveCount(3);
-  await expect(rows(page).nth(0)).toContainText(heart.label);
+  await expect(rows(page).nth(0)).toContainText(heart.reason);
   await expect(rows(page).nth(0)).toContainText(`+${heart.points}`);
   await expect(rows(page).nth(0)).toContainText("Toi");
-  await expect(rows(page).nth(1)).toContainText(listening.label);
+  await expect(rows(page).nth(1)).toContainText(listening.reason);
   await expect(rows(page).nth(1)).toContainText("L'autre parent");
-  await expect(rows(page).nth(2)).toContainText(tidy.label);
+  await expect(rows(page).nth(2)).toContainText(tidy.reason);
   // A date, whatever today is: « Aujourd'hui », « Hier » or the day, then the time.
   await expect(rows(page).nth(0)).toContainText(/(Aujourd'hui|Hier) \d\d:\d\d/);
+});
+
+test("a long reason is shown in full", async ({ page }) => {
+  // A long word has nowhere to break.
+  for (const reason of [
+    "Mot ".repeat(REASON_MAX_LENGTH / 4).trim(),
+    "m".repeat(REASON_MAX_LENGTH),
+  ]) {
+    await openHistory(page, [point({ ...heart, reason })]);
+    const text = rows(page).getByText(reason);
+    await expect(text).toBeVisible();
+    const { cut, outside } = await text.evaluate((element) => ({
+      cut:
+        element.scrollWidth > element.clientWidth + 1 &&
+        getComputedStyle(element).overflow !== "visible",
+      outside: element.getBoundingClientRect().right > window.innerWidth,
+    }));
+    expect({ cut, outside }).toEqual({ cut: false, outside: false });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      await page.evaluate(() => window.innerWidth),
+    );
+    await page.evaluate(() => localStorage.clear());
+  }
+});
+
+test("points given by category, before the reason was written, keep their label", async ({
+  page,
+}) => {
+  await openHistory(
+    page,
+    PAST_CATEGORIES.map(({ id }, index) => ({
+      child_id: LEA.id,
+      category_id: id,
+      points: 10,
+      given_at: minutesAgo(10 + index),
+    })),
+  );
+  await expect(rows(page)).toHaveCount(PAST_CATEGORIES.length);
+  for (const [index, { label }] of PAST_CATEGORIES.entries()) {
+    await expect(rows(page).nth(index)).toContainText(label);
+  }
 });
 
 test("only this parent's points of less than 5 minutes can be undone", async ({ page }) => {
@@ -68,7 +111,7 @@ test("undoing a point removes it and lowers the total", async ({ page }) => {
     .click();
 
   await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).nth(0)).toContainText(tidy.label);
+  await expect(rows(page).nth(0)).toContainText(tidy.reason);
   expect(fake.points.events).toHaveLength(1);
 
   await page.getByRole("link", { name: "Retour à Léa" }).click();
@@ -123,7 +166,7 @@ test("a point undone on the other phone leaves this history too", async ({ page 
   fake.realtime.remove(undone?.id ?? "");
 
   await expect(rows(page)).toHaveCount(1, { timeout: 5000 });
-  await expect(rows(page).nth(0)).toContainText(tidy.label);
+  await expect(rows(page).nth(0)).toContainText(tidy.reason);
 });
 
 test("a child without points says so", async ({ page }) => {

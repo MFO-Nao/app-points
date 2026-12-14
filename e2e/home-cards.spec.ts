@@ -1,9 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { ACCESSORIES, CATEGORIES, STAGES } from "../src/config/game";
+import { ACCESSORIES, STAGES } from "../src/config/game";
 import { signIn } from "./support/auth";
 import { cardName, type FakeChild } from "./support/children";
 
-const category = CATEGORIES[0];
 const [egg, baby, small] = STAGES;
 const adult = STAGES[STAGES.length - 1];
 const [bow] = ACCESSORIES;
@@ -29,7 +28,6 @@ test("each card shows the creature in its outfit, the stage, the gauge and what 
     children,
     points: children.map((child, index) => ({
       child_id: child.id,
-      category_id: category.id,
       points: totals[index],
     })),
   });
