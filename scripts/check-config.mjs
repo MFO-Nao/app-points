@@ -1,5 +1,5 @@
 // Proves that the game can be tuned from src/config/game.ts alone (US-17): replaces every stage
-// threshold, accessory threshold, the most points in a gift and the egg crack ratio with a different
+// threshold, accessory threshold, the most and the first points of a gift and the egg crack ratio with a different
 // set, runs the type check, the unit tests and the end-to-end tests against it, then puts the file back as it was.
 //
 //   npm run check:config            type check + unit tests + e2e (dev server)
@@ -21,6 +21,7 @@ const OTHER_VALUES = {
 const OTHER_SINGLE_VALUES = {
   EGG_CRACK_RATIO: "1 / 2",
   MAX_POINTS_PER_GIFT: "35",
+  DEFAULT_POINTS_PER_GIFT: "5",
 };
 
 const original = readFileSync(FILE, "utf8");
