@@ -12,11 +12,13 @@ type DataClient = Pick<SupabaseClient, "rpc">;
 export type AccountRepository = {
   /** Deletes every child of the family with their points; the account and the family stay. */
   resetFamily(): Promise<EraseResult>;
+  /** Deletes the parent's own account, and the family too when no other parent is left. */
+  deleteAccount(): Promise<EraseResult>;
 };
 
 /** `client` is resolved on first use, so nothing touches Supabase during server rendering. */
 export function createAccountRepository(client: () => DataClient): AccountRepository {
-  async function erase(fn: "reset_family"): Promise<EraseResult> {
+  async function erase(fn: "reset_family" | "delete_account"): Promise<EraseResult> {
     try {
       const { error, status } = await client().rpc(fn);
       if (!error) return { ok: true };
@@ -27,7 +29,10 @@ export function createAccountRepository(client: () => DataClient): AccountReposi
     }
   }
 
-  return { resetFamily: () => erase("reset_family") };
+  return {
+    resetFamily: () => erase("reset_family"),
+    deleteAccount: () => erase("delete_account"),
+  };
 }
 
 /** Shared repository for the app. */

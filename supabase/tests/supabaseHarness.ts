@@ -20,12 +20,13 @@ const OPEN_DEFAULT_GRANTS = `
   alter default privileges in schema public grant all on functions to anon, authenticated;
 `;
 
-/** The parts of a Supabase database the migrations rely on: auth.uid(), the API roles, Realtime. */
+/** The parts of a Supabase database the migrations rely on: auth, the API roles, Realtime. */
 const SUPABASE_BASE = `
   create role anon nologin;
   create role authenticated nologin;
   create schema auth;
   create table auth.users (id uuid primary key);
+  create table auth.audit_log_entries (id uuid primary key default gen_random_uuid(), payload json);
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;

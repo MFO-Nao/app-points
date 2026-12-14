@@ -6,7 +6,8 @@ import { getSupabase } from "./supabaseClient";
 
 export type AuthState =
   | { status: "loading" }
-  | { status: "signed-out" }
+  /** `accountDeleted`: signed out because the parent has just deleted their account. */
+  | { status: "signed-out"; accountDeleted?: true }
   | { status: "signed-in"; email: string }
   /** Supabase is not configured (missing environment variables). */
   | { status: "unavailable" };
@@ -25,6 +26,8 @@ export type AuthRepository = {
   sendCode(email: string): Promise<AuthResult>;
   verifyCode(email: string, code: string): Promise<AuthResult>;
   signOut(): Promise<void>;
+  /** Forgets the session on this phone, once the parent's account no longer exists. */
+  leaveDeletedAccount(): Promise<void>;
   /** Current state; the same object until it changes. */
   getState(): AuthState;
   /** Calls the listener after each change; returns a function that stops listening. */
@@ -33,6 +36,7 @@ export type AuthRepository = {
 
 const LOADING: AuthState = { status: "loading" };
 const SIGNED_OUT: AuthState = { status: "signed-out" };
+const ACCOUNT_DELETED: AuthState = { status: "signed-out", accountDeleted: true };
 const UNAVAILABLE: AuthState = { status: "unavailable" };
 
 function failureOf(error: AuthError): AuthFailure {
@@ -69,8 +73,10 @@ export function createAuthRepository(auth: () => AuthClient): AuthRepository {
     // Fires once with the stored session (INITIAL_SESSION), then on every sign-in, refresh or sign-out.
     client.onAuthStateChange((_event, session) => {
       const email = session?.user.email;
-      if (!session) setState(SIGNED_OUT);
-      else if (state.status !== "signed-in" || state.email !== email) {
+      if (!session) {
+        // Already signed out: keep the reason why.
+        if (state.status !== "signed-out") setState(SIGNED_OUT);
+      } else if (state.status !== "signed-in" || state.email !== email) {
         setState({ status: "signed-in", email: email ?? "" });
       }
     });
@@ -113,6 +119,16 @@ export function createAuthRepository(auth: () => AuthClient): AuthRepository {
     setState(SIGNED_OUT);
   }
 
+  async function leaveDeletedAccount() {
+    setState(ACCOUNT_DELETED);
+    try {
+      // "local" forgets the session before any network call: the server no longer knows it.
+      await auth().signOut({ scope: "local" });
+    } catch {
+      // The session is already forgotten.
+    }
+  }
+
   function subscribe(listener: () => void) {
     listeners.add(listener);
     start();
@@ -121,7 +137,7 @@ export function createAuthRepository(auth: () => AuthClient): AuthRepository {
     };
   }
 
-  return { sendCode, verifyCode, signOut, getState: () => state, subscribe };
+  return { sendCode, verifyCode, signOut, leaveDeletedAccount, getState: () => state, subscribe };
 }
 
 /** Shared repository for the app. */

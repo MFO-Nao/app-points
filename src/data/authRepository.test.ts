@@ -128,6 +128,23 @@ describe("authRepository", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
+  it("forgets a deleted account on this phone, and remembers why until the next sign-in", async () => {
+    const { auth, emit, repository } = fakeAuth();
+    repository.subscribe(() => {});
+    emit(session("parent@example.com"));
+    auth.signOut.mockImplementation(async () => {
+      emit(null);
+      throw new Error("user not found");
+    });
+    await repository.leaveDeletedAccount();
+    expect(auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
+    expect(repository.getState()).toEqual({ status: "signed-out", accountDeleted: true });
+
+    emit(session("parent@example.com"));
+    emit(null);
+    expect(repository.getState()).toEqual({ status: "signed-out" });
+  });
+
   it("signs out locally even when the network call fails", async () => {
     const { auth, emit, repository } = fakeAuth();
     repository.subscribe(() => {});

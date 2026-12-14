@@ -9,7 +9,9 @@ Un parent veut pouvoir recommencer le jeu (US-24) et quitter l'app sans rien y l
 
 ## Décision
 
-- **Une fonction SQL `security definer`**, comme pour créer une famille (voir [0007](0007-family.md)). `reset_family()` supprime tous les enfants de la famille de l'appelant, et leurs points par cascade. Elle ne prend aucun paramètre : un parent ne peut viser que sa famille.
+- **Deux fonctions SQL `security definer`**, comme pour créer une famille (voir [0007](0007-family.md)). `reset_family()` supprime tous les enfants de la famille de l'appelant, et leurs points par cascade. Elle ne prend aucun paramètre : un parent ne peut viser que sa famille.
+- **`delete_account()`** supprime la ligne `auth.users` de l'appelant. L'adresse e-mail, les sessions et l'appartenance à la famille partent avec elle par cascade. La fonction efface aussi les lignes du parent dans le journal des connexions (`auth.audit_log_entries`), qui contient l'adresse et qu'aucune cascade n'atteint ; il est vide en production au 2026-12-14. L'API d'administration de Supabase ferait la même chose, mais demanderait la clé secrète et un serveur.
+- **La famille part avec son dernier parent.** S'il en reste un, il garde les enfants, le code et tous les points ; ceux du parent supprimé n'ont plus de donneur (« Un parent » dans l'historique). Supprimer les enfants de l'autre parent en partant serait une surprise : qui veut tout effacer remet d'abord à zéro. Un verrou sur la famille évite qu'elle reste vide si les deux parents partent en même temps.
 - **Tout ou rien** : aucun droit `delete` sur `children`. Effacer un seul enfant pourrait servir de punition, ce que le jeu interdit. La remise à zéro est la seconde exception à « les points ne baissent jamais ».
 - **Suppression réelle et immédiate** : pas de corbeille ni de délai, pas de demande à traiter à la main.
 - **Un mot à écrire pour confirmer** (`src/domain/confirmation.ts`) : les enfants touchent l'écran du parent, un simple bouton ne suffit pas.
@@ -19,4 +21,7 @@ Un parent veut pouvoir recommencer le jeu (US-24) et quitter l'app sans rien y l
 
 ## Conséquences
 
-- Une remise à zéro ne se rattrape pas.
+- Une remise à zéro ou une suppression ne se rattrape pas.
+- Les motifs écrits par le parent supprimé restent avec les points, dans l'historique de l'autre parent.
+- Un parent connecté sans famille n'a pas accès aux réglages : il en crée une avant de pouvoir supprimer son compte.
+- Le jeton d'un compte supprimé reste lisible jusqu'à une heure sur un autre appareil, mais ne donne plus accès à rien : il n'appartient à aucune famille.

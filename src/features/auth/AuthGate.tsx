@@ -17,7 +17,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   );
 
   if (auth.status === "loading") return <main className="flex-1" aria-busy="true" />;
-  if (auth.status === "signed-out") return <LoginScreen />;
+  if (auth.status === "signed-out") return <LoginScreen accountDeleted={auth.accountDeleted} />;
   if (auth.status === "unavailable") {
     return (
       <main className="flex flex-1 items-center justify-center px-6 text-center">

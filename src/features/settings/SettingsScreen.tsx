@@ -54,6 +54,9 @@ export default function SettingsScreen() {
         <SettingsRow href="/reglages/remise-a-zero" title="Remettre à zéro">
           Effacer les enfants et leurs points
         </SettingsRow>
+        <SettingsRow href="/reglages/suppression-compte" title="Supprimer mon compte">
+          Effacer ton adresse e-mail et tes données
+        </SettingsRow>
       </section>
 
       <button

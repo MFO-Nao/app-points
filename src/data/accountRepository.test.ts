@@ -9,6 +9,14 @@ function fakeClient(answer: { error: { message: string } | null; status: number 
   return { rpc, repository: createAccountRepository(() => ({ rpc }) as never) };
 }
 
+describe("accountRepository.deleteAccount", () => {
+  it("asks the database to delete the caller's account, without naming it", async () => {
+    const { rpc, repository } = fakeClient({ error: null, status: 204 });
+    expect(await repository.deleteAccount()).toEqual({ ok: true });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("delete_account");
+  });
+});
+
 describe("accountRepository.resetFamily", () => {
   it("asks the database to erase the caller's family, without naming it", async () => {
     const { rpc, repository } = fakeClient({ error: null, status: 204 });

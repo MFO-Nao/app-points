@@ -20,6 +20,9 @@ export const EXISTING_FAMILY: FakeFamily = {
   parentCount: 2,
 };
 
+/** How many times the app asked to delete the parent's account. */
+export type FakeAccount = { deletions: number };
+
 const OTHER_FAMILY: FakeFamily = {
   id: "00000000-0000-4000-8000-0000000000f2",
   code: OTHER_FAMILY_CODE,
@@ -37,8 +40,15 @@ function raise(route: Route, message: string) {
 export async function fakeSupabaseFamily(
   page: Page,
   family: FakeFamily | null = EXISTING_FAMILY,
-): Promise<void> {
+): Promise<FakeAccount> {
   let mine = family;
+  const account: FakeAccount = { deletions: 0 };
+
+  await page.route("**/rest/v1/rpc/delete_account*", (route) => {
+    account.deletions++;
+    mine = null;
+    return route.fulfill({ status: 204 });
+  });
 
   await page.route("**/rest/v1/families*", (route) =>
     route.fulfill({
@@ -59,4 +69,5 @@ export async function fakeSupabaseFamily(
     mine = { ...OTHER_FAMILY, parentCount: OTHER_FAMILY.parentCount + 1 };
     return route.fulfill({ json: { id: mine.id, code: mine.code } });
   });
+  return account;
 }
