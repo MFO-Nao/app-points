@@ -21,6 +21,9 @@ begin
   -- Same lock as join_family: two parents leaving at the same time go one after the other, so the
   -- second one sees that nobody is left.
   perform 1 from public.families where id = my_family for update;
+  -- The sign-in log holds the e-mail address too, and no cascade reaches it. It is empty when the
+  -- project does not write it to the database.
+  delete from auth.audit_log_entries where payload ->> 'actor_id' = me::text;
   delete from auth.users where id = me;
   delete from public.families f
   where f.id = my_family

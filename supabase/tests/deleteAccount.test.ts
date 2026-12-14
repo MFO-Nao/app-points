@@ -105,6 +105,22 @@ describe.each(GRANT_MODES)("delete_account on a project with %s default grants",
     expect(await stored()).toMatchObject({ users: [ALICE, BOB, CAROL], families: 2, members: 3 });
   });
 
+  it("forgets the parent in the sign-in log, where their e-mail address is written", async () => {
+    for (const [id, email] of [
+      [ALICE, "alice@example.com"],
+      [BOB, "bob@example.com"],
+    ]) {
+      await db.query("insert into auth.audit_log_entries (payload) values ($1)", [
+        JSON.stringify({ action: "login", actor_id: id, actor_username: email }),
+      ]);
+    }
+    await deleteAccount(ALICE);
+    const { rows } = await db.query(
+      "select payload ->> 'actor_username' as email from auth.audit_log_entries",
+    );
+    expect(rows).toEqual([{ email: "bob@example.com" }]);
+  });
+
   it("is refused to visitors", async () => {
     await expect(deleteAccount(null)).rejects.toThrow(/permission denied/);
     expect(await stored()).toMatchObject({ users: [ALICE, BOB, CAROL, DAVE] });
