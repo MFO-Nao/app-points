@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { browserStorage } from "@/data/browserStorage";
 import { forgetLocalPoints } from "@/data/legacyLocalPoints";
-import { pointsRepository, type Gift } from "@/data/pointsRepository";
+import { pointsRepository, type Gift, type PointsChange } from "@/data/pointsRepository";
+import { useChildren } from "@/features/children/ChildrenContext";
 import { useFamily } from "@/features/family/FamilyContext";
 import { PointsContext, type PointsState } from "./PointsContext";
 
@@ -16,6 +17,7 @@ const REFRESH_DELAY_MS = 300;
  */
 export default function PointsProvider({ children }: { children: ReactNode }) {
   const family = useFamily();
+  const { refresh: refreshChildren } = useChildren();
   const [state, setState] = useState<PointsState>({ status: "loading" });
   // Each read and each point given here gets a number: an answer is only shown if nothing
   // happened since its request left, so an older read never hides newer points.
@@ -41,9 +43,20 @@ export default function PointsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const refresh = () => {
+    let removed = false;
+    async function read() {
+      // Points also go when the other parent starts over: read the children first, so that erased
+      // ones leave the screen instead of going back to their egg.
+      if (removed) {
+        removed = false;
+        await refreshChildren();
+      }
+      await load(true);
+    }
+    const refresh = (change?: PointsChange) => {
+      removed ||= change === "removed";
       clearTimeout(timer);
-      timer = setTimeout(() => void load(true), REFRESH_DELAY_MS);
+      timer = setTimeout(() => void read(), REFRESH_DELAY_MS);
     };
     // iOS pauses an app in the background and drops its connection: catch up when it is back.
     const onVisible = () => {
@@ -56,7 +69,7 @@ export default function PointsProvider({ children }: { children: ReactNode }) {
       stop();
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [family.id, load]);
+  }, [family.id, load, refreshChildren]);
 
   const store = useMemo(
     () => ({

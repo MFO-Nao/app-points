@@ -54,6 +54,12 @@ export type UndoResult = { ok: true; value: undefined } | { ok: false; reason: U
 
 type DataClient = Pick<SupabaseClient, "from" | "channel" | "removeChannel" | "auth">;
 
+/**
+ * Why the points may have changed: given, removed (undone, or erased with their child), or unknown
+ * after the connection was down.
+ */
+export type PointsChange = "given" | "removed" | "reconnected";
+
 export type PointsRepository = {
   /** Each child's total, summed by the database. */
   listTotals(): Promise<PointsResult<PointTotals>>;
@@ -67,7 +73,7 @@ export type PointsRepository = {
    * Calls `onChange` whenever the family's points may have changed: a point given or removed on
    * any phone, or a connection (re)established after a gap. Returns a function that stops watching.
    */
-  watchPoints(familyId: string, onChange: () => void): () => void;
+  watchPoints(familyId: string, onChange: (change: PointsChange) => void): () => void;
 };
 
 const EVENT_COLUMNS = "id, child_id, category_id, reason, points, given_by, given_at";
@@ -189,7 +195,7 @@ export function createPointsRepository(client: () => DataClient): PointsReposito
     }
   }
 
-  function watchPoints(familyId: string, onChange: () => void) {
+  function watchPoints(familyId: string, onChange: (change: PointsChange) => void) {
     const data = client();
     // Realtime applies row level security to new points; the filter only spares other families'
     // traffic. Undone points carry nothing but their id, and Realtime cannot filter them by family:
@@ -204,14 +210,14 @@ export function createPointsRepository(client: () => DataClient): PointsReposito
           table: "point_events",
           filter: `family_id=eq.${familyId}`,
         },
-        () => onChange(),
+        () => onChange("given"),
       )
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "point_events" }, () =>
-        onChange(),
+        onChange("removed"),
       )
       .subscribe((status) => {
         // Changes made while the connection was down are not replayed: read again once it is up.
-        if (status === "SUBSCRIBED") onChange();
+        if (status === "SUBSCRIBED") onChange("reconnected");
       });
     return () => {
       void data.removeChannel(channel);

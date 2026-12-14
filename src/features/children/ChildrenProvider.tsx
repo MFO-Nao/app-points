@@ -53,9 +53,12 @@ export default function ChildrenProvider({ children }: { children: ReactNode }) 
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [load]);
 
+  const refresh = useCallback(() => load(true), [load]);
+
   const store = useMemo(
     () => ({
       state,
+      refresh,
       reload() {
         setState({ status: "loading" });
         void load(false);
@@ -100,7 +103,7 @@ export default function ChildrenProvider({ children }: { children: ReactNode }) 
         return result;
       },
     }),
-    [state, load],
+    [state, load, refresh],
   );
 
   return <ChildrenContext value={store}>{children}</ChildrenContext>;
