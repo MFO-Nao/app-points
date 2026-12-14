@@ -5,7 +5,7 @@
 // `npm test` and `npm run check:config`. The config test (game.test.ts) checks the rules:
 // - stage thresholds start at 0 and go up;
 // - accessory thresholds go up, after hatching, never on a stage threshold;
-// - MAX_POINTS_PER_GIFT is a whole number above 0;
+// - MAX_POINTS_PER_GIFT is a whole number above 0, DEFAULT_POINTS_PER_GIFT one it allows;
 // - the egg cracks part of the way to hatching (EGG_CRACK_RATIO between 0 and 1).
 // Stages and unlocked accessories are derived from the total: nothing stored needs updating.
 // Only UNDO_WINDOW_MINUTES is also written in the database (see its comment).
@@ -76,10 +76,13 @@ export type PaletteId = (typeof PALETTES)[number]["id"];
 export type Palette = (typeof PALETTES)[number];
 
 /**
- * The most points a parent can give at once. It keeps the pace of the game, and a slip of the finger
- * (100 for 10) from making the creature grow at once.
+ * The most points a parent can give at once. It keeps the pace of the game, and the slider
+ * precise enough: the more values, the narrower each one under the finger.
  */
 export const MAX_POINTS_PER_GIFT = 50;
+
+/** Where the slider starts each time a parent gives points. */
+export const DEFAULT_POINTS_PER_GIFT = 10;
 
 /**
  * What points were given for before parents wrote the reason themselves. No longer offered: they

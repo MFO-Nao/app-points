@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  isGiftPoints,
-  isReason,
-  normalizeReason,
-  parseGiftPoints,
-  REASON_MAX_LENGTH,
-} from "./gift";
+import { isGiftPoints, isReason, normalizeReason, REASON_MAX_LENGTH } from "./gift";
 
 const MAX = 50;
 
@@ -16,24 +10,6 @@ describe("isGiftPoints", () => {
       expect(isGiftPoints(points, MAX), `${points}`).toBe(false);
     }
   });
-});
-
-describe("parseGiftPoints", () => {
-  it.each([
-    ["1", 1],
-    ["50", 50],
-    [" 12 ", 12],
-    ["007", 7],
-  ])("reads %j as %i points", (input, points) => {
-    expect(parseGiftPoints(input, MAX)).toBe(points);
-  });
-
-  it.each(["", "  ", "0", "-5", "+5", "2,5", "2.5", "51", "1e1", "0x10", "dix", "1 0"])(
-    "refuses %j",
-    (input) => {
-      expect(parseGiftPoints(input, MAX)).toBeNull();
-    },
-  );
 });
 
 describe("reason", () => {

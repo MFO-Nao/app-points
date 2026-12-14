@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { isGiftPoints } from "@/domain/gift";
 import {
   ACCESSORIES,
+  DEFAULT_POINTS_PER_GIFT,
   EGG_CRACK_RATIO,
   MAX_POINTS_PER_GIFT,
   PALETTES,
@@ -62,6 +64,10 @@ describe("game config", () => {
   it("caps a gift at a whole number of points", () => {
     expect(Number.isInteger(MAX_POINTS_PER_GIFT)).toBe(true);
     expect(MAX_POINTS_PER_GIFT).toBeGreaterThan(0);
+  });
+
+  it("starts a gift from a number of points it allows", () => {
+    expect(isGiftPoints(DEFAULT_POINTS_PER_GIFT, MAX_POINTS_PER_GIFT)).toBe(true);
   });
 
   it("still names the categories of the points given before", () => {

@@ -7,14 +7,6 @@ export function isGiftPoints(points: number, max: number): boolean {
   return Number.isInteger(points) && points >= 1 && points <= max;
 }
 
-/** The points typed by a parent, or null when it is not a whole number from 1 to `max`. */
-export function parseGiftPoints(input: string, max: number): number | null {
-  const digits = input.trim();
-  if (!/^\d+$/.test(digits)) return null;
-  const points = Number(digits);
-  return isGiftPoints(points, max) ? points : null;
-}
-
 /** Trims and collapses inner spaces, so " a mis  la table " is stored as "a mis la table". */
 export function normalizeReason(input: string): string {
   return input.trim().replace(/\s+/g, " ");

@@ -17,7 +17,7 @@ Après deux semaines d'usage, les parents voudront peut-être accélérer ou ral
 
 ## Mise à jour (US-22)
 
-Les points par catégorie n'existent plus : le maximum par don (`MAX_POINTS_PER_GIFT`) les remplace dans `game.ts` et dans les valeurs essayées par `check:config` (35 au lieu de 50).
+Les points par catégorie n'existent plus : le maximum par don (`MAX_POINTS_PER_GIFT`) les remplace dans `game.ts` et dans les valeurs essayées par `check:config` (35 au lieu de 50). L'US-23 y ajoute la valeur de départ du curseur, `DEFAULT_POINTS_PER_GIFT` (5 au lieu de 10).
 
 ## Conséquences
 

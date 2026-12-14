@@ -16,6 +16,14 @@ Trois catégories à 10 points ne couvrent pas tous les bons comportements, et n
 - **Les anciennes catégories ne servent plus qu'à nommer les anciens points** (`PAST_CATEGORIES`). Ne pas retirer une ligne : l'historique afficherait « Autre ».
 - **La feuille monte au-dessus du clavier** (`useAboveKeyboard`) : iOS dessine le clavier par-dessus la page sans la redimensionner, seul `visualViewport` dit ce qui reste visible. S'il ne reste pas assez de place (petit iPhone, onglet Safari, clavier emoji), les deux champs passent côte à côte pour que le bouton reste visible.
 
+## Mise à jour (US-23) : un curseur pour le nombre de points
+
+- Le champ du nombre de points devient un curseur (`PointsSlider`) : un `<input type="range">` natif, pour son glissement et son accessibilité (VoiceOver lit et change la valeur), dessiné en aplats. Pas de saisie libre, donc pas de nombre refusé.
+- **Boutons « − » et « + »** de chaque côté : sur la largeur d'un iPhone, un point est bien plus étroit qu'un doigt.
+- **Départ à `DEFAULT_POINTS_PER_GIFT`** (10) dans `game.ts` : la valeur des anciens dons.
+- Quand le clavier laisse peu de place, la feuille se resserre en hauteur au lieu de mettre les champs côte à côte : le curseur a besoin de toute la largeur.
+- La feuille ne se ferme que si le toucher a commencé sur le fond : un glissement qui finit hors de la feuille ne la ferme pas.
+
 ## Conséquences
 
 - Un total peut valoir 1 : les textes accordent « point » et « pt » (`pointsText`).

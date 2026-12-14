@@ -16,7 +16,7 @@ type GivePointsSheetProps = {
   onGive: (gift: Gift) => void;
 };
 
-/** « Donner des points » sheet: how many points and why, empty each time it opens. */
+/** « Donner des points » sheet: how many points and why, starting afresh each time it opens. */
 export default function GivePointsSheet({
   open,
   busy,
@@ -26,6 +26,7 @@ export default function GivePointsSheet({
 }: GivePointsSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const pressedBackdrop = useRef(false);
 
   useAboveKeyboard(dialog, open);
 
@@ -41,9 +42,10 @@ export default function GivePointsSheet({
   }, [open]);
 
   // A tap on the backdrop lands on the dialog itself, outside its content.
+  // It must start there too: a finger sliding off the slider ends its gesture on the backdrop.
   // While points are being saved, the sheet stays open: it must be able to say if they were not.
   function closeOnBackdrop(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget && !busy) onClose();
+    if (event.target === event.currentTarget && pressedBackdrop.current && !busy) onClose();
   }
 
   // The Escape key (or a back gesture) asks the dialog to close: wait for the points too.
@@ -58,6 +60,9 @@ export default function GivePointsSheet({
       className={`group ${styles.sheet}`}
       onCancel={keepOpenWhileBusy}
       onClose={onClose}
+      onPointerDown={(event) => {
+        pressedBackdrop.current = event.target === event.currentTarget;
+      }}
       onClick={closeOnBackdrop}
     >
       <div
@@ -68,11 +73,11 @@ export default function GivePointsSheet({
           ref={title}
           id="give-points-title"
           tabIndex={-1}
-          className="text-center text-xl font-extrabold outline-none"
+          className="text-center text-xl font-extrabold outline-none group-data-compact:sr-only"
         >
           Donner des points
         </h2>
-        {/* Mounted on opening, so that each gift starts from empty fields. */}
+        {/* Mounted on opening, so that each gift starts afresh. */}
         {open && <GivePointsForm busy={busy} error={error} onGive={onGive} />}
       </div>
     </dialog>
