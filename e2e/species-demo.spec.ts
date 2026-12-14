@@ -26,13 +26,23 @@ function inspect(svg: SVGElement, slotOf: Record<string, string>) {
       y: top + (height * (Math.floor(index / 12) + 0.5)) / 12,
     }));
   };
+  /** Those inside the shape itself, not only inside its box. */
+  const pointsIn = (shape: SVGGeometryElement) => {
+    const toShape = shape.getScreenCTM()!.inverse();
+    return pointsOf(shape).filter(({ x, y }) => {
+      const point = new DOMPoint(x, y).matrixTransform(toShape);
+      const isFilled = getComputedStyle(shape).fill !== "none" && shape.isPointInFill(point);
+      return isFilled || shape.isPointInStroke(point);
+    });
+  };
   const hidden = ["pupils", "mouth"].flatMap((part) =>
-    [...svg.querySelectorAll(`[data-part="${part}"] *:not(g)`)].flatMap((shape) =>
-      pointsOf(shape)
-        .map(({ x, y }) => accessoryAt(x, y))
-        // Glasses are meant to be over the eyes.
-        .filter((id) => id && !(slotOf[id] === "eyes" && part === "pupils"))
-        .map((id) => `${part} by ${id}`),
+    [...svg.querySelectorAll<SVGGeometryElement>(`[data-part="${part}"] *:not(g)`)].flatMap(
+      (shape) =>
+        pointsIn(shape)
+          .map(({ x, y }) => accessoryAt(x, y))
+          // Glasses are meant to be over the eyes, which still show through the holes of the mask.
+          .filter((id) => id && !(slotOf[id] === "eyes" && id !== "hero-mask" && part === "pupils"))
+          .map((id) => `${part} by ${id}`),
     ),
   );
   const shares: Record<string, number> = {};
@@ -42,14 +52,9 @@ function inspect(svg: SVGElement, slotOf: Record<string, string>) {
     for (const shape of svg.querySelectorAll<SVGGeometryElement>(
       `[data-part="${part}"] path:not(clipPath path)`,
     )) {
-      const toShape = shape.getScreenCTM()!.inverse();
-      for (const { x, y } of pointsOf(shape)) {
-        const point = new DOMPoint(x, y).matrixTransform(toShape);
-        const isFilled = getComputedStyle(shape).fill !== "none" && shape.isPointInFill(point);
-        if (!isFilled && !shape.isPointInStroke(point)) continue;
-        inside += 1;
-        if (!accessoryAt(x, y)) visible += 1;
-      }
+      const points = pointsIn(shape);
+      inside += points.length;
+      visible += points.filter(({ x, y }) => !accessoryAt(x, y)).length;
     }
     if (inside > 0) shares[part] = visible / inside;
   }
@@ -170,10 +175,12 @@ for (const species of SPECIES) {
       }
     });
 
-    test("wears every accessory, alone and together, without hiding its face", async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await show(page, species);
-      for (const stage of hatched) {
+    for (const stage of hatched) {
+      test(`wears every accessory at the ${stage.id} stage, alone and together, without hiding its face`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await show(page, species);
         for (const worn of [...ACCESSORIES.map((accessory) => [accessory]), ...outfits]) {
           const name = creatureName(species, PALETTES[0], stage) + labelOf(worn);
           const creature = page.getByRole("img", { name, exact: true });
@@ -188,8 +195,8 @@ for (const species of SPECIES) {
             expect(share, `${part} with ${where}`).toBeGreaterThan(0.4);
           }
         }
-      }
-    });
+      });
+    }
 
     test("wears each accessory where its slot is", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });

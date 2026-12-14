@@ -19,3 +19,11 @@ Entre deux évolutions, l'enfant doit gagner des récompenses (US-13). Six acces
 
 - L'écran de l'enfant liste ses accessoires débloqués (lecture seule pour l'instant).
 - Changer un seuil ou ajouter un accessoire se fait dans `game.ts`, plus un dessin dans `AccessoryIcon`.
+
+## Mise à jour (US-27)
+
+16 accessoires, 4 par poste (ADR 0013). Les seuils des 6 premiers n'ont pas bougé : personne ne perd un accessoire gagné.
+
+- Chaque poste a un premier objet avant le stade Petit, pour que le choix commence tôt, et trois objets restent à gagner après le stade Adulte.
+- Un objet dont le seuil était déjà dépassé apparaît dans la garde-robe sans célébration : le déblocage est dérivé, rien ne dit qu'il est nouveau.
+- Un nouvel accessoire demande une ligne dans `game.ts` (avec son poste), un dessin et un placement. Les e2e le vérifient sur les 3 espèces et les 4 stades.

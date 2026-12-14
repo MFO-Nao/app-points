@@ -8,7 +8,7 @@ import { expectWardrobe, findTile, slotButtons, tile, tiles } from "./support/wa
 const [bow, second] = ACCESSORIES;
 const hats = ACCESSORIES.filter((accessory) => accessory.slot === "head");
 const last = ACCESSORIES[ACCESSORIES.length - 1];
-const [beanie, crown] = hats;
+const [hat, otherHat] = hats;
 
 /** Léa with this total of points, and this outfit chosen. */
 function lea(total: number, accessories: string[] = []) {
@@ -108,16 +108,16 @@ test("an outfit saved with two accessories of a slot keeps the last one chosen",
   await expect(creature(page)).toHaveAccessibleName(wearing(first));
 });
 
-test("the two hats take each other off", async ({ page }) => {
-  const fake = await signInToChild(page, lea(crown.threshold, [bow.id]));
-  await (await findTile(page, beanie)).click();
-  await tile(page, crown).click();
+test("two hats take each other off", async ({ page }) => {
+  const fake = await signInToChild(page, lea(otherHat.threshold, [bow.id]));
+  await (await findTile(page, hat)).click();
+  await tile(page, otherHat).click();
 
-  await expect(tile(page, crown)).toHaveAttribute("aria-pressed", "true");
-  await expect(tile(page, beanie)).toHaveAttribute("aria-pressed", "false");
-  await expect(creature(page)).toHaveAccessibleName(wearing(bow, crown));
+  await expect(tile(page, otherHat)).toHaveAttribute("aria-pressed", "true");
+  await expect(tile(page, hat)).toHaveAttribute("aria-pressed", "false");
+  await expect(creature(page)).toHaveAccessibleName(wearing(bow, otherHat));
   await expect(await findTile(page, bow)).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => fake.children.outfits.at(-1)).toEqual([bow.id, crown.id]);
+  await expect.poll(() => fake.children.outfits.at(-1)).toEqual([bow.id, otherHat.id]);
 });
 
 test("an outfit that cannot be saved is put back, with a message", async ({ page }) => {
@@ -145,19 +145,19 @@ test("the saved outfit is worn, except accessories locked again", async ({ page 
 });
 
 test("an outfit changed on the other phone shows when the app comes back", async ({ page }) => {
-  const fake = await signInToChild(page, lea(beanie.threshold));
+  const fake = await signInToChild(page, lea(hat.threshold));
   await expect(creature(page).locator("[data-accessory]")).toHaveCount(0);
 
   // Chosen on the other phone while this one was in the background.
-  fake.children.list[0].accessories = [beanie.id];
+  fake.children.list[0].accessories = [hat.id];
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 
-  await expect(creature(page)).toHaveAccessibleName(wearing(beanie));
-  await expect(tile(page, beanie)).toHaveAttribute("aria-pressed", "true");
+  await expect(creature(page)).toHaveAccessibleName(wearing(hat));
+  await expect(tile(page, hat)).toHaveAttribute("aria-pressed", "true");
 });
 
 test("quick taps are saved in order, so the last outfit is kept", async ({ page }) => {
-  const fake = await signInToChild(page, lea(beanie.threshold));
+  const fake = await signInToChild(page, lea(hat.threshold));
   // The first save is slow to reach the database: the next ones must wait for it.
   let first = true;
   await page.route("**/rest/v1/children*", async (route) => {
@@ -168,12 +168,10 @@ test("quick taps are saved in order, so the last outfit is kept", async ({ page 
     await route.fallback();
   });
   await (await findTile(page, bow)).click();
-  await (await findTile(page, beanie)).click();
+  await (await findTile(page, hat)).click();
   await (await findTile(page, bow)).click();
-  await expect
-    .poll(() => fake.children.outfits)
-    .toEqual([[bow.id], [bow.id, beanie.id], [beanie.id]]);
-  expect(fake.children.list[0].accessories).toEqual([beanie.id]);
+  await expect.poll(() => fake.children.outfits).toEqual([[bow.id], [bow.id, hat.id], [hat.id]]);
+  expect(fake.children.list[0].accessories).toEqual([hat.id]);
 });
 
 test("an outfit being saved is kept when the children are read again meanwhile", async ({

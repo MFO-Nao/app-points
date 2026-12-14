@@ -474,20 +474,30 @@ Règles et données :
 
 Hors périmètre : objets propres à une espèce, boutique, objets de saison.
 
-## Référence : seuils de la V1
+## Référence : seuils
 
-| Seuil | Événement       |
-| ----- | --------------- |
-| 0     | Œuf             |
-| 30    | Éclosion : Bébé |
-| 60    | Nœud            |
-| 100   | Lunettes rondes |
-| 150   | Petit           |
-| 200   | Bonnet          |
-| 280   | Fleur           |
-| 400   | Grand           |
-| 500   | Écharpe         |
-| 650   | Couronne        |
-| 800   | Adulte          |
+| Seuil | Événement                 |
+| ----- | ------------------------- |
+| 0     | Œuf                       |
+| 30    | Éclosion : Bébé           |
+| 60    | Nœud (front)              |
+| 80    | Nœud papillon (cou)       |
+| 100   | Lunettes rondes (yeux)    |
+| 125   | Casquette (tête)          |
+| 150   | Petit                     |
+| 200   | Bonnet (tête)             |
+| 240   | Lunettes de soleil (yeux) |
+| 280   | Fleur (front)             |
+| 340   | Foulard (cou)             |
+| 400   | Grand                     |
+| 450   | Coccinelle (front)        |
+| 500   | Écharpe (cou)             |
+| 570   | Lunettes cœur (yeux)      |
+| 650   | Couronne (tête)           |
+| 725   | Masque de héros (yeux)    |
+| 800   | Adulte                    |
+| 900   | Étoile (front)            |
+| 1050  | Médaille (cou)            |
+| 1200  | Chapeau magique (tête)    |
 
 Catégories de la V1, remplacées par un don libre de 1 à 50 points avec l'US-22 : Ranger sa chambre (10), Écouter du premier coup (10), Coup de cœur (10). Annulation possible sous 5 minutes.
