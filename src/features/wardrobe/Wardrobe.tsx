@@ -22,11 +22,17 @@ type WardrobeProps = {
 export default function Wardrobe({ childName, total, worn, onToggle, error }: WardrobeProps) {
   const groups = wardrobeSlots(total, SLOTS, ACCESSORIES);
   const latest = unlockedAccessories(total, ACCESSORIES).at(-1);
-  // The slot the child opened, until another accessory is unlocked: its own slot then opens.
-  const [opened, setOpened] = useState<{ slot: SlotId; latest: AccessoryId } | null>(null);
+  // The slot the child opened. Forgotten when the last accessory changes, even when it is locked again
+  // by a point undone: the wardrobe then opens on the slot of the last one.
+  const [opened, setOpened] = useState<SlotId | null>(null);
+  const [seen, setSeen] = useState(latest);
+  if (latest !== seen) {
+    setSeen(latest);
+    setOpened(null);
+  }
   if (!latest) return null;
 
-  const openSlot = opened?.latest === latest.id ? opened.slot : latest.slot;
+  const openSlot = opened ?? latest.slot;
   const group = groups.find(({ slot }) => slot.id === openSlot);
   return (
     <section aria-labelledby="wardrobe-title" className="flex w-full flex-col gap-3">
@@ -44,7 +50,7 @@ export default function Wardrobe({ childName, total, worn, onToggle, error }: Wa
             key={slot.id}
             type="button"
             aria-pressed={slot.id === openSlot}
-            onClick={() => setOpened({ slot: slot.id, latest: latest.id })}
+            onClick={() => setOpened(slot.id)}
             className={`min-h-11 rounded-full font-bold active:scale-95 ${
               slot.id === openSlot ? "bg-foreground text-background" : "bg-white"
             }`}

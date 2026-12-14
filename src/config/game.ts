@@ -49,7 +49,7 @@ export const ACCESSORIES = [
   { id: "flower", label: "Fleur", threshold: 280, slot: "forehead" },
   { id: "scarf", label: "Écharpe", threshold: 500, slot: "neck" },
   { id: "crown", label: "Couronne", threshold: 650, slot: "head" },
-] as const satisfies readonly { slot: SlotId; [key: string]: unknown }[];
+] as const;
 
 export type AccessoryId = (typeof ACCESSORIES)[number]["id"];
 export type Accessory = (typeof ACCESSORIES)[number];

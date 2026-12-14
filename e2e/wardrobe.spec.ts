@@ -72,6 +72,23 @@ test("the wardrobe opens on the last accessory unlocked, and follows the next on
   await expect(tiles(page)).toHaveText([second.label]);
 });
 
+test("an accessory undone then earned again opens its slot again", async ({ page }) => {
+  const fake = await signInToChild(page, lea(second.threshold - GIFT.points));
+  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+  const celebration = page.getByRole("dialog", { name: "Nouvel accessoire !" });
+  await give(page);
+  await celebration.click();
+  await expect(tiles(page)).toHaveText([second.label]);
+  await findTile(page, bow);
+
+  // Undone on the other phone, then given again.
+  fake.realtime.remove(fake.points.events.pop()?.id ?? "");
+  await expectWardrobe(page, [bow]);
+  fake.realtime.insert(fake.points.add({ child_id: LEA.id, points: GIFT.points }));
+  await celebration.click();
+  await expect(tiles(page)).toHaveText([second.label]);
+});
+
 test("one accessory of each slot is worn together", async ({ page }) => {
   const fake = await signInToChild(page, lea(last.threshold));
   const outfit = SLOTS.map(({ id }) => ACCESSORIES.findLast(({ slot }) => slot === id)!);
