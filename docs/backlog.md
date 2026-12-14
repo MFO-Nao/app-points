@@ -362,6 +362,61 @@ Règles et qualité :
 
 Hors périmètre : écrire le nombre au clavier, régler un maximum différent par enfant.
 
+## Itération 8 · Maîtriser ses données
+
+### US-24 Remettre à zéro
+
+En tant que parent, je veux tout remettre à zéro, afin de recommencer le jeu avec de nouveaux œufs.
+
+L'écran :
+
+- Les réglages ont une partie « Données » avec « Remettre à zéro », qui ouvre un écran à part.
+- L'écran dit ce qui sera effacé (tous les enfants de la famille, nommés, leurs points et leurs accessoires), ce qui reste (le compte et la famille) et que c'est définitif.
+- S'il y a un autre parent, l'écran prévient qu'il perdra aussi les enfants et leurs points.
+- Pour confirmer, il faut écrire « EFFACER », en majuscules ou non. Sans ce mot, rien n'est envoyé et un message l'explique.
+- Pendant l'envoi, le bouton est désactivé. Si l'envoi échoue, un message le dit et on peut réessayer.
+- Sans enfant dans la famille, l'écran dit qu'il n'y a rien à effacer.
+
+Après la remise à zéro :
+
+- L'écran le confirme. L'accueil propose d'ajouter un premier enfant.
+- Le compte, la famille, son code et l'autre parent ne changent pas.
+- L'autre téléphone, app ouverte, ne montre plus les enfants effacés, sans passer par des créatures revenues à l'état d'œuf. Si aucun enfant n'avait de points, ils disparaissent au retour de l'app au premier plan.
+
+Règles et données :
+
+- La remise à zéro concerne toute la famille, jamais un seul enfant : elle ne peut pas servir de punition.
+- Les données sont supprimées de la base, pas masquées. Un parent ne peut effacer que sa famille, et seulement tout à la fois : aucun droit ne permet de supprimer un enfant seul.
+
+Hors périmètre : effacer un seul enfant, récupérer des données effacées, demander l'accord de l'autre parent.
+
+### US-25 Supprimer son compte et ses données
+
+En tant que parent, je veux supprimer mon compte et mes données, afin que l'app ne garde plus rien sur moi.
+
+L'écran :
+
+- Dans « Données », « Supprimer mon compte » ouvre un écran à part.
+- Parent seul dans la famille : l'écran dit que son compte, la famille, les enfants et leurs points seront supprimés.
+- Avec un autre parent : l'écran dit que les enfants et leurs points restent à l'autre parent, et qu'il faut d'abord remettre à zéro pour tout effacer.
+- L'écran dit que c'est immédiat et définitif. Pour confirmer, il faut écrire « SUPPRIMER », en majuscules ou non.
+- Pendant l'envoi, le bouton est désactivé. Si l'envoi échoue, un message le dit et on peut réessayer, même si la première demande avait abouti.
+
+Après la suppression :
+
+- L'app revient à l'écran de connexion et confirme la suppression. Après un rechargement, le parent n'est plus connecté.
+- L'adresse e-mail, le compte et ses connexions sont supprimés de la base tout de suite, sans demande à traiter à la main.
+- Dans l'historique de l'autre parent, les points donnés par le parent supprimé restent, avec « Un parent ».
+- L'autre parent garde le code de la famille, qui peut servir à un nouveau parent.
+- La même adresse e-mail peut recréer un compte, vide.
+
+Règles et données :
+
+- Un parent ne peut supprimer que son propre compte.
+- Si les deux parents suppriment leur compte, il ne reste rien de la famille, même s'ils le font en même temps.
+
+Hors périmètre : exporter ses données, retirer l'autre parent, délai pour changer d'avis.
+
 ## Référence : seuils de la V1
 
 | Seuil | Événement       |
