@@ -417,6 +417,63 @@ Règles et données :
 
 Hors périmètre : exporter ses données, retirer l'autre parent, délai pour changer d'avis, supprimer un compte sans famille (en créer une donne accès aux réglages).
 
+## Itération 9 · Une vraie garde-robe
+
+### US-26 Choisir par poste
+
+En tant qu'enfant, je veux choisir un accessoire pour chaque partie de ma créature, afin de composer ma tenue.
+
+Les postes :
+
+- Il y a 4 postes : Tête, Yeux, Cou, Front. Chaque accessoire appartient à un seul poste.
+- La créature porte au plus un accessoire par poste. En choisir un autre remplace le premier ; toucher celui qu'elle porte le retire.
+- Les accessoires de postes différents se portent ensemble.
+- Tête : Bonnet, Couronne. Yeux : Lunettes rondes. Cou : Écharpe. Front : Nœud, Fleur. Les objets du front se posent au même endroit, sur le côté du front, pour rester visibles sous un chapeau.
+
+La garde-robe :
+
+- Seuls les accessoires débloqués apparaissent. Rien n'est grisé, et aucun seuil n'est affiché.
+- Un poste sans accessoire débloqué n'apparaît pas. Sans aucun accessoire débloqué, la partie « Accessoires » n'apparaît pas.
+- Un seul poste est ouvert à la fois, choisi par des boutons de 44 px minimum : la créature reste proche de ce qu'on choisit.
+- La garde-robe s'ouvre sur le poste du dernier accessoire débloqué, et y revient quand un nouveau se débloque.
+
+Règles et données :
+
+- Les seuils ne changent pas. Un accessoire reverrouillé par une annulation disparaît de la garde-robe et n'est plus porté, mais reste choisi.
+- Une tenue enregistrée avec le Nœud et la Fleur garde le dernier choisi des deux. Aucun changement dans la base.
+- Les postes viennent de `game.ts`, et `npm run check:config` passe.
+
+Hors périmètre : nouveaux objets (US-27), enregistrer plusieurs tenues, changer la couleur d'un accessoire.
+
+### US-27 De nouveaux accessoires
+
+En tant qu'enfant, je veux plus d'objets à gagner pour chaque poste, afin d'avoir un vrai choix.
+
+Les objets :
+
+- Chaque poste a 4 objets, soit 16 en tout, dont 10 nouveaux :
+  - Tête : Casquette, Bonnet, Chapeau magique, Couronne.
+  - Yeux : Lunettes rondes, Lunettes de soleil, Lunettes cœur, Masque de héros.
+  - Cou : Nœud papillon, Foulard, Écharpe, Médaille.
+  - Front : Nœud, Fleur, Coccinelle, Étoile.
+- Les seuils sont dans le tableau de référence ci-dessous. Ceux des 6 objets existants ne changent pas.
+- Le premier objet de chaque poste arrive avant le stade Petit. Trois objets se gagnent après le stade Adulte.
+
+Le dessin :
+
+- Même style que les objets actuels : formes rondes, aplats de couleur, sans dégradé, rien qui imite un personnage existant.
+- Chaque objet va aux 3 espèces, aux 4 stades après l'œuf. Il ne cache ni la bouche, ni les yeux (sauf ceux du poste Yeux), n'est pas coupé par le cadre, et laisse voir les oreilles, les cornes et les bois.
+- Les yeux restent visibles à travers le Masque de héros.
+- La page `/demo/creature` montre chaque objet, et des tenues complètes.
+
+Règles et données :
+
+- Les objets dont le seuil est déjà dépassé apparaissent directement dans la garde-robe, sans célébration.
+- Chaque nouveau déblocage est célébré comme les autres.
+- Aucun changement dans la base. Les valeurs viennent de `game.ts`, et `npm run check:config` passe.
+
+Hors périmètre : objets propres à une espèce, boutique, objets de saison.
+
 ## Référence : seuils de la V1
 
 | Seuil | Événement       |
