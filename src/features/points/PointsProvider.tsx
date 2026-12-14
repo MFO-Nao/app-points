@@ -49,27 +49,26 @@ export default function PointsProvider({ children }: { children: ReactNode }) {
     let stopped = false;
     // Points may have gone because the other parent started over. The children are then read first,
     // so that erased ones leave the screen instead of going back to their egg.
-    let childrenFirst = false;
+    // Counts the reasons to do so, to notice one that comes while they are being read.
+    let childrenDue = 0;
     function schedule(delay: number) {
       clearTimeout(timer);
       timer = setTimeout(() => void read(), delay);
     }
     async function read() {
-      if (childrenFirst) {
-        childrenFirst = false;
+      if (childrenDue > 0) {
+        const due = childrenDue;
         const upToDate = await refreshChildren();
         if (stopped) return;
-        if (!upToDate) {
-          // Without the children, lower totals could be wrong: keep those on screen and try again.
-          childrenFirst = true;
-          return schedule(RETRY_DELAY_MS);
-        }
+        // Without the children, lower totals could be wrong: keep those on screen and try again.
+        if (!upToDate) return schedule(RETRY_DELAY_MS);
+        if (due === childrenDue) childrenDue = 0;
       }
       await load(true);
     }
     const refresh = (change: PointsChange) => {
       // Only new points are sure to come without anything erased.
-      childrenFirst ||= change !== "given";
+      if (change !== "given") childrenDue++;
       schedule(REFRESH_DELAY_MS);
     };
     // iOS pauses an app in the background and drops its connection: catch up when it is back.

@@ -9,6 +9,23 @@ const colors = (page: Page) => page.getByRole("radiogroup", { name: "Couleur de 
 const eggs = (page: Page) => page.getByRole("radiogroup", { name: "Type d'œuf" });
 const preview = (page: Page) => page.getByTestId("egg-preview").getByRole("img");
 
+/**
+ * From the next page load, reads of this table fail until something is tapped. Not a moment before:
+ * the app also reads again by itself, and « Réessayer » would go away under the finger.
+ */
+async function failUntilTapped(page: Page, table: "children" | "child_points") {
+  await page.addInitScript(() =>
+    document.addEventListener("click", () => (document.documentElement.dataset.tapped = ""), {
+      capture: true,
+    }),
+  );
+  await page.route(`**/rest/v1/${table}*`, async (route) => {
+    const tapped = await page.evaluate(() => "tapped" in document.documentElement.dataset);
+    if (tapped) return route.fallback();
+    await route.fulfill({ status: 500, json: { message: "boom" } });
+  });
+}
+
 test("a family without children is invited to add one", async ({ page }) => {
   await signIn(page, { children: [] });
   await page.getByRole("link", { name: "Ajouter un enfant" }).click();
@@ -110,20 +127,30 @@ test("an unknown child address says so", async ({ page }) => {
 test("a child page that cannot load the children offers to try again", async ({ page }) => {
   test.setTimeout(30_000);
   await signIn(page);
-  // Reads fail until the parent asks again (the client retries a failed read on its own).
-  let failing = true;
-  await page.route("**/rest/v1/children*", (route) =>
-    failing ? route.fulfill({ status: 500, json: { message: "boom" } }) : route.fallback(),
-  );
+  await failUntilTapped(page, "children");
   await page.goto(`/enfants/${LEA.id}`);
   await expect(page.getByRole("alert").filter({ hasText: "Un problème est survenu" })).toBeVisible({
     timeout: 15_000,
   });
   await expect(page.getByText("pas dans ta famille")).toHaveCount(0);
 
-  failing = false;
   await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Léa" })).toBeVisible();
+});
+
+test("a child page that could not load the children recovers by itself", async ({ page }) => {
+  test.setTimeout(30_000);
+  await signIn(page);
+  let failing = true;
+  await page.route("**/rest/v1/children*", (route) =>
+    failing ? route.fulfill({ status: 400, json: { message: "boom" } }) : route.fallback(),
+  );
+  await page.goto(`/enfants/${LEA.id}`);
+  await expect(page.getByRole("button", { name: "Réessayer" })).toBeVisible();
+  failing = false;
+  await expect(page.getByRole("heading", { level: 1, name: "Léa" })).toBeVisible({
+    timeout: 10_000,
+  });
 });
 
 test("a save that never answers gives up and lets the parent try again", async ({ page }) => {
@@ -146,19 +173,8 @@ test("a save that never answers gives up and lets the parent try again", async (
 test("the home page offers to try again when the points cannot be read", async ({ page }) => {
   test.setTimeout(30_000);
   await signIn(page, { points: [{ child_id: LEA.id, category_id: "heart", points: 30 }] });
-  // Reads fail until the button is tapped. Not a moment before: the app also reads again by itself,
-  // and the button would go away under the finger.
-  await page.route("**/rest/v1/child_points*", async (route) => {
-    const tapped = await page.evaluate(() => "tapped" in document.documentElement.dataset);
-    if (tapped) return route.fallback();
-    await route.fulfill({ status: 500, json: { message: "boom" } });
-  });
+  await failUntilTapped(page, "child_points");
   await page.reload();
-  await page.evaluate(() =>
-    document.addEventListener("click", () => (document.documentElement.dataset.tapped = ""), {
-      capture: true,
-    }),
-  );
   await expect(page.getByRole("alert").filter({ hasText: "Un problème est survenu" })).toBeVisible({
     timeout: 15_000,
   });

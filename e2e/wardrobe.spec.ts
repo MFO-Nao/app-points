@@ -128,3 +128,33 @@ test("quick taps are saved in order, so the last outfit is kept", async ({ page 
     .toEqual([[bow.id], [bow.id, beanie.id], [beanie.id]]);
   expect(fake.children.list[0].accessories).toEqual([beanie.id]);
 });
+
+test("an outfit being saved is kept when the children are read again meanwhile", async ({
+  page,
+}) => {
+  const fake = await signInToChild(page, lea(bow.threshold));
+  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+  await page.waitForLoadState("networkidle");
+  await page.route("**/rest/v1/children*", async (route) => {
+    if (route.request().method() === "PATCH") {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+    return route.fallback();
+  });
+
+  const reads: string[] = [];
+  page.on("response", (response) => {
+    const request = response.request();
+    if (request.url().includes("/rest/v1/children") && request.method() === "GET") {
+      reads.push(fake.children.outfits.length ? "after the save" : "before the save");
+    }
+  });
+  await tile(page, bow.label).click();
+  // A point undone on the other phone: the children are read again.
+  fake.realtime.remove("00000000-0000-4000-8000-0000000000e1");
+
+  await expect.poll(() => reads, { timeout: 6000 }).toEqual(["after the save"]);
+  await page.waitForLoadState("networkidle");
+  await expect(creature(page)).toHaveAccessibleName(wearing(bow));
+  await expect(tile(page, bow.label)).toHaveAttribute("aria-pressed", "true");
+});
