@@ -5,6 +5,7 @@ import { LEA } from "./support/children";
 import { accessoriesCrossed } from "../src/domain/accessories";
 import { stagesToCelebrate } from "../src/domain/progress";
 import { give, GIFT } from "./support/points";
+import { expectWardrobe } from "./support/wardrobe";
 
 const [bow] = ACCESSORIES;
 const last = ACCESSORIES[ACCESSORIES.length - 1];
@@ -17,13 +18,10 @@ function startingWith(points: number) {
 
 const accessoryCelebration = (page: Page) =>
   page.getByRole("dialog", { name: "Nouvel accessoire !" });
-/** The unlocked accessories: the wardrobe tiles that can be tapped. */
-const unlocked = (page: Page) =>
-  page.getByRole("list", { name: "Accessoires de Léa" }).getByRole("button");
 
 test("reaching a threshold unlocks the accessory with a celebration", async ({ page }) => {
   await signInToChild(page, startingWith(bow.threshold - GIFT.points));
-  await expect(unlocked(page)).toHaveCount(0);
+  await expectWardrobe(page, []);
 
   await give(page);
 
@@ -34,14 +32,15 @@ test("reaching a threshold unlocks the accessory with a celebration", async ({ p
 
   await dialog.click();
   await expect(dialog).toBeHidden();
-  await expect(unlocked(page)).toHaveText([bow.label]);
+  await expectWardrobe(page, [bow]);
 });
 
 test("the accessories already unlocked are listed, without a celebration", async ({ page }) => {
   const total = ACCESSORIES[ACCESSORIES.length - 2].threshold;
   await signInToChild(page, startingWith(total));
-  await expect(unlocked(page)).toHaveText(
-    ACCESSORIES.filter((accessory) => accessory.threshold <= total).map(({ label }) => label),
+  await expectWardrobe(
+    page,
+    ACCESSORIES.filter((accessory) => accessory.threshold <= total),
   );
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
@@ -78,7 +77,7 @@ test("points from the other phone crossing several thresholds: the stage, then e
     await dialog.click();
   }
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(unlocked(page)).toHaveText(ACCESSORIES.map(({ label }) => label));
+  await expectWardrobe(page, ACCESSORIES);
 });
 
 test("one gift can hatch the egg and unlock accessories: each is celebrated in turn", async ({

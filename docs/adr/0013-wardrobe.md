@@ -35,3 +35,13 @@ Sur les espèces (ADR 0017), les accessoires ne sont plus placés stade par stad
 - Les e2e vérifient dans le navigateur que rien ne cache les yeux (hors lunettes), la bouche, les oreilles, les cornes ou les bois, et que rien n'est coupé par le cadre.
 
 Les placements par stade de la V2 (`CreatureAccessories`) ont été supprimés avec elle (US-21).
+
+## Mise à jour (US-26)
+
+La garde-robe est rangée par poste, et ne montre que ce qui est débloqué.
+
+- **4 postes** : `SLOTS` dans `game.ts` (tête, yeux, cou, front). Chaque accessoire a un `slot`, et la créature en porte un par poste. La couche de dessin vient du poste, plus de l'accessoire.
+- **Rien de grisé** : `wardrobeSlots` (`src/domain/wardrobe.ts`) ne rend que les accessoires débloqués et les postes qui en ont. Ce qui reste à gagner est une surprise, annoncée par la célébration.
+- **Un poste ouvert à la fois** : toute la garde-robe tient en deux lignes, et l'enfant voit sa créature changer. Elle s'ouvre sur le poste du dernier accessoire débloqué.
+- **Tenues déjà enregistrées** : le Nœud et la Fleur se portaient ensemble, ils partagent maintenant le front. Le dernier choisi est gardé, à la lecture, sans migration.
+- **Le front** : les objets se posent sur son côté, là où un chapeau ne les cache pas.

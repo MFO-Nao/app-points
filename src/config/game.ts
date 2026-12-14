@@ -27,19 +27,29 @@ export type StageId = (typeof STAGES)[number]["id"];
  */
 export const EGG_CRACK_RATIO = 2 / 3;
 
+/** Where accessories go on a creature, in the order of the wardrobe. One accessory each. */
+export const SLOTS = [
+  { id: "head", label: "Tête" },
+  { id: "eyes", label: "Yeux" },
+  { id: "neck", label: "Cou" },
+  { id: "forehead", label: "Front" },
+] as const;
+
+export type SlotId = (typeof SLOTS)[number]["id"];
+
 /**
  * Accessories a creature earns along the way, between two stages. `threshold` is the total of
- * points that unlocks the accessory: unlocks are derived from the total, never stored. Accessories
- * sharing a `slot` sit at the same place on the creature: wearing one takes the others off.
+ * points that unlocks the accessory: unlocks are derived from the total, never stored. A creature
+ * wears one accessory per `slot`: wearing one takes the other off.
  */
 export const ACCESSORIES = [
-  { id: "bow", label: "Nœud", threshold: 60, slot: null },
-  { id: "glasses", label: "Lunettes rondes", threshold: 100, slot: null },
-  { id: "beanie", label: "Bonnet", threshold: 200, slot: "hat" },
-  { id: "flower", label: "Fleur", threshold: 280, slot: null },
-  { id: "scarf", label: "Écharpe", threshold: 500, slot: null },
-  { id: "crown", label: "Couronne", threshold: 650, slot: "hat" },
-] as const;
+  { id: "bow", label: "Nœud", threshold: 60, slot: "forehead" },
+  { id: "glasses", label: "Lunettes rondes", threshold: 100, slot: "eyes" },
+  { id: "beanie", label: "Bonnet", threshold: 200, slot: "head" },
+  { id: "flower", label: "Fleur", threshold: 280, slot: "forehead" },
+  { id: "scarf", label: "Écharpe", threshold: 500, slot: "neck" },
+  { id: "crown", label: "Couronne", threshold: 650, slot: "head" },
+] as const satisfies readonly { slot: SlotId; [key: string]: unknown }[];
 
 export type AccessoryId = (typeof ACCESSORIES)[number]["id"];
 export type Accessory = (typeof ACCESSORIES)[number];

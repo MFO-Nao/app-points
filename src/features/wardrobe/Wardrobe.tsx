@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import AccessoryIcon from "@/components/creature/AccessoryIcon";
-import { ACCESSORIES, type AccessoryId } from "@/config/game";
+import { ACCESSORIES, SLOTS, type AccessoryId, type SlotId } from "@/config/game";
 import { unlockedAccessories } from "@/domain/accessories";
+import { wardrobeSlots } from "@/domain/wardrobe";
 
 type WardrobeProps = {
   childName: string;
@@ -14,13 +16,20 @@ type WardrobeProps = {
 };
 
 /**
- * Every accessory of the game: unlocked ones are put on and taken off with a tap; locked ones
- * show the total that unlocks them.
+ * The unlocked accessories, one slot at a time so that the creature stays in sight: a tap puts one
+ * on in place of the other, or takes it off. What is still locked is a surprise: it is not shown.
  */
 export default function Wardrobe({ childName, total, worn, onToggle, error }: WardrobeProps) {
-  const unlocked = unlockedAccessories(total, ACCESSORIES);
+  const groups = wardrobeSlots(total, SLOTS, ACCESSORIES);
+  const latest = unlockedAccessories(total, ACCESSORIES).at(-1);
+  // The slot the child opened, until another accessory is unlocked: its own slot then opens.
+  const [opened, setOpened] = useState<{ slot: SlotId; latest: AccessoryId } | null>(null);
+  if (!latest) return null;
+
+  const openSlot = opened?.latest === latest.id ? opened.slot : latest.slot;
+  const group = groups.find(({ slot }) => slot.id === openSlot);
   return (
-    <section aria-labelledby="wardrobe-title" className="flex w-full flex-col gap-2">
+    <section aria-labelledby="wardrobe-title" className="flex w-full flex-col gap-3">
       <h2 id="wardrobe-title" className="text-lg font-bold">
         Accessoires
       </h2>
@@ -29,41 +38,38 @@ export default function Wardrobe({ childName, total, worn, onToggle, error }: Wa
           {error}
         </p>
       )}
-      <ul className="grid grid-cols-3 gap-2" aria-label={`Accessoires de ${childName}`}>
-        {ACCESSORIES.map((accessory) => {
-          const isUnlocked = unlocked.includes(accessory);
-          const isWorn = worn.includes(accessory.id);
-          return (
-            <li key={accessory.id} data-accessory={accessory.id}>
-              {isUnlocked ? (
-                <button
-                  type="button"
-                  aria-pressed={isWorn}
-                  onClick={() => onToggle(accessory.id)}
-                  className={`flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-4 bg-white p-2 text-center text-xs font-bold active:scale-95 ${isWorn ? "border-foreground" : "border-transparent"}`}
-                >
-                  <AccessoryIcon id={accessory.id} decorative className="size-11" />
-                  {accessory.label}
-                </button>
-              ) : (
-                <div
-                  role="img"
-                  aria-label={`${accessory.label}, verrouillé, à ${accessory.threshold} points`}
-                  className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-4 border-transparent bg-white/50 p-2 text-center text-xs font-bold"
-                >
-                  <AccessoryIcon
-                    id={accessory.id}
-                    decorative
-                    className="size-11 opacity-30 grayscale"
-                  />
-                  <span className="text-foreground/60" data-testid="threshold">
-                    {accessory.threshold} pts
-                  </span>
-                </div>
-              )}
-            </li>
-          );
-        })}
+      <div role="group" aria-labelledby="wardrobe-title" className="grid grid-cols-4 gap-2">
+        {groups.map(({ slot }) => (
+          <button
+            key={slot.id}
+            type="button"
+            aria-pressed={slot.id === openSlot}
+            onClick={() => setOpened({ slot: slot.id, latest: latest.id })}
+            className={`min-h-11 rounded-full font-bold active:scale-95 ${
+              slot.id === openSlot ? "bg-foreground text-background" : "bg-white"
+            }`}
+          >
+            {slot.label}
+          </button>
+        ))}
+      </div>
+      <ul
+        className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2"
+        aria-label={`Accessoires de ${childName}`}
+      >
+        {group?.accessories.map(({ id, label }) => (
+          <li key={id} data-accessory={id}>
+            <button
+              type="button"
+              aria-pressed={worn.includes(id)}
+              onClick={() => onToggle(id)}
+              className={`flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-4 bg-white px-0.5 py-2 text-center text-xs font-bold active:scale-95 ${worn.includes(id) ? "border-foreground" : "border-transparent"}`}
+            >
+              <AccessoryIcon id={id} decorative className="size-11" />
+              {label}
+            </button>
+          </li>
+        ))}
       </ul>
     </section>
   );

@@ -156,17 +156,17 @@ describe.each(SPECIES)("$id wearing accessories", (species) => {
   it("tucks its tuft under a hat, and only then", () => {
     const tuft = species.id === "dragon" ? "crest" : "tuft";
     for (const { id, slot } of ACCESSORIES) {
-      expect(hasPart(dressed("adult", [id]), tuft), id).toBe(slot !== "hat");
+      expect(hasPart(dressed("adult", [id]), tuft), id).toBe(slot !== "head");
     }
   });
 
-  it("draws the scarf under the head, everything else over it", () => {
+  it("draws what goes on the neck under the head, everything else over it", () => {
     for (const stage of STAGES.slice(1)) {
       const svg = dressed(stage.id, all);
       const head = svg.indexOf('data-part="head"');
-      for (const id of all) {
+      for (const { id, slot } of ACCESSORIES) {
         const isOver = svg.indexOf(`data-accessory="${id}"`) > head;
-        expect(isOver, `${id} at ${stage.id}`).toBe(id !== "scarf");
+        expect(isOver, `${id} at ${stage.id}`).toBe(slot !== "neck");
       }
     }
   });
