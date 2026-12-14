@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Creature from "@/components/creature/Creature";
 import { ACCESSORIES, PALETTES, SPECIES, STAGES, type SpeciesId } from "@/config/game";
+import { fullOutfits } from "./fullOutfits";
 import CelebrationDemo from "@/features/celebration/CelebrationDemo";
 
 /** Drawings in each row: every stage, with the cracked egg after the plain one. */
@@ -13,12 +14,12 @@ const DRAWINGS = [
   ...HATCHED.map(({ id, label }) => ({ id, stage: id, cracked: false, caption: label })),
 ];
 
-/** Each accessory alone, then everything that can be worn together: one outfit per hat. */
+/** Each accessory alone, then full outfits: one per hat. */
 const OUTFITS = [
   ...ACCESSORIES.map(({ id, label }) => ({ title: label, worn: [id] })),
-  ...ACCESSORIES.filter(({ slot }) => slot === "hat").map((hat) => ({
-    title: `Tenue complète, ${hat.label.toLowerCase()}`,
-    worn: ACCESSORIES.filter(({ id, slot }) => slot !== "hat" || id === hat.id).map(({ id }) => id),
+  ...fullOutfits().map((outfit) => ({
+    title: `Tenue complète, ${outfit[0].label.toLowerCase()}`,
+    worn: outfit.map(({ id }) => id),
   })),
 ];
 

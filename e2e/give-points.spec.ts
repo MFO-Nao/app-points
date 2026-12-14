@@ -89,8 +89,9 @@ test("the sheet asks how many points with a slider, then why", async ({ page }) 
   await expect(sheet.getByRole("alert")).toHaveCount(0);
   for (const target of [slider, less(sheet), more(sheet), reason(sheet), send(sheet)]) {
     const box = (await target.boundingBox())!;
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.width).toBeGreaterThanOrEqual(44);
+    // While the sheet slides in, WebKit may measure 43.99997 for 44.
+    expect(box.height).toBeGreaterThan(43.99);
+    expect(box.width).toBeGreaterThan(43.99);
   }
   // Under 16 px, iOS zooms in on a field when it gets the focus.
   const size = await reason(sheet).evaluate((field) =>

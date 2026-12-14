@@ -7,6 +7,7 @@ import {
   MAX_POINTS_PER_GIFT,
   PALETTES,
   PAST_CATEGORIES,
+  SLOTS,
   SPECIES,
   STAGES,
   UNDO_WINDOW_MINUTES,
@@ -24,10 +25,6 @@ describe("game config", () => {
   it("has 6 accessories with unique ids, earned between two stages after hatching", () => {
     expect(ACCESSORIES).toHaveLength(6);
     expect(new Set(ACCESSORIES.map((accessory) => accessory.id)).size).toBe(6);
-    // Both hats sit on the head: wearing one takes the other off.
-    expect(
-      ACCESSORIES.filter((accessory) => accessory.slot === "hat").map((accessory) => accessory.id),
-    ).toEqual(["beanie", "crown"]);
     const stageThresholds: number[] = STAGES.map((stage) => stage.threshold);
     for (let i = 0; i < ACCESSORIES.length; i++) {
       const { threshold } = ACCESSORIES[i];
@@ -37,6 +34,13 @@ describe("game config", () => {
       expect(stageThresholds).not.toContain(threshold);
       if (i > 0) expect(threshold).toBeGreaterThan(ACCESSORIES[i - 1].threshold);
     }
+  });
+
+  it("has 4 slots, each with at least one accessory", () => {
+    expect(SLOTS.map(({ id }) => id)).toEqual(["head", "eyes", "neck", "forehead"]);
+    expect(new Set(ACCESSORIES.map(({ slot }) => slot))).toEqual(
+      new Set(SLOTS.map(({ id }) => id)),
+    );
   });
 
   it("has 6 palettes with unique ids and valid hex colors", () => {

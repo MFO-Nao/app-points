@@ -1,19 +1,20 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ACCESSORIES, PALETTES, SPECIES, STAGES, type Species } from "../src/config/game";
+import { fullOutfits } from "../src/app/demo/creature/fullOutfits";
 import { positions, touch } from "./support/animations";
 import { creatureName } from "./support/creature";
 
 const [egg, ...hatched] = STAGES;
-const hats = ACCESSORIES.filter(({ slot }) => slot === "hat");
-/** Everything that can be worn together: one outfit per hat. */
-const outfits = hats.map((hat) =>
-  ACCESSORIES.filter(({ id, slot }) => slot !== "hat" || id === hat.id),
-);
-const labelOf = (worn: readonly { label: string }[]) =>
-  `, avec ${worn.map(({ label }) => label.toLowerCase()).join(", ")}`;
+const outfits = fullOutfits();
+/** The end of the creature's name: what it wears, in the order of the accessories. */
+const labelOf = (worn: readonly { id: string }[]) =>
+  `, avec ${ACCESSORIES.filter(({ id }) => worn.some((one) => one.id === id))
+    .map(({ label }) => label.toLowerCase())
+    .join(", ")}`;
+const slotOf = Object.fromEntries(ACCESSORIES.map(({ id, slot }) => [id, slot]));
 
 /** In the page: what the accessories of a creature hide, and what the frame cuts. */
-function inspect(svg: SVGElement) {
+function inspect(svg: SVGElement, slotOf: Record<string, string>) {
   const frame = svg.getBoundingClientRect();
   const accessoryAt = (x: number, y: number) =>
     document.elementFromPoint(x, y)?.closest("[data-accessory]")?.getAttribute("data-accessory");
@@ -30,7 +31,7 @@ function inspect(svg: SVGElement) {
       pointsOf(shape)
         .map(({ x, y }) => accessoryAt(x, y))
         // Glasses are meant to be over the eyes.
-        .filter((id) => id && !(id === "glasses" && part === "pupils"))
+        .filter((id) => id && !(slotOf[id] === "eyes" && part === "pupils"))
         .map((id) => `${part} by ${id}`),
     ),
   );
@@ -177,7 +178,7 @@ for (const species of SPECIES) {
           const name = creatureName(species, PALETTES[0], stage) + labelOf(worn);
           const creature = page.getByRole("img", { name, exact: true });
           await creature.scrollIntoViewIfNeeded();
-          const { hidden, cut, shares, accessories } = await creature.evaluate(inspect);
+          const { hidden, cut, shares, accessories } = await creature.evaluate(inspect, slotOf);
           const where = `${worn.map(({ id }) => id).join("+")} at ${stage.id}`;
           expect(accessories, where).toBe(worn.length);
           expect(hidden, `hidden by ${where}`).toEqual([]);
@@ -190,39 +191,43 @@ for (const species of SPECIES) {
       }
     });
 
-    test("wears its glasses on its eyes, its bow and its flower on each side", async ({ page }) => {
+    test("wears each accessory where its slot is", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await show(page, species);
       for (const stage of hatched) {
-        const name = creatureName(species, PALETTES[0], stage) + labelOf(outfits[0]);
-        const places = await page.getByRole("img", { name, exact: true }).evaluate((svg) => {
-          const unit = svg.getBoundingClientRect().width / 280;
-          const middle = (selector: string) => {
-            const { left, right, top, bottom } = svg
-              .querySelector(selector)!
-              .getBoundingClientRect();
-            return { x: (left + right) / 2 / unit, y: (top + bottom) / 2 / unit };
-          };
-          return {
-            eyes: middle('[data-part="pupils"]'),
-            mouth: middle('[data-part="mouth"]'),
-            glasses: middle('[data-accessory="glasses"]'),
-            bow: middle('[data-accessory="bow"]'),
-            flower: middle('[data-accessory="flower"]'),
-            scarf: middle('[data-accessory="scarf"]'),
-          };
-        });
-        const { eyes, mouth, glasses, bow, flower, scarf } = places;
-        // Units of the drawing, 280 wide.
-        expect(Math.abs(glasses.x - eyes.x), `glasses at ${stage.id}`).toBeLessThan(2);
-        expect(Math.abs(glasses.y - eyes.y), `glasses at ${stage.id}`).toBeLessThan(2);
-        for (const beside of [bow, flower]) {
-          expect(beside.y, `bow and flower at ${stage.id}`).toBeLessThan(eyes.y);
-          expect(Math.abs(beside.x - eyes.x)).toBeGreaterThan(15);
+        for (const { id, slot } of ACCESSORIES) {
+          const name = creatureName(species, PALETTES[0], stage) + labelOf([{ id }]);
+          const { eyes, mouth, worn } = await page
+            .getByRole("img", { name, exact: true })
+            .evaluate((svg) => {
+              const unit = svg.getBoundingClientRect().width / 280;
+              const middle = (selector: string) => {
+                const box = svg.querySelector(selector)!.getBoundingClientRect();
+                return {
+                  x: (box.left + box.right) / 2 / unit,
+                  y: (box.top + box.bottom) / 2 / unit,
+                };
+              };
+              return {
+                eyes: middle('[data-part="pupils"]'),
+                mouth: middle('[data-part="mouth"]'),
+                worn: middle("[data-accessory]"),
+              };
+            });
+          const where = `${id} at ${stage.id}`;
+          // Units of the drawing, 280 wide.
+          if (slot === "eyes") {
+            expect(Math.abs(worn.x - eyes.x), where).toBeLessThan(2);
+            expect(Math.abs(worn.y - eyes.y), where).toBeLessThan(4);
+          } else if (slot === "neck") {
+            expect(worn.y, where).toBeGreaterThan(mouth.y);
+          } else {
+            expect(worn.y, where).toBeLessThan(eyes.y);
+            // On the side of the forehead, or in the middle of the head.
+            if (slot === "forehead") expect(worn.x - eyes.x, where).toBeGreaterThan(15);
+            else expect(Math.abs(worn.x - eyes.x), where).toBeLessThan(8);
+          }
         }
-        expect(flower.x).toBeLessThan(eyes.x);
-        expect(bow.x).toBeGreaterThan(eyes.x);
-        expect(scarf.y, `scarf at ${stage.id}`).toBeGreaterThan(mouth.y);
       }
     });
 
