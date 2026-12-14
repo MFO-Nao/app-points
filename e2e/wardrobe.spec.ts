@@ -83,7 +83,8 @@ test("an accessory undone then earned again opens its slot again", async ({ page
 
   // Undone on the other phone, then given again.
   fake.realtime.remove(fake.points.events.pop()?.id ?? "");
-  await expectWardrobe(page, [bow]);
+  // Checked without a tap, which would choose the slot again.
+  await expect(slotButtons(page)).toHaveCount(1);
   fake.realtime.insert(fake.points.add({ child_id: LEA.id, points: GIFT.points }));
   await celebration.click();
   await expect(tiles(page)).toHaveText([second.label]);
