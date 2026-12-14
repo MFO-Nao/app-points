@@ -333,6 +333,35 @@ Qualité :
 
 Hors périmètre : motifs favoris ou suggérés, modification d'un don, retrait de points, dons à plusieurs enfants à la fois.
 
+### US-23 Choisir les points avec un curseur
+
+En tant que parent, je veux faire glisser un curseur pour choisir le nombre de points, afin de donner des points d'une seule main, sans clavier.
+
+Le curseur :
+
+- Il remplace le champ « Nombre de points » de l'US-22. Le motif et le bouton « Donner » ne changent pas.
+- Il va de 1 à 50, de gauche à droite, un point à la fois.
+- Le nombre choisi s'affiche en grand au-dessus et change pendant le glissement : « 12 points ».
+- Il démarre à 10 à chaque ouverture, la valeur des anciens dons.
+- Un bouton « − » et un bouton « + », de chaque côté, changent le nombre d'un point.
+- La poignée et les boutons font au moins 44 px. Glisser le curseur ne fait pas défiler la page et ne ferme pas la feuille.
+- VoiceOver lit « Nombre de points, 12 points » et permet de changer la valeur.
+
+Ce qui ne change pas :
+
+- Le motif reste obligatoire, de 1 à 60 caractères.
+- Si l'envoi échoue, le nombre et le motif restent en place.
+- Le curseur et « Donner » restent visibles quand le clavier est ouvert pour le motif.
+- Les célébrations, l'historique et l'annulation sous 5 minutes fonctionnent comme avant.
+
+Règles et qualité :
+
+- Le maximum (50) et la valeur de départ (10) se règlent dans `game.ts`.
+- Un test e2e suit le parcours complet : glisser, ajuster, donner, retrouver les points dans l'historique, annuler.
+- Aucun changement dans la base de données, aucune nouvelle dépendance.
+
+Hors périmètre : écrire le nombre au clavier, régler un maximum différent par enfant.
+
 ## Référence : seuils de la V1
 
 | Seuil | Événement       |
