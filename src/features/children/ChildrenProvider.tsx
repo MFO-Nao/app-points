@@ -26,22 +26,41 @@ function withAccessories(
  */
 export default function ChildrenProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ChildrenState>({ status: "loading" });
-  // Only the latest read is shown, and no read sent before an outfit change can undo it.
-  const latest = useRef(0);
+  // Counts the changes made on this phone, so that no read sent before one can undo it.
+  const changes = useRef(0);
+  // The latest read, the only one shown. Those who wait for an older one get its result.
+  const reading = useRef<Promise<boolean>>(Promise.resolve(false));
   // The outfit saves waiting or on their way, chained in the order of the taps.
   const saving = useRef<Promise<unknown>>(Promise.resolve());
 
-  const load = useCallback(async (silent: boolean) => {
-    const request = ++latest.current;
-    const result = await childrenRepository.listChildren();
-    if (request !== latest.current) return;
-    setState((current) => {
-      if (result.ok) return { status: "ready", children: result.value };
-      // A background read that fails keeps the list on screen.
-      return silent && current.status === "ready"
-        ? current
-        : { status: "failed", reason: result.reason };
-    });
+  const load = useCallback((silent: boolean) => {
+    async function run(): Promise<boolean> {
+      for (;;) {
+        // Not before the outfits are saved: the answer could still hold the old ones.
+        let saves;
+        do {
+          saves = saving.current;
+          await saves;
+        } while (saves !== saving.current);
+        if (reading.current !== read) return reading.current;
+        const before = changes.current;
+        const result = await childrenRepository.listChildren();
+        if (reading.current !== read) return reading.current;
+        // The list changed here meanwhile: this answer may be older, read again.
+        if (before !== changes.current) continue;
+        setState((current) => {
+          if (result.ok) return { status: "ready", children: result.value };
+          // A background read that fails keeps the list on screen.
+          return silent && current.status === "ready"
+            ? current
+            : { status: "failed", reason: result.reason };
+        });
+        return result.ok;
+      }
+    }
+    const read = run();
+    reading.current = read;
+    return read;
   }, []);
 
   useEffect(() => {
@@ -53,9 +72,12 @@ export default function ChildrenProvider({ children }: { children: ReactNode }) 
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [load]);
 
+  const refresh = useCallback(() => load(true), [load]);
+
   const store = useMemo(
     () => ({
       state,
+      refresh,
       reload() {
         setState({ status: "loading" });
         void load(false);
@@ -67,6 +89,7 @@ export default function ChildrenProvider({ children }: { children: ReactNode }) 
           void load(false);
           return;
         }
+        changes.current++;
         setState((current) =>
           current.status === "ready"
             ? { status: "ready", children: [...current.children, child] }
@@ -79,7 +102,7 @@ export default function ChildrenProvider({ children }: { children: ReactNode }) 
             ? state.children.find((child) => child.id === childId)?.accessories
             : undefined;
         // Shown at once; reads already on their way may still hold the old outfit.
-        latest.current++;
+        changes.current++;
         setState((current) => withAccessories(current, childId, accessories));
         // Saved one after the other, so the database keeps the last outfit shown.
         const save = saving.current.then(() =>
@@ -100,7 +123,7 @@ export default function ChildrenProvider({ children }: { children: ReactNode }) 
         return result;
       },
     }),
-    [state, load],
+    [state, load, refresh],
   );
 
   return <ChildrenContext value={store}>{children}</ChildrenContext>;

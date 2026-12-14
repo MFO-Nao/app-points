@@ -191,7 +191,7 @@ describe("pointsRepository.watchPoints", () => {
     );
     realtime.change(0);
     realtime.change(1);
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(listener.mock.calls).toEqual([["given"], ["removed"]]);
 
     stop();
     expect(realtime.client.removeChannel).toHaveBeenCalledWith(realtime.channel);
@@ -207,7 +207,7 @@ describe("pointsRepository.watchPoints", () => {
     realtime.status("TIMED_OUT");
     expect(listener).toHaveBeenCalledTimes(1);
     realtime.status("SUBSCRIBED");
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(listener.mock.calls).toEqual([["reconnected"], ["reconnected"]]);
   });
 });
 
