@@ -40,6 +40,8 @@ function session() {
 
 export type FakeAuth = {
   codeRequests: string[];
+  /** How many times the app asked to erase the family's children. */
+  resets: number;
   children: FakeChildren;
   points: FakePoints;
   realtime: FakeRealtime;
@@ -61,7 +63,13 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
   const children = await fakeSupabaseChildren(page, data.children ?? [LEA]);
   const points = await fakeSupabasePoints(page, user.id, data.points);
   const realtime = await fakeSupabaseRealtime(page);
-  const fake: FakeAuth = { codeRequests: [], children, points, realtime };
+  const fake: FakeAuth = { codeRequests: [], resets: 0, children, points, realtime };
+  await page.route("**/rest/v1/rpc/reset_family*", (route) => {
+    fake.resets++;
+    children.list.length = 0;
+    points.events.length = 0;
+    return route.fulfill({ status: 204 });
+  });
   await page.route("**/auth/v1/otp*", async (route) => {
     fake.codeRequests.push(route.request().postDataJSON().email);
     await route.fulfill({ json: {} });

@@ -7,8 +7,9 @@ import { MAX_PARENTS_PER_FAMILY } from "@/domain/family";
 import FamilyCodeCard from "@/features/family/FamilyCodeCard";
 import { useFamily } from "@/features/family/FamilyContext";
 import SoundToggle from "@/features/sound/SoundToggle";
+import SettingsRow from "./SettingsRow";
 
-/** The family code to share with the other parent, the sounds, and sign-out. */
+/** The family code to share with the other parent, the sounds, the family's data, and sign-out. */
 export default function SettingsScreen() {
   const family = useFamily();
   const parents =
@@ -44,6 +45,15 @@ export default function SettingsScreen() {
           Sons
         </h2>
         <SoundToggle />
+      </section>
+
+      <section aria-labelledby="data-title" className="flex flex-col gap-3">
+        <h2 id="data-title" className="text-xl font-extrabold">
+          Données
+        </h2>
+        <SettingsRow href="/reglages/remise-a-zero" title="Remettre à zéro">
+          Effacer les enfants et leurs points
+        </SettingsRow>
       </section>
 
       <button
