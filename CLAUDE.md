@@ -11,7 +11,7 @@ Spec complète et backlog : voir la spec V1 (doc partagé). Travailler **une use
 ## Règles du jeu (à ne jamais enfreindre)
 
 - Les points sont cumulatifs et ne baissent jamais. Aucune fonctionnalité de retrait de points ou de punition.
-- Seule exception : annuler un point donné par erreur dans les 5 minutes (suppression de la ligne `point_events`).
+- Deux exceptions : annuler un point donné par erreur dans les 5 minutes (suppression de la ligne `point_events`), et la remise à zéro demandée par un parent, qui efface tous les enfants de la famille, jamais un seul (voir `docs/adr/0019-erase-data.md`).
 - Le stade et les accessoires débloqués sont **dérivés** du total de points et de la config. Ils ne sont jamais stockés en base.
 - Toutes les valeurs de jeu (maximum de points par don, seuils des stades et des accessoires, palettes de couleurs) vivent dans `src/config/game.ts`. Aucune valeur de jeu en dur ailleurs, ni dans le code ni dans les tests : `npm run check:config` (lancé par la CI) le vérifie (voir `docs/adr/0015-game-tuning.md`).
 - Même barème pour tous les enfants en V1. Pas de classement ni de comparaison entre enfants.
@@ -83,6 +83,8 @@ Connexion : code à 6 chiffres par e-mail avec Supabase Auth, session côté nav
 Enfants : table `children` par famille (RLS : lecture, ajout, et modification de la seule colonne `accessories`, la tenue choisie), couleur et espèce (celle de l'œuf choisi) définitives, vérifiées par l'app avec `game.ts`, liste chargée par `ChildrenProvider` dans le layout et relue au retour au premier plan ; accueil = une carte par enfant (créature habillée, stade, jauge, points restants, `ChildCard`), `/enfants/nouveau`, `/enfants/<id>` (voir `docs/adr/0008-children.md` et `0013-wardrobe.md`).
 
 Famille : tables `families` et `family_members`, écriture uniquement par les fonctions SQL `create_family` et `join_family`, deux parents au plus, RLS testée sur PGlite dans `supabase/tests` (voir `docs/adr/0007-family.md`). `AuthGate` et `FamilyGate` vivent dans `src/app/(family)/layout.tsx`, partagé par l'accueil et `/reglages`.
+
+Données : « Remettre à zéro » (`/reglages/remise-a-zero`, `src/features/account/`) efface tous les enfants de la famille et leurs points par la fonction SQL `reset_family`, après un mot à écrire pour confirmer (voir `docs/adr/0019-erase-data.md`).
 
 Points : le parent choisit le nombre de points avec un curseur (`PointsSlider`, de 1 à `MAX_POINTS_PER_GIFT`, départ à `DEFAULT_POINTS_PER_GIFT`) et écrit le motif (règles dans `src/domain/gift.ts`, voir `docs/adr/0018-free-gifts.md`). Table `point_events` (une ligne par don, motif dans `reason`, vide pour les anciens points par catégorie, famille, parent et date remplis par la base, RLS lecture, ajout, et suppression par le parent qui a donné le point dans les 5 minutes), total par enfant calculé par la vue `child_points`, chargé par `PointsProvider` dans le layout et relu à chaque message Supabase Realtime et au retour au premier plan ; la feuille attend l'enregistrement, et la créature réagit à toute hausse de son total, quel que soit le téléphone. Historique par enfant sur `/enfants/<id>/historique`, par pages de 30, avec « Annuler » (voir `docs/adr/0009-point-events.md`, `0010-realtime-sync.md` et `0011-history-undo.md`). Toute requête Supabase abandonne après 15 s (`fetchWithTimeout`). Zod valide les données relues aux frontières de `src/data`.
 
