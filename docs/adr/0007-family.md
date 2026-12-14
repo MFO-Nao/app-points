@@ -22,7 +22,7 @@ Les deux parents doivent partager les mêmes enfants (US-08). Le second parent r
 
 ## Conséquences
 
-- Pas de départ ni de changement de famille en V1 : à faire à la main dans Supabase si besoin.
+- Pas de changement de famille en V1 : à faire à la main dans Supabase si besoin. Un parent quitte sa famille en supprimant son compte (voir [0019](0019-erase-data.md)).
 - Le harnais PGlite imite Supabase sans l'être : une différence de comportement resterait invisible aux tests. La migration est aussi vérifiée sur le vrai projet avant la fusion.
 - Les pages sous le layout ne sont pas dans la coquille statique (les gardes s'affichent dans le navigateur) : elles exportent `instant = false`.
 - L'indicateur de développement de Next.js est masqué (`devIndicators: false`) : il recouvrait le bouton du bas sur un écran d'iPhone.

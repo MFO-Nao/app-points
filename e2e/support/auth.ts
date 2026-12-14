@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { fakeSupabaseChildren, LEA, type FakeChild, type FakeChildren } from "./children";
-import { EXISTING_FAMILY, fakeSupabaseFamily, type FakeFamily } from "./family";
+import { EXISTING_FAMILY, fakeSupabaseFamily, type FakeAccount, type FakeFamily } from "./family";
 import { fakeSupabasePoints, type FakePointEvent, type FakePoints } from "./points";
 import { fakeSupabaseRealtime, type FakeRealtime } from "./realtime";
 
@@ -42,6 +42,7 @@ export type FakeAuth = {
   codeRequests: string[];
   /** How many times the app asked to erase the family's children. */
   resets: number;
+  account: FakeAccount;
   children: FakeChildren;
   points: FakePoints;
   realtime: FakeRealtime;
@@ -59,11 +60,14 @@ export type FakeData = {
  * the parent has a family with one child, Léa.
  */
 export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise<FakeAuth> {
-  await fakeSupabaseFamily(page, data.family === undefined ? EXISTING_FAMILY : data.family);
+  const account = await fakeSupabaseFamily(
+    page,
+    data.family === undefined ? EXISTING_FAMILY : data.family,
+  );
   const children = await fakeSupabaseChildren(page, data.children ?? [LEA]);
   const points = await fakeSupabasePoints(page, user.id, data.points);
   const realtime = await fakeSupabaseRealtime(page);
-  const fake: FakeAuth = { codeRequests: [], resets: 0, children, points, realtime };
+  const fake: FakeAuth = { codeRequests: [], resets: 0, account, children, points, realtime };
   await page.route("**/rest/v1/rpc/reset_family*", (route) => {
     fake.resets++;
     children.list.length = 0;

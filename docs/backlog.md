@@ -415,7 +415,7 @@ Règles et données :
 - Un parent ne peut supprimer que son propre compte.
 - Si les deux parents suppriment leur compte, il ne reste rien de la famille, même s'ils le font en même temps.
 
-Hors périmètre : exporter ses données, retirer l'autre parent, délai pour changer d'avis.
+Hors périmètre : exporter ses données, retirer l'autre parent, délai pour changer d'avis, supprimer un compte sans famille (en créer une donne accès aux réglages).
 
 ## Référence : seuils de la V1
 

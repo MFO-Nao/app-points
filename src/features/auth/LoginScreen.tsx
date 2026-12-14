@@ -13,8 +13,11 @@ const MESSAGES: Record<AuthFailure, string> = {
   unknown: "Un problème est survenu. Réessaie dans un instant.",
 };
 
-/** Two steps: the parent types their e-mail, then the 6-digit code received by e-mail. */
-export default function LoginScreen() {
+/**
+ * Two steps: the parent types their e-mail, then the 6-digit code received by e-mail.
+ * `accountDeleted`: the parent has just deleted their account, and is told so.
+ */
+export default function LoginScreen({ accountDeleted }: { accountDeleted?: boolean }) {
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -60,6 +63,12 @@ export default function LoginScreen() {
         <h1 className="text-4xl font-extrabold tracking-tight">{APP_NAME}</h1>
         <p className="text-foreground/70 text-lg">Connexion</p>
       </header>
+
+      {accountDeleted && step === "email" && (
+        <p role="status" className="text-center text-lg font-bold">
+          Ton compte est supprimé.
+        </p>
+      )}
 
       {step === "email" ? (
         <form onSubmit={submitEmail} className="flex flex-col gap-4" noValidate>
