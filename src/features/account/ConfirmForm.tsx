@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { INPUT } from "@/components/ui/formStyles";
 import type { EraseFailure, EraseResult } from "@/data/accountRepository";
 import { isConfirmedBy } from "@/domain/confirmation";
@@ -29,6 +29,16 @@ export default function ConfirmForm({ word, action, busyLabel, erase, onDone }: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
+
+  // Next.js keeps the screens it leaves, hidden, with their state. The word must not wait there,
+  // already typed: coming back, a single tap would erase everything.
+  useEffect(
+    () => () => {
+      setInput("");
+      setError(null);
+    },
+    [],
+  );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
