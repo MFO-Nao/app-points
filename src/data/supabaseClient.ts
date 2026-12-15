@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { z } from "zod";
+import { z } from "./zod";
 import { fetchWithTimeout } from "./fetchWithTimeout";
 
 const envSchema = z.object({

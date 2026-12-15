@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { z } from "zod";
+import { z } from "./zod";
 import { MAX_POINTS_PER_GIFT } from "@/config/game";
 import { isGiftPoints, isReason, normalizeReason } from "@/domain/gift";
 import { getSupabase } from "./supabaseClient";
