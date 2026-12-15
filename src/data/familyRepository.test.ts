@@ -120,8 +120,15 @@ describe("familyRepository.joinFamily", () => {
     ["family_not_found", "not-found"],
     ["family_full", "full"],
     ["already_in_family", "already-in-family"],
+    ["too_many_attempts", "too-many-attempts"],
   ])("explains %s", async (message, reason) => {
     const { repository } = fakeClient(ok(row(2)), failed(message));
     expect(await repository.joinFamily("ABC234")).toEqual({ ok: false, reason });
+  });
+
+  it("reports an unknown code when the parent still has no family after the call", async () => {
+    // Since US-29, join_family answers an unknown code with no family instead of raising.
+    const { repository } = fakeClient(ok(null), ok({ id: null, code: null }));
+    expect(await repository.joinFamily("ABC234")).toEqual({ ok: false, reason: "not-found" });
   });
 });

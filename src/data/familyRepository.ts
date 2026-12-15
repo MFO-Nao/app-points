@@ -9,7 +9,13 @@ export type Family = { id: string; code: string; parentCount: number };
 
 /** What can go wrong, in terms the screen can explain. */
 export type FamilyFailure =
-  "invalid-code" | "not-found" | "full" | "already-in-family" | "network" | "unknown";
+  | "invalid-code"
+  | "not-found"
+  | "full"
+  | "already-in-family"
+  | "too-many-attempts"
+  | "network"
+  | "unknown";
 
 export type FamilyResult<T> = { ok: true; value: T } | { ok: false; reason: FamilyFailure };
 
@@ -34,9 +40,11 @@ const familyRowSchema = z.object({
 
 // The SQL functions raise these messages (supabase/migrations).
 const FAILURES_BY_MESSAGE: Record<string, FamilyFailure> = {
+  // Raised before US-29; join_family now answers an unknown code with no family.
   family_not_found: "not-found",
   family_full: "full",
   already_in_family: "already-in-family",
+  too_many_attempts: "too-many-attempts",
 };
 
 function failureOf(error: DataError, status: number): FamilyFailure {
@@ -65,10 +73,14 @@ export function createFamilyRepository(client: () => DataClient): FamilyReposito
     }
   }
 
-  /** Runs a family function, then reads the family back to count its parents. */
+  /**
+   * Runs a family function, then reads the family back to count its parents. `missing`: what it
+   * means when there is still no family after the call.
+   */
   async function callThenLoad(
     fn: "create_family" | "join_family",
-    args?: Record<string, string>,
+    args: Record<string, string> | undefined,
+    missing: FamilyFailure,
   ): Promise<FamilyResult<Family>> {
     try {
       const { error, status } = await client().rpc(fn, args);
@@ -78,15 +90,21 @@ export function createFamilyRepository(client: () => DataClient): FamilyReposito
     }
     const family = await loadMyFamily();
     if (!family.ok) return family;
-    return family.value ? { ok: true, value: family.value } : { ok: false, reason: "unknown" };
+    return family.value ? { ok: true, value: family.value } : { ok: false, reason: missing };
   }
 
   async function joinFamily(code: string): Promise<FamilyResult<Family>> {
     if (!isFamilyCode(code)) return { ok: false, reason: "invalid-code" };
-    return callThenLoad("join_family", { family_code: normalizeFamilyCode(code) });
+    // An unknown code returns no family without raising, so the database keeps count of the
+    // failed attempt (US-29): the parent then still has no family.
+    return callThenLoad("join_family", { family_code: normalizeFamilyCode(code) }, "not-found");
   }
 
-  return { loadMyFamily, createFamily: () => callThenLoad("create_family"), joinFamily };
+  return {
+    loadMyFamily,
+    createFamily: () => callThenLoad("create_family", undefined, "unknown"),
+    joinFamily,
+  };
 }
 
 /** Shared repository for the app. */

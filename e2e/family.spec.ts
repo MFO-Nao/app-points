@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./support/auth";
-import { FAMILY_CODE, FULL_FAMILY_CODE, OTHER_FAMILY_CODE } from "./support/family";
+import {
+  FAMILY_CODE,
+  FULL_FAMILY_CODE,
+  OTHER_FAMILY_CODE,
+  WRONG_CODES_PER_HOUR,
+} from "./support/family";
 
 test("a parent without a family is asked to create or join one", async ({ page }) => {
   await signIn(page, { family: null });
@@ -80,6 +85,27 @@ test("a wrong, unknown or full family code is explained", async ({ page }) => {
   await field.fill(FULL_FAMILY_CODE);
   await join.click();
   await expect(alert).toHaveText(/déjà deux parents/);
+  await expect(page.getByRole("link", { name: "Réglages" })).toHaveCount(0);
+});
+
+test("after too many wrong codes, the parent is asked to wait an hour", async ({ page }) => {
+  await signIn(page, { family: null });
+  await page.getByRole("button", { name: "J'ai un code" }).click();
+  const field = page.getByLabel("Code donné par l'autre parent");
+  const join = page.getByRole("button", { name: "Rejoindre la famille" });
+  const alert = page.getByRole("alert").filter({ hasText: /./ });
+
+  for (let i = 0; i < WRONG_CODES_PER_HOUR; i++) {
+    await field.fill(i % 2 ? "ZZZZZZ" : "YYYYYY");
+    // The same message each time: wait for each answer before the next try.
+    await Promise.all([page.waitForResponse("**/rest/v1/rpc/join_family*"), join.click()]);
+    await expect(alert).toHaveText(/Aucune famille avec ce code/);
+  }
+
+  // Even the right code is refused until the hour is over.
+  await field.fill(OTHER_FAMILY_CODE);
+  await join.click();
+  await expect(alert).toHaveText("Trop d'essais. Réessaie dans une heure.");
   await expect(page.getByRole("link", { name: "Réglages" })).toHaveCount(0);
 });
 

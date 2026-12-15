@@ -31,6 +31,9 @@ export type FakeChildren = {
 };
 
 /** `children` is the family's list at first; changes are kept for the page's lifetime. */
+/** Children a family may have (supabase/migrations, US-29). */
+export const CHILDREN_PER_FAMILY = 20;
+
 export async function fakeSupabaseChildren(
   page: Page,
   children: FakeChild[] = [LEA],
@@ -50,6 +53,13 @@ export async function fakeSupabaseChildren(
       return route.fulfill({ json: child ? [{ id }] : [] });
     }
     if (request.method() !== "POST") return route.fulfill({ json: fake.list });
+    // Like the database since US-29: a family has at most CHILDREN_PER_FAMILY children.
+    if (fake.list.length >= CHILDREN_PER_FAMILY) {
+      return route.fulfill({
+        status: 400,
+        json: { code: "P0001", message: "too_many_children", details: null, hint: null },
+      });
+    }
     const { first_name, color, species = DEFAULT_SPECIES } = request.postDataJSON();
     const child = {
       id: `00000000-0000-4000-8000-${String(fake.list.length + 1).padStart(12, "0")}`,

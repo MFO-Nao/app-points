@@ -130,6 +130,13 @@ describe("childrenRepository.addChild", () => {
       ok: false,
       reason: "unknown",
     });
+    expect(
+      await fakeClient({
+        data: null,
+        error: { message: "too_many_children" },
+        status: 400,
+      }).repository.addChild(NEW_LEA),
+    ).toEqual({ ok: false, reason: "too-many-children" });
     expect(await fakeClient(new TypeError("offline")).repository.addChild(NEW_LEA)).toEqual({
       ok: false,
       reason: "network",
