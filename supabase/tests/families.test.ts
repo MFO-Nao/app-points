@@ -83,8 +83,9 @@ describe.each(GRANT_MODES)("on a Supabase project with %s default grants", (mode
       expect(await visibleMembers(ALICE)).toEqual([ALICE]);
     });
 
-    it("refuses an unknown code", async () => {
-      await expect(joinFamily(BOB, "ZZZZZZ")).rejects.toThrow("family_not_found");
+    it("answers an unknown code with no family (US-29: raising would undo the count of attempts)", async () => {
+      expect(await joinFamily(BOB, "ZZZZZZ")).toEqual({ id: null, code: null });
+      expect(await visibleFamilies(BOB)).toEqual([]);
     });
 
     it("refuses a third parent", async () => {

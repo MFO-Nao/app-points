@@ -9,7 +9,13 @@ export type Family = { id: string; code: string; parentCount: number };
 
 /** What can go wrong, in terms the screen can explain. */
 export type FamilyFailure =
-  "invalid-code" | "not-found" | "full" | "already-in-family" | "network" | "unknown";
+  | "invalid-code"
+  | "not-found"
+  | "full"
+  | "already-in-family"
+  | "too-many-attempts"
+  | "network"
+  | "unknown";
 
 export type FamilyResult<T> = { ok: true; value: T } | { ok: false; reason: FamilyFailure };
 
@@ -32,11 +38,16 @@ const familyRowSchema = z.object({
   family_members: z.array(z.object({ count: z.number().int().min(0) })),
 });
 
+// What create_family and join_family return: the family, or no family for an unknown code.
+const joinedFamilySchema = z.object({ id: z.uuid() });
+
 // The SQL functions raise these messages (supabase/migrations).
 const FAILURES_BY_MESSAGE: Record<string, FamilyFailure> = {
+  // Raised before US-29; join_family now answers an unknown code with no family.
   family_not_found: "not-found",
   family_full: "full",
   already_in_family: "already-in-family",
+  too_many_attempts: "too-many-attempts",
 };
 
 function failureOf(error: DataError, status: number): FamilyFailure {
@@ -71,8 +82,11 @@ export function createFamilyRepository(client: () => DataClient): FamilyReposito
     args?: Record<string, string>,
   ): Promise<FamilyResult<Family>> {
     try {
-      const { error, status } = await client().rpc(fn, args);
+      const { data, error, status } = await client().rpc(fn, args);
       if (error) return { ok: false, reason: failureOf(error, status) };
+      // Since US-29, join_family answers an unknown code with no family instead of raising, so the
+      // database keeps count of the failed attempt.
+      if (!joinedFamilySchema.safeParse(data).success) return { ok: false, reason: "not-found" };
     } catch {
       return { ok: false, reason: "network" };
     }
@@ -86,7 +100,11 @@ export function createFamilyRepository(client: () => DataClient): FamilyReposito
     return callThenLoad("join_family", { family_code: normalizeFamilyCode(code) });
   }
 
-  return { loadMyFamily, createFamily: () => callThenLoad("create_family"), joinFamily };
+  return {
+    loadMyFamily,
+    createFamily: () => callThenLoad("create_family"),
+    joinFamily,
+  };
 }
 
 /** Shared repository for the app. */

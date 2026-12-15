@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PALETTES, SPECIES, STAGES } from "../src/config/game";
 import { openChild, signIn } from "./support/auth";
-import { cardName, LEA } from "./support/children";
+import { cardName, CHILDREN_PER_FAMILY, LEA, type FakeChild } from "./support/children";
 import { creatureName } from "./support/creature";
 import { give, GIFT } from "./support/points";
 
@@ -87,6 +87,23 @@ test("the new child appears on the home page with an egg of their color", async 
   await expect(zoe).toBeVisible();
   await expect(zoe.getByRole("img", { name: "Créature corail, stade œuf" })).toBeVisible();
   await expect(zoe).toHaveAccessibleName(cardName("Zoé", 0));
+});
+
+test("a family that already has the most children allowed is told so", async ({ page }) => {
+  const children: FakeChild[] = Array.from({ length: CHILDREN_PER_FAMILY }, (_, i) => ({
+    id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+    first_name: `Enfant ${i + 1}`,
+    color: PALETTES[0].id,
+  }));
+  await signIn(page, { children });
+  await page.goto("/enfants/nouveau");
+  await page.getByLabel("Prénom").fill("Zoé");
+  await page.getByRole("button", { name: "Créer l'œuf" }).click();
+
+  await expect(
+    page.getByRole("alert").filter({ hasText: `déjà ${CHILDREN_PER_FAMILY} enfants` }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Nouvel œuf" })).toBeVisible();
 });
 
 test("an empty first name is refused", async ({ page }) => {
