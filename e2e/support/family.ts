@@ -20,10 +20,10 @@ export const EXISTING_FAMILY: FakeFamily = {
   parentCount: 2,
 };
 
-/** How many times the app asked to delete the parent's account. */
 /** Wrong family codes an account may send in an hour (supabase/migrations, US-29). */
 export const WRONG_CODES_PER_HOUR = 10;
 
+/** How many times the app asked to delete the parent's account. */
 export type FakeAccount = { deletions: number };
 
 const OTHER_FAMILY: FakeFamily = {

@@ -38,6 +38,11 @@ begin
     raise exception 'not_authenticated' using errcode = '28000';
   end if;
 
+  -- Calls of the same account go one after the other, until the end of their transaction: without
+  -- this lock, a script sending many calls at once would see the same count in each, and get more
+  -- than 10 tries. (PGlite has a single connection, so the tests cannot show it.)
+  perform pg_advisory_xact_lock(hashtextextended('join_family:' || caller::text, 0));
+
   if (
     select count(*) from public.family_join_failures
     where user_id = caller and failed_at > now() - interval '1 hour'

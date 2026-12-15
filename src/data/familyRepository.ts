@@ -38,6 +38,9 @@ const familyRowSchema = z.object({
   family_members: z.array(z.object({ count: z.number().int().min(0) })),
 });
 
+// What create_family and join_family return: the family, or no family for an unknown code.
+const joinedFamilySchema = z.object({ id: z.uuid() });
+
 // The SQL functions raise these messages (supabase/migrations).
 const FAILURES_BY_MESSAGE: Record<string, FamilyFailure> = {
   // Raised before US-29; join_family now answers an unknown code with no family.
@@ -73,36 +76,33 @@ export function createFamilyRepository(client: () => DataClient): FamilyReposito
     }
   }
 
-  /**
-   * Runs a family function, then reads the family back to count its parents. `missing`: what it
-   * means when there is still no family after the call.
-   */
+  /** Runs a family function, then reads the family back to count its parents. */
   async function callThenLoad(
     fn: "create_family" | "join_family",
-    args: Record<string, string> | undefined,
-    missing: FamilyFailure,
+    args?: Record<string, string>,
   ): Promise<FamilyResult<Family>> {
     try {
-      const { error, status } = await client().rpc(fn, args);
+      const { data, error, status } = await client().rpc(fn, args);
       if (error) return { ok: false, reason: failureOf(error, status) };
+      // Since US-29, join_family answers an unknown code with no family instead of raising, so the
+      // database keeps count of the failed attempt.
+      if (!joinedFamilySchema.safeParse(data).success) return { ok: false, reason: "not-found" };
     } catch {
       return { ok: false, reason: "network" };
     }
     const family = await loadMyFamily();
     if (!family.ok) return family;
-    return family.value ? { ok: true, value: family.value } : { ok: false, reason: missing };
+    return family.value ? { ok: true, value: family.value } : { ok: false, reason: "unknown" };
   }
 
   async function joinFamily(code: string): Promise<FamilyResult<Family>> {
     if (!isFamilyCode(code)) return { ok: false, reason: "invalid-code" };
-    // An unknown code returns no family without raising, so the database keeps count of the
-    // failed attempt (US-29): the parent then still has no family.
-    return callThenLoad("join_family", { family_code: normalizeFamilyCode(code) }, "not-found");
+    return callThenLoad("join_family", { family_code: normalizeFamilyCode(code) });
   }
 
   return {
     loadMyFamily,
-    createFamily: () => callThenLoad("create_family", undefined, "unknown"),
+    createFamily: () => callThenLoad("create_family"),
     joinFamily,
   };
 }

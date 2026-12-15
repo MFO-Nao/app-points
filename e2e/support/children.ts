@@ -30,10 +30,10 @@ export type FakeChildren = {
   outfits: string[][];
 };
 
-/** `children` is the family's list at first; changes are kept for the page's lifetime. */
 /** Children a family may have (supabase/migrations, US-29). */
 export const CHILDREN_PER_FAMILY = 20;
 
+/** `children` is the family's list at first; changes are kept for the page's lifetime. */
 export async function fakeSupabaseChildren(
   page: Page,
   children: FakeChild[] = [LEA],

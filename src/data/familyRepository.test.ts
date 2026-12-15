@@ -17,7 +17,10 @@ const row = (count: number, code = "ABC234") => ({
   family_members: [{ count }],
 });
 
-function fakeClient(family: Response | (() => Promise<Response>), rpc: Response = ok(null)) {
+function fakeClient(
+  family: Response | (() => Promise<Response>),
+  rpc: Response = ok({ id: FAMILY_ID, code: "ABC234" }),
+) {
   const maybeSingle = vi.fn(typeof family === "function" ? family : async () => family);
   const select = vi.fn(() => ({ maybeSingle }));
   const client = {
@@ -126,9 +129,13 @@ describe("familyRepository.joinFamily", () => {
     expect(await repository.joinFamily("ABC234")).toEqual({ ok: false, reason });
   });
 
-  it("reports an unknown code when the parent still has no family after the call", async () => {
-    // Since US-29, join_family answers an unknown code with no family instead of raising.
-    const { repository } = fakeClient(ok(null), ok({ id: null, code: null }));
-    expect(await repository.joinFamily("ABC234")).toEqual({ ok: false, reason: "not-found" });
-  });
+  it.each([null, { id: null, code: null, created_at: null }])(
+    "reports an unknown code when join_family answers no family (%o)",
+    async (answer) => {
+      // Since US-29, join_family answers an unknown code with no family instead of raising. The
+      // parent may already have a family: the code is still unknown.
+      const { repository } = fakeClient(ok(row(1)), ok(answer));
+      expect(await repository.joinFamily("ABC234")).toEqual({ ok: false, reason: "not-found" });
+    },
+  );
 });
