@@ -11,6 +11,9 @@ export default defineConfig({
     // supabase/tests: migrations and row level security, on Postgres running in Node (PGlite).
     include: ["src/**/*.test.{ts,tsx}", "supabase/tests/**/*.test.ts"],
     environment: "node",
+    // Each supabase/tests case starts a fresh Postgres in Node and replays every migration: with all
+    // files in parallel under coverage, that setup can take longer than the default 10 s on a laptop.
+    hookTimeout: 30_000,
     coverage: {
       provider: "v8",
       include: ["src/domain/**/*.{ts,tsx}"],

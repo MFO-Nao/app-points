@@ -474,6 +474,59 @@ Règles et données :
 
 Hors périmètre : objets propres à une espèce, boutique, objets de saison.
 
+## Itération 10 · Sécurité
+
+Réglages faits par un parent dans les tableaux de bord, hors code, avant cette itération : inscriptions fermées dans Supabase une fois les deux comptes créés, code de connexion valable 10 minutes, double authentification sur GitHub, Vercel et Supabase.
+
+### US-28 Durcir le navigateur et les dépendances
+
+En tant que parent, je veux que l'app limite ce qu'une page piégée ou une dépendance compromise pourrait faire, afin de protéger la session et les données de ma famille.
+
+Les en-têtes :
+
+- Toutes les pages et routes de l'app (icônes et manifeste compris) envoient :
+  - une politique de contenu (`Content-Security-Policy`) qui n'autorise les connexions qu'à l'app elle-même et au projet Supabase (HTTPS et WebSocket pour Realtime), interdit les objets et les formulaires vers d'autres sites, et interdit d'afficher l'app dans un cadre (`frame-ancestors 'none'`) ;
+  - `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` ;
+  - `Permissions-Policy` qui refuse caméra, micro, position et paiement.
+- L'adresse du projet Supabase vient de la configuration (`NEXT_PUBLIC_SUPABASE_URL`), jamais écrite en dur.
+- Rien ne change à l'écran : connexion par code, dons, Realtime, sons, célébrations, icônes et installation sur iPhone marchent comme avant, sans erreur de politique dans la console. Les tests e2e le vérifient.
+- Si une politique doit rester permissive (par exemple pour les scripts de Next.js), l'ADR dit pourquoi et ce que cela laisse ouvert.
+
+Les dépendances :
+
+- Dependabot propose chaque semaine les mises à jour de sécurité des paquets npm et des actions GitHub. Chaque proposition passe par la CI comme une pull request normale, sans fusion automatique.
+
+Règles et données :
+
+- Aucun changement dans la base, aucune nouvelle dépendance.
+- Une ADR décrit les en-têtes, les réglages faits dans les tableaux de bord, et comment vérifier les en-têtes en production.
+
+Hors périmètre : CAPTCHA (inutile tant que les inscriptions sont fermées), garder la session ailleurs que dans le stockage local.
+
+### US-29 Limiter les abus en base
+
+En tant que parent, je veux que la base refuse les usages anormaux, afin qu'un inconnu ne puisse pas deviner le code de ma famille ni remplir la base.
+
+Rejoindre une famille :
+
+- Un compte qui se trompe de code 10 fois en une heure ne peut plus essayer avant la fin de l'heure. Les essais réussis ne comptent pas.
+- L'écran « J'ai un code » dit alors : « Trop d'essais. Réessaie dans une heure. » Les autres messages ne changent pas.
+- Les essais sont comptés par la base, pas par le téléphone : réinstaller l'app ou changer de téléphone ne remet pas le compteur à zéro.
+- Le parent ne lit ni n'écrit ce compteur. Les essais de plus d'un jour sont effacés, et ceux d'un compte supprimé partent avec lui.
+
+Limites techniques :
+
+- Une famille a au plus 20 enfants. Au-delà, l'ajout est refusé et l'écran « Nouvel œuf » le dit.
+- Un don vaut au plus 1 000 points en base, pour qu'un appel direct à l'API ne puisse pas faire déborder le total d'un enfant. Cette limite technique n'est pas une valeur de jeu : un test vérifie que `MAX_POINTS_PER_GIFT` de `game.ts` reste en dessous, et `npm run check:config` passe.
+- Les familles existantes, leurs enfants et leurs points ne changent pas.
+
+Règles et données :
+
+- Une migration ajoute la table des essais (RLS activée, aucun droit pour les parents), le compteur dans `join_family` et les deux contraintes. Les tests PGlite couvrent chaque règle.
+- La migration est appliquée en production seulement avec l'accord explicite d'un parent.
+
+Hors périmètre : limite du nombre de dons par jour, bloquer une adresse IP, changer le code d'une famille.
+
 ## Référence : seuils
 
 | Seuil | Événement                 |

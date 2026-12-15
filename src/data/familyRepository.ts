@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { z } from "zod";
+import { z } from "./zod";
 import { isFamilyCode, normalizeFamilyCode } from "@/domain/family";
 import { getSupabase } from "./supabaseClient";
 

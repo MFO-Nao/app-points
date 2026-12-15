@@ -24,6 +24,24 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // Zod is configured once for the Content Security Policy (no eval): schemas import it from there.
+  {
+    files: ["src/data/**/*.{ts,tsx}"],
+    ignores: ["src/data/zod.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "zod",
+              message: 'Import z from "./zod": it is configured without eval for the CSP.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // The domain layer stays pure: no React, no Next.js, no data layer.
   {
     files: ["src/domain/**/*.{ts,tsx}"],
