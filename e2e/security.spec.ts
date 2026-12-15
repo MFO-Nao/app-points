@@ -39,7 +39,8 @@ test("every route sends the security headers, icons and manifest included", asyn
   await page.goto("/");
   const manifest = await page.locator('link[rel="manifest"]').getAttribute("href");
   const appleIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
-  const routes = ["/", "/reglages", "/demo/creature", manifest!, appleIcon!];
+  const manifestIcon = (await (await request.get(manifest!)).json()).icons[0].src as string;
+  const routes = ["/", "/reglages", "/demo/creature", manifest!, manifestIcon, appleIcon!];
 
   for (const route of routes) {
     const response = await request.get(route);

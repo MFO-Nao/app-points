@@ -33,6 +33,7 @@ L'analyse de sécurité du 2026-12-15 a relevé que la production n'envoyait auc
 
 - Supabase, Authentication : inscriptions fermées une fois les deux comptes créés ; code de connexion valable 10 minutes (600 s).
 - GitHub, Vercel et Supabase : double authentification sur les comptes.
+- GitHub, Settings → Advanced Security du dépôt : activer « Dependabot alerts » et « Dependabot security updates ». Les failles connues sont alors signalées et corrigées par une pull request dès leur publication, sans attendre la mise à jour hebdomadaire.
 - Pour ajouter un parent plus tard : rouvrir les inscriptions le temps de sa première connexion.
 
 ## Vérifier en production
