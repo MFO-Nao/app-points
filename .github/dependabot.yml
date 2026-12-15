@@ -1,0 +1,18 @@
+# Weekly updates for the npm packages and the GitHub Actions of the CI (US-28).
+# Each one is an ordinary pull request: the CI runs on it, and nothing is merged automatically.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Minor and patch updates come together, so the CI runs once for them.
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
