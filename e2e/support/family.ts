@@ -20,6 +20,9 @@ export const EXISTING_FAMILY: FakeFamily = {
   parentCount: 2,
 };
 
+/** Wrong family codes an account may send in an hour (supabase/migrations, US-29). */
+export const WRONG_CODES_PER_HOUR = 10;
+
 /** How many times the app asked to delete the parent's account. */
 export type FakeAccount = { deletions: number };
 
@@ -62,10 +65,17 @@ export async function fakeSupabaseFamily(
     mine = { id: "00000000-0000-4000-8000-0000000000f3", code: FAMILY_CODE, parentCount: 1 };
     return route.fulfill({ json: { id: mine.id, code: mine.code } });
   });
+  // Like the database since US-29: an unknown code answers no family and is counted; after
+  // WRONG_CODES_PER_HOUR of them, every attempt is refused.
+  let wrongCodes = 0;
   await page.route("**/rest/v1/rpc/join_family*", (route) => {
     const code: string = route.request().postDataJSON().family_code;
+    if (wrongCodes >= WRONG_CODES_PER_HOUR) return raise(route, "too_many_attempts");
     if (code === FULL_FAMILY_CODE) return raise(route, "family_full");
-    if (code !== OTHER_FAMILY_CODE) return raise(route, "family_not_found");
+    if (code !== OTHER_FAMILY_CODE) {
+      wrongCodes++;
+      return route.fulfill({ json: { id: null, code: null, created_at: null } });
+    }
     mine = { ...OTHER_FAMILY, parentCount: OTHER_FAMILY.parentCount + 1 };
     return route.fulfill({ json: { id: mine.id, code: mine.code } });
   });

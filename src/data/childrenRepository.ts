@@ -21,7 +21,12 @@ export type Child = NewChild & { id: string; accessories: AccessoryId[] };
 
 /** What can go wrong, in terms the screen can explain. */
 export type ChildrenFailure =
-  "invalid-first-name" | "invalid-species" | "invalid-color" | "network" | "unknown";
+  | "invalid-first-name"
+  | "invalid-species"
+  | "invalid-color"
+  | "too-many-children"
+  | "network"
+  | "unknown";
 
 export type ChildrenResult<T> = { ok: true; value: T } | { ok: false; reason: ChildrenFailure };
 
@@ -92,6 +97,8 @@ export function createChildrenRepository(client: () => DataClient): ChildrenRepo
         .insert({ first_name: normalizeFirstName(firstName), color, species })
         .select(COLUMNS)
         .single();
+      // The database refuses a child beyond its technical limit per family (US-29).
+      if (error?.message === "too_many_children") return { ok: false, reason: "too-many-children" };
       if (error) return { ok: false, reason: failureOf(status) };
       const row = childRowSchema.safeParse(data);
       return row.success ? { ok: true, value: row.data } : { ok: false, reason: "unknown" };
