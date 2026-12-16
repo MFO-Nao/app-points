@@ -127,11 +127,11 @@ export function createPointsRepository(client: () => DataClient): PointsReposito
   }
 
   async function listHistory(childId: string, page: number): Promise<Result<HistoryPage>> {
-    const data = client();
     let me: string | undefined;
     const from = page * HISTORY_PAGE_SIZE;
     return request(
       async () => {
+        const data = client();
         // The session is kept on the phone: reading it makes no network call.
         const { data: auth } = await data.auth.getSession();
         me = auth.session?.user.id;
