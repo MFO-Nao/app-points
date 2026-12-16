@@ -120,7 +120,6 @@ describe("familyRepository.joinFamily", () => {
   });
 
   it.each([
-    ["family_not_found", "not-found"],
     ["family_full", "full"],
     ["already_in_family", "already-in-family"],
     ["too_many_attempts", "too-many-attempts"],

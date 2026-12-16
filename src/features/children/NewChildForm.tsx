@@ -8,7 +8,7 @@ import { PALETTES, SPECIES, type PaletteId, type SpeciesId } from "@/config/game
 import { childrenRepository } from "@/data/childrenRepository";
 import { FIRST_NAME_MAX_LENGTH } from "@/domain/child";
 import { useChildren } from "./ChildrenContext";
-import { CHILDREN_MESSAGES } from "./childrenMessages";
+import { NEW_CHILD_MESSAGES } from "./childrenMessages";
 import ColorPicker from "./ColorPicker";
 import EggPicker from "./EggPicker";
 import EggPortrait from "./EggPortrait";
@@ -34,7 +34,7 @@ export default function NewChildForm() {
     const result = await childrenRepository.addChild({ firstName, species, color });
     if (!result.ok) {
       setBusy(false);
-      return setError(CHILDREN_MESSAGES[result.reason]);
+      return setError(NEW_CHILD_MESSAGES[result.reason]);
     }
     added(result.value);
     router.push("/");

@@ -5,10 +5,9 @@ import { PRIMARY, SECONDARY } from "@/components/ui/formStyles";
 import SettingsLink from "@/components/ui/SettingsLink";
 import { APP_NAME } from "@/config/theme";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
-import { POINTS_LOAD_MESSAGES } from "@/features/points/pointsMessages";
+import { DATA_MESSAGES } from "@/features/messages/dataMessages";
 import ChildCard from "./ChildCard";
 import { useChildren } from "./ChildrenContext";
-import { CHILDREN_MESSAGES } from "./childrenMessages";
 
 /** Home: every child of the family with their creature, and a way to add one. */
 export default function ChildrenScreen() {
@@ -21,9 +20,9 @@ export default function ChildrenScreen() {
   // The children first: without them, the points have nothing to show.
   const failure =
     state.status === "failed"
-      ? { message: CHILDREN_MESSAGES[state.reason], retry: reload }
+      ? { message: DATA_MESSAGES[state.reason], retry: reload }
       : points.state.status === "failed"
-        ? { message: POINTS_LOAD_MESSAGES[points.state.reason], retry: points.reload }
+        ? { message: DATA_MESSAGES[points.state.reason], retry: points.reload }
         : null;
   const children = state.status === "ready" ? state.children : [];
   const totals = points.state.status === "ready" ? points.state.totals : {};

@@ -1,8 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { browserStorage } from "@/data/browserStorage";
-import { forgetLocalPoints } from "@/data/legacyLocalPoints";
 import { pointsRepository, type Gift, type PointsChange } from "@/data/pointsRepository";
 import { useChildren } from "@/features/children/ChildrenContext";
 import { useFamily } from "@/features/family/FamilyContext";
@@ -38,7 +36,6 @@ export default function PointsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    forgetLocalPoints(browserStorage());
     // Reading the totals is a network call: its result arrives after the first render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load(false);

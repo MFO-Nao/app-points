@@ -6,7 +6,7 @@ import { PRIMARY, SECONDARY } from "@/components/ui/formStyles";
 import CreatureScreen from "@/features/creature-screen/CreatureScreen";
 import HistoryScreen from "@/features/history/HistoryScreen";
 import { useChildren } from "./ChildrenContext";
-import { CHILDREN_MESSAGES } from "./childrenMessages";
+import { DATA_MESSAGES } from "@/features/messages/dataMessages";
 
 const SCREEN =
   "mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 px-6 text-center";
@@ -21,7 +21,7 @@ export default function ChildScreen({ view }: { view: "creature" | "history" }) 
     return (
       <main className={SCREEN}>
         <p role="alert" className="text-danger text-lg font-bold">
-          {CHILDREN_MESSAGES[state.reason]}
+          {DATA_MESSAGES[state.reason]}
         </p>
         <button type="button" onClick={reload} className={PRIMARY}>
           Réessayer

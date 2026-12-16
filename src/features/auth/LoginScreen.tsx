@@ -4,13 +4,13 @@ import { useState, type FormEvent } from "react";
 import { INPUT, PRIMARY, SECONDARY } from "@/components/ui/formStyles";
 import { APP_NAME } from "@/config/theme";
 import { authRepository, type AuthFailure } from "@/data/authRepository";
+import { DATA_MESSAGES } from "@/features/messages/dataMessages";
 
 const MESSAGES: Record<AuthFailure, string> = {
   "invalid-email": "Cette adresse e-mail ne semble pas valide.",
   "invalid-code": "Ce code est faux ou a expiré. Vérifie-le ou demande un nouveau code.",
   "rate-limited": "Trop de demandes d'affilée. Attends quelques minutes avant de réessayer.",
-  network: "Pas de connexion. Vérifie le réseau et réessaie.",
-  unknown: "Un problème est survenu. Réessaie dans un instant.",
+  ...DATA_MESSAGES,
 };
 
 /**

@@ -5,15 +5,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PRIMARY, SECONDARY } from "@/components/ui/formStyles";
 import { UNDO_WINDOW_MINUTES } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
-import { pointsRepository, type HistoryEntry, type PointsFailure } from "@/data/pointsRepository";
+import { pointsRepository, type HistoryEntry } from "@/data/pointsRepository";
+import type { DataFailure } from "@/data/result";
 import { canUndo, undoTimeLeft } from "@/domain/undo";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
-import { POINTS_LOAD_MESSAGES, POINTS_UNDO_MESSAGES } from "@/features/points/pointsMessages";
+import { DATA_MESSAGES } from "@/features/messages/dataMessages";
+import { POINTS_UNDO_MESSAGES } from "@/features/points/pointsMessages";
 import HistoryItem from "./HistoryItem";
 
 type HistoryState =
   | { status: "loading" }
-  | { status: "failed"; reason: PointsFailure }
+  | { status: "failed"; reason: DataFailure }
   | { status: "ready"; entries: HistoryEntry[]; hasMore: boolean };
 
 /** Only the parent who gave a point may undo it, within the window (the database checks it too). */
@@ -127,7 +129,7 @@ export default function HistoryScreen({ child }: { child: Child }) {
       ) : state.status === "failed" ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
           <p role="alert" className="text-danger text-lg font-bold">
-            {POINTS_LOAD_MESSAGES[state.reason]}
+            {DATA_MESSAGES[state.reason]}
           </p>
           <button
             type="button"
