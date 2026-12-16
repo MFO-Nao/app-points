@@ -41,6 +41,10 @@ export function useChildMissions(childId: string) {
 
   async function launch(mission: NewMission) {
     if (busy.current) return;
+    // The other parent may have launched one while the sheet was open.
+    if (!canLaunchMission(running.length, MAX_RUNNING_MISSIONS)) {
+      return setLaunchError(MISSION_LAUNCH_MESSAGES["too-many"]);
+    }
     busy.current = true;
     setLaunching(true);
     setLaunchError(null);

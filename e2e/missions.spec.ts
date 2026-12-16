@@ -198,3 +198,59 @@ test("an egg's bubble never tells what is inside the egg", async ({ page }) => {
   for (const { label } of SPECIES) expect(read).not.toContain(label.toLowerCase());
   await expect(bubble(page)).toHaveAccessibleName("Mission");
 });
+
+test("a mission launched here is seen and withdrawn on the other phone, and leaves this one", async ({
+  page,
+  browser,
+}) => {
+  const fake = await signInToChild(page);
+  await listening(fake);
+  await launch(page, { title: "Nourrir le chat", minutes: SHORTEST, points: MISSION.points });
+  const [row] = fake.missions.list;
+
+  // The other parent's phone reads the same mission.
+  const other = await browser.newContext({ ...test.info().project.use });
+  const otherPage = await other.newPage();
+  const otherFake = await signInToChild(otherPage, { missions: [row] });
+  await expect(bubble(otherPage)).toContainText("Nourrir le chat");
+  await bubble(otherPage).getByRole("button", { name: "Retirer la mission" }).click();
+  await bubble(otherPage).getByRole("button", { name: "Oui, retirer" }).click();
+  await expect(bubble(otherPage)).toBeHidden();
+  expect(otherFake.missions.list).toEqual([]);
+  await other.close();
+
+  // Realtime tells this phone.
+  fake.missions.list.length = 0;
+  fake.realtime.remove(row.id, "missions");
+  await expect(bubble(page)).toBeHidden({ timeout: 5000 });
+  expect(fake.points.sent).toEqual([]);
+});
+
+test("a mission is not launched past the limit, when the other phone launched one meanwhile", async ({
+  page,
+}) => {
+  const missions = Array.from({ length: MAX_RUNNING_MISSIONS - 1 }, (_, i) => ({
+    child_id: LEA.id,
+    title: `Mission ${i + 1}`,
+  }));
+  const fake = await signInToChild(page, { missions });
+  await listening(fake);
+  const sheet = await openLaunchSheet(page);
+  await sheet.getByLabel("Mission", { exact: true }).fill(MISSION.title);
+
+  fake.realtime.insert(
+    fake.missions.add({ child_id: LEA.id, title: "Lancée ailleurs" }),
+    "missions",
+  );
+  await expect(page.getByRole("button", { name: "Lancer une mission" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+    { timeout: 5000 },
+  );
+  await sheet.getByRole("button", { name: "Lancer" }).click();
+
+  await expect(sheet.getByRole("alert")).toHaveText(
+    "Cet enfant a déjà assez de missions en cours.",
+  );
+  expect(fake.missions.sent).toEqual([]);
+});
