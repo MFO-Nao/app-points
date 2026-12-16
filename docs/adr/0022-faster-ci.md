@@ -15,7 +15,8 @@ Les tests de la base (`supabase/tests`) reconstruisaient un Postgres complet pou
 
 ## Décision
 
-- **Base de test copiée.** `createDatabase` construit, une fois par fichier de test et par mode de droits, une base avec toutes les migrations, puis en garde une image (`dumpDataDir`). Chaque test part d'une copie neuve de cette image (`loadDataDir`), ce qui prend environ 150 ms au lieu d'une seconde. Les tests qui n'appliquent qu'une partie des migrations, pour vérifier ce qu'une migration fait aux données existantes, construisent toujours leur base eux-mêmes. Le délai de 30 s ajouté en US-28 (`hookTimeout`) est retiré.
+- **Base de test vidée plutôt que reconstruite.** Chaque fichier de test garde une base entièrement migrée par mode de droits. `createDatabase` la vide avant chaque test : `truncate … restart identity cascade` sur toutes les tables de `public` et `auth`. Vider prend quelques millisecondes, là où reconstruire prend une seconde. Copier une image de la base (`loadDataDir`, environ 150 ms) a été essayé en premier, mais restait trop lent sur la CI (74 s), car chaque copie charge 40 Mo en mémoire. Les tests ne changent jamais le schéma, donc une base vidée est une base vierge.
+- **Tests de migration partielle.** Les tests qui n'appliquent qu'une partie des migrations, pour vérifier ce qu'une migration fait aux données existantes, changent le schéma. Ils partent d'une copie d'une image construite une fois par sélection (`dumpDataDir` / `loadDataDir`), fermée après le test. Le délai de 30 s ajouté en US-28 (`hookTimeout`) est retiré.
 - **Quatre tâches en parallèle** dans `.github/workflows/ci.yml` :
   - qualité (format, lint, types, build) ;
   - tests unitaires ;
@@ -27,4 +28,5 @@ Les tests de la base (`supabase/tests`) reconstruisaient un Postgres complet pou
 
 - La durée de la CI est celle de la tâche la plus longue (`check:config`), au lieu de la somme de toutes les tâches.
 - Chaque tâche installe ses dépendances (`npm ci`, avec le cache npm), et les deux tâches de navigateur installent WebKit : un peu plus de minutes consommées, mais gratuites pour un dépôt public.
+- Un test qui voudrait changer le schéma (créer une table, une fonction…) doit passer par une sélection de migrations, qui lui donne sa propre copie : la base partagée doit rester identique aux migrations.
 - Ajouter une tâche demande de l'ajouter aussi à la liste `needs` de la tâche finale.

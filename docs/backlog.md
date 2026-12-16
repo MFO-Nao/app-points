@@ -546,7 +546,7 @@ Les tests de la base :
 La CI :
 
 - Les contrôles tournent dans des tâches parallèles : qualité (format, lint, types, build), tests unitaires, tests e2e, `check:config`.
-- La fusion reste bloquée si une seule tâche échoue. Les règles de protection de `main` sont mises à jour avec les nouveaux noms de tâches.
+- La fusion reste bloquée si une seule tâche échoue : une tâche finale, sous le nom que la protection de `main` exige déjà (« Lint, types, tests, build »), attend toutes les autres. La protection de `main` n'a pas à changer.
 - La CI d'une pull request dure moins de 6 minutes du début à la fin.
 
 Hors périmètre : changer d'outil de test, payer des machines plus rapides, réduire le nombre de tests.
