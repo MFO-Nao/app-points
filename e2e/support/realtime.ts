@@ -8,19 +8,25 @@ import type { Page, WebSocketRoute } from "@playwright/test";
 
 type Message = [string | null, string | null, string, string, Record<string, unknown>];
 
-type Joined = { topic: string; joinRef: string | null; ids: number[] };
+/** A change a channel asked for, with the id the server gave it. */
+type Filter = { id: number; event: string; table: string };
+
+type Joined = { topic: string; joinRef: string | null; filters: Filter[]; at: number };
+
+/** The tables the app listens to. */
+export type RealtimeTable = "point_events" | "missions";
 
 export type FakeRealtime = {
-  /** Sends a new point_events row to every channel the app joined. */
-  insert(record: Record<string, unknown>): void;
-  /** Announces that a point_events row was deleted (undone). */
-  remove(id: string): void;
+  /** Sends a new row (of point_events by default) to every channel listening to it. */
+  insert(record: Record<string, unknown>, table?: RealtimeTable): void;
+  /** Announces that a row (of point_events by default: undone points) was deleted. */
+  remove(id: string, table?: RealtimeTable): void;
   /** Cuts the connection, as a change of network does: the app connects again by itself. */
   drop(): Promise<void>;
-  /** How many channels the app is listening to now. */
-  joined(): number;
-  /** When the app last joined a channel (performance.now()), 0 before it does. */
-  joinedAt(): number;
+  /** How many channels the app is listening to now (of a table, when given). */
+  joined(table?: RealtimeTable): number;
+  /** When the app last joined a channel (of a table, when given), in performance.now(), 0 before. */
+  joinedAt(table?: RealtimeTable): number;
 };
 
 export async function fakeSupabaseRealtime(page: Page): Promise<FakeRealtime> {
@@ -47,17 +53,17 @@ export async function fakeSupabaseRealtime(page: Page): Promise<FakeRealtime> {
         ...filter,
         id: nextId++,
       }));
-      channels.push({ topic, joinRef, ids: filters.map((filter) => filter.id) });
       joinedAt = performance.now();
+      channels.push({ topic, joinRef, filters: filters as unknown as Filter[], at: joinedAt });
       reply({ postgres_changes: filters });
     });
   });
 
-  /** Sends a change to every channel the app joined; each channel keeps the ones it listens to. */
-  function send(type: "INSERT" | "DELETE", change: Record<string, unknown>) {
+  /** Sends a change to every channel listening to it, with the ids of its matching filters. */
+  function send(type: "INSERT" | "DELETE", table: RealtimeTable, change: Record<string, unknown>) {
     const data = {
       schema: "public",
-      table: "point_events",
+      table,
       commit_timestamp: new Date().toISOString(),
       type,
       columns: [],
@@ -65,28 +71,38 @@ export async function fakeSupabaseRealtime(page: Page): Promise<FakeRealtime> {
       errors: null,
     };
     for (const channel of channels) {
-      const message = [
-        channel.joinRef,
-        null,
-        channel.topic,
-        "postgres_changes",
-        { ids: channel.ids, data },
-      ];
+      const ids = channel.filters
+        .filter((filter) => filter.table === table && [type, "*"].includes(filter.event))
+        .map((filter) => filter.id);
+      if (ids.length === 0) continue;
+      const message = [channel.joinRef, null, channel.topic, "postgres_changes", { ids, data }];
       for (const ws of sockets) ws.send(JSON.stringify(message));
     }
   }
 
   return {
-    insert: (record) => send("INSERT", { record }),
+    insert: (record, table = "point_events") => send("INSERT", table, { record }),
     // Like Supabase: a deleted row only carries its id.
-    remove: (id) => send("DELETE", { old_record: { id } }),
+    remove: (id, table = "point_events") => send("DELETE", table, { old_record: { id } }),
     drop: async () => {
       channels.length = 0;
       const open = [...sockets];
       sockets.clear();
       await Promise.all(open.map((ws) => ws.close({ code: 1012 })));
     },
-    joined: () => channels.length,
-    joinedAt: () => joinedAt,
+    joined: (table) =>
+      table
+        ? channels.filter((channel) => channel.filters.some((filter) => filter.table === table))
+            .length
+        : channels.length,
+    joinedAt: (table) =>
+      table
+        ? Math.max(
+            0,
+            ...channels
+              .filter((channel) => channel.filters.some((filter) => filter.table === table))
+              .map((channel) => channel.at),
+          )
+        : joinedAt,
   };
 }
