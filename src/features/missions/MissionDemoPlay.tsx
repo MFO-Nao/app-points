@@ -19,7 +19,7 @@ const [DURATION] = MISSION_DURATIONS_MINUTES;
 const MINUTE_MS = 60_000;
 
 /** Where the demo stands: a mission running, bursting once done, done, over, or closed. */
-type Phase = "running" | "bursting" | "done" | "expired" | "closed";
+type Phase = "running" | "bursting" | "done" | "expired" | "closed" | "withdrawn";
 
 /** A made-up mission, starting at `start` (ms): nothing is saved, no child gets points. */
 function demoMission(start: number): Mission {
@@ -84,7 +84,8 @@ export default function MissionDemoPlay() {
           bursting={phase === "bursting"}
           onComplete={complete}
           onRelaunch={relaunch}
-          onWithdraw={() => setPhase("closed")}
+          // Over, the mission is closed; running, a parent withdraws it.
+          onWithdraw={() => setPhase(phase === "expired" ? "closed" : "withdrawn")}
           onBurstEnd={() => setPhase("done")}
         />
       )}
@@ -101,9 +102,9 @@ export default function MissionDemoPlay() {
           Mission accomplie : {pointsText(mission.mission.points)} pour la créature.
         </p>
       )}
-      {phase === "closed" && (
+      {(phase === "closed" || phase === "withdrawn") && (
         <p role="status" className="font-bold">
-          Mission fermée : aucun point ne bouge.
+          {phase === "closed" ? "Mission fermée" : "Mission retirée"} : aucun point ne bouge.
         </p>
       )}
       <div className="flex flex-wrap justify-center gap-3">
@@ -116,7 +117,7 @@ export default function MissionDemoPlay() {
             Faire passer le temps
           </button>
         )}
-        {(phase === "done" || phase === "closed") && (
+        {(phase === "done" || phase === "closed" || phase === "withdrawn") && (
           <button
             type="button"
             onClick={restart}

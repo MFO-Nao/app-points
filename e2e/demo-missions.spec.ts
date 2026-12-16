@@ -48,4 +48,30 @@ test("the demo lets the time pass, then relaunches or closes the mission", async
   await bubble(section).getByRole("button", { name: "Fermer" }).click();
   await expect(bubble(section)).toBeHidden();
   await expect(section.getByRole("status")).toHaveText("Mission fermée : aucun point ne bouge.");
+  await section.getByRole("button", { name: "Nouvelle mission" }).click();
+  await expect(bubble(section).getByRole("button", { name: "Mission accomplie" })).toBeVisible();
+});
+
+test("a parent withdraws the demo mission while it runs", async ({ page }) => {
+  const section = await openDemo(page);
+  await bubble(section).getByRole("button", { name: "Retirer la mission" }).click();
+  await bubble(section).getByRole("button", { name: "Oui, retirer" }).click();
+  await expect(bubble(section)).toBeHidden();
+  await expect(section.getByRole("status")).toHaveText("Mission retirée : aucun point ne bouge.");
+});
+
+test("the demo talks to no server but the app: nothing is saved", async ({ page, baseURL }) => {
+  const elsewhere: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).origin !== new URL(baseURL!).origin) elsewhere.push(request.url());
+  });
+  const section = await openDemo(page);
+  await bubble(section).getByRole("button", { name: "Mission accomplie" }).click();
+  await section.getByRole("button", { name: "Nouvelle mission" }).click();
+  await section.getByRole("button", { name: "Faire passer le temps" }).click();
+  await bubble(section).getByRole("button", { name: "Relancer" }).click();
+  await section.getByRole("button", { name: "Faire passer le temps" }).click();
+  await bubble(section).getByRole("button", { name: "Fermer" }).click();
+  await expect(section.getByRole("status")).toBeVisible();
+  expect(elsewhere).toEqual([]);
 });
