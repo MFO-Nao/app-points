@@ -6,7 +6,7 @@
 //
 //   npm run check:config
 
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { recovery, RetuneError, retune } from "./retune.mjs";
 
@@ -14,21 +14,42 @@ const FILE = "src/config/game.ts";
 // The real file while the check runs: if the check is killed outright, the next one puts it back.
 const BACKUP = `${FILE}.check-config-backup`;
 
-/** True when the command passed. Stops the check at once if it was interrupted (Ctrl+C). */
+/** The command running, and whether Ctrl+C was pressed. */
+let current = null;
+let stopping = false;
+
+/**
+ * Runs a command; true when it passed. Asynchronous, so that Ctrl+C is handled at once: a blocking
+ * run would only see it once every step is over.
+ */
 function run(command) {
+  if (stopping) return Promise.resolve(false);
   console.log(`\n> ${command}`);
-  const { status, signal } = spawnSync(command, { stdio: "inherit", shell: true });
-  // Ctrl+C reaches the command too: it ends on a signal, or with 130 (3221225786 on Windows).
-  if (signal || status === null || status === 130 || status === 3221225786) interrupted();
-  return status === 0;
+  return new Promise((resolve) => {
+    // No input: on Windows, Ctrl+C would leave cmd.exe waiting for "Terminate batch job (Y/N)?".
+    current = spawn(command, { stdio: ["ignore", "inherit", "inherit"], shell: true });
+    current.on("close", (status) => {
+      current = null;
+      resolve(status === 0);
+    });
+  });
 }
 
-/** Puts game.ts back and removes a build that may hold test values, then stops. */
+/**
+ * Ctrl+C: puts game.ts back at once, then, once the command it also stopped has ended, removes a
+ * build that may hold test values, and stops.
+ */
 function interrupted() {
+  if (stopping) return;
+  stopping = true;
   restore();
-  rmSync(".next", { recursive: true, force: true });
-  console.error(`\nInterrupted: ${FILE} is put back and .next removed.`);
-  process.exit(130);
+  const end = () => {
+    rmSync(".next", { recursive: true, force: true });
+    console.error(`\nInterrupted: ${FILE} is put back and .next removed.`);
+    process.exit(130);
+  };
+  if (current) current.on("close", end);
+  else end();
 }
 
 function restore() {
@@ -63,11 +84,7 @@ try {
   process.exit(1);
 }
 
-for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
-  process.on(signal, () => {
-    interrupted();
-  });
-}
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, interrupted);
 
 let ok = false;
 writeFileSync(BACKUP, original);
@@ -75,13 +92,21 @@ try {
   writeFileSync(FILE, retuned.source);
   console.log(`${FILE} retuned for the check:`, JSON.stringify(retuned.changes));
   // Playwright serves the production build: build it with the other values first.
-  ok = ["npm run typecheck", "npx vitest run", "npm run build", "npx playwright test"].every(run);
+  for (const command of [
+    "npm run typecheck",
+    "npx vitest run",
+    "npm run build",
+    "npx playwright test",
+  ]) {
+    ok = await run(command);
+    if (!ok) break;
+  }
 } finally {
   restore();
 }
 
 // The build left behind must be the real game: build it again, or remove it if that fails.
-if (!run("npm run build")) {
+if (!(await run("npm run build"))) {
   rmSync(".next", { recursive: true, force: true });
   console.error("The build with the real values failed: .next is removed.");
   ok = false;

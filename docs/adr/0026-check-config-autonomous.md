@@ -20,7 +20,7 @@
   - le vrai fichier est gardé dans `game.ts.check-config-backup` pendant le contrôle ;
   - il est remis en fin de contrôle, en cas d'erreur, et à l'interruption (Ctrl+C) ;
   - si le contrôle est tué net, le lancement suivant le remet d'abord en place, mais seulement si `game.ts` porte encore les valeurs de test. S'il a été remis ou modifié depuis, il est gardé et la vieille copie supprimée (`recovery`, testée) ;
-  - sur Ctrl+C, la commande en cours s'arrête aussi : le script remet `game.ts`, supprime `.next`, qui peut contenir les valeurs de test, et s'arrête.
+  - sur Ctrl+C, la commande en cours s'arrête aussi : le script remet aussitôt `game.ts`, attend la fin de cette commande, supprime `.next`, qui peut contenir les valeurs de test, et s'arrête. Les commandes sont lancées sans attendre leur fin (`spawn`), sinon le signal ne serait traité qu'après toutes les étapes. Elles ne reçoivent aucune entrée : sous Windows, cmd.exe resterait sinon bloqué sur « Terminer le programme de commandes (O/N) ? », avec `game.ts` aux valeurs de test.
     Le fichier modifié commence par une ligne repère, et le hook pre-commit (`scripts/guard-game-values.mjs`) refuse un `game.ts` qui la contient.
 - **Le build est refait avec les vraies valeurs** à la fin. S'il échoue, `.next` est supprimé.
 - Les tests du calcul (`scripts/retune.test.mjs`) tournent avec `npm test`.
