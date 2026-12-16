@@ -44,3 +44,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# check:config keeps the real game values here while it runs (US-34).
+/src/config/game.ts.check-config-backup

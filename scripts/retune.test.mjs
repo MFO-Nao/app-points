@@ -1,0 +1,94 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { otherThreshold, retune, RetuneError, TEST_VALUES_MARK } from "./retune.mjs";
+
+const GAME = readFileSync("src/config/game.ts", "utf8");
+
+const game = ({
+  stages = "0, 30, 150",
+  accessories = "60, 80",
+  max = "50",
+  first = "10",
+  crack = "2 / 3",
+} = {}) => `
+export const STAGES = [${stages
+  .split(", ")
+  .map((t, i) => `{ id: "s${i}", threshold: ${t} }`)
+  .join(", ")}] as const;
+export const ACCESSORIES = [${accessories
+  .split(", ")
+  .map((t, i) => `{ id: "a${i}", threshold: ${t}, slot: "head" }`)
+  .join(", ")}] as const satisfies readonly { threshold: number }[];
+export const EGG_CRACK_RATIO = ${crack};
+export const MAX_POINTS_PER_GIFT = ${max};
+export const DEFAULT_POINTS_PER_GIFT = ${first};
+`;
+
+describe("retune", () => {
+  it("changes every value of the real game.ts, keeping the number and the order of entries", () => {
+    const { source, changes } = retune(GAME);
+    expect(source.startsWith(TEST_VALUES_MARK)).toBe(true);
+    for (const name of ["STAGES", "ACCESSORIES"]) {
+      const real = [...GAME.matchAll(/threshold: (\d+)/g)].map((m) => Number(m[1]));
+      expect(changes[name].length).toBeGreaterThan(0);
+      for (const [i, value] of changes[name].entries()) {
+        if (i > 0) expect(value).toBeGreaterThan(changes[name][i - 1]);
+      }
+      expect(real.length).toBe(changes.STAGES.length + changes.ACCESSORIES.length);
+    }
+    expect(source).toContain(`MAX_POINTS_PER_GIFT = ${changes.MAX_POINTS_PER_GIFT};`);
+    expect(source).toContain(`DEFAULT_POINTS_PER_GIFT = ${changes.DEFAULT_POINTS_PER_GIFT};`);
+    // Only numbers change: the rest of the file is kept as it is.
+    expect(source.replace(/\d+( \/ \d+)?/g, "N")).toBe(
+      `${TEST_VALUES_MARK}\n${GAME}`.replace(/\d+( \/ \d+)?/g, "N"),
+    );
+  });
+
+  it("follows an accessory added or removed, with no change to the script", () => {
+    const { changes } = retune(game({ accessories: "60, 80, 100" }));
+    expect(changes.ACCESSORIES).toEqual([60, 80, 100].map(otherThreshold));
+    expect(retune(game({ accessories: "60" })).changes.ACCESSORIES).toEqual([otherThreshold(60)]);
+  });
+
+  it("gives every threshold above 4 another value, and keeps 0 and their order", () => {
+    // 1 to 4 would stay the same: the check says so (see below) rather than prove nothing.
+    expect(otherThreshold(0)).toBe(0);
+    for (let value = 5; value < 5000; value++) {
+      expect(otherThreshold(value)).not.toBe(value);
+      expect(otherThreshold(value + 1)).toBeGreaterThanOrEqual(otherThreshold(value));
+    }
+  });
+
+  it("picks other points for a gift and another crack ratio", () => {
+    expect(retune(game({ max: "1", first: "1", crack: "1 / 2" })).changes).toMatchObject({
+      MAX_POINTS_PER_GIFT: 2,
+      DEFAULT_POINTS_PER_GIFT: 2,
+      EGG_CRACK_RATIO: "1 / 3",
+    });
+    expect(retune(game({ max: "3", first: "2" })).changes).toMatchObject({
+      MAX_POINTS_PER_GIFT: 2,
+      DEFAULT_POINTS_PER_GIFT: 1,
+    });
+  });
+
+  it("fails clearly when the file has another shape", () => {
+    const cases = [
+      [game().replace("export const STAGES", "export const LEVELS"), "STAGES not found"],
+      [game({ stages: "0, base + 1" }), "STAGES[1].threshold must be a plain number"],
+      [game({ max: "Math.max(5, 9)" }), "MAX_POINTS_PER_GIFT must be a plain number"],
+      [game({ stages: "0, 2.5" }), "STAGES[1].threshold must be a whole number"],
+      [game({ stages: "0, 4" }), "threshold 4 would stay the same"],
+      [game({ stages: "0, 8, 9" }), "would merge"],
+      [
+        game().replace("export const STAGES = [", "export const STAGES = new Set(["),
+        "STAGES must be an array",
+      ],
+      [game({ stages: "" }).replace('{ id: "s0", threshold:  }', ""), "STAGES is empty"],
+      [game().replace('{ id: "s1", threshold: 30 }', '{ id: "s1" }'), "STAGES[1] has no threshold"],
+    ];
+    for (const [source, message] of cases) {
+      expect(() => retune(source), message).toThrow(RetuneError);
+      expect(() => retune(source)).toThrow(message);
+    }
+  });
+});

@@ -1,2 +1,3 @@
+node scripts/guard-game-values.mjs
 npx lint-staged
 npm run typecheck
