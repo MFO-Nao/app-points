@@ -8,8 +8,10 @@ export const GIFT = { points: Math.min(10, MAX_POINTS_PER_GIFT), reason: "A mis 
 
 /** Opens the « Donner des points » sheet. */
 export async function openSheet(page: Page) {
-  await page.getByRole("button", { name: "Donner des points" }).click();
   const sheet = page.getByRole("dialog", { name: "Donner des points" });
+  // The sheet of the gift before closes once its points are saved: a tap while it closes is lost.
+  await expect(sheet).toBeHidden();
+  await page.getByRole("button", { name: "Donner des points" }).click();
   await expect(sheet).toBeVisible();
   return sheet;
 }
