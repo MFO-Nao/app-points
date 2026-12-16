@@ -3,6 +3,9 @@ import { pointsText } from "@/components/ui/pointsText";
 import styles from "./points-slider.module.css";
 
 type PointsSliderProps = {
+  /** The field's id and label: « Nombre de points » by default. */
+  id?: string;
+  label?: string;
   points: number;
   max: number;
   disabled: boolean;
@@ -17,19 +20,26 @@ const STEP =
  * stop on the exact number, since one point is narrower than a finger. At each end its button is only
  * announced as disabled: really disabled, it would lose the focus, and VoiceOver its place.
  */
-export default function PointsSlider({ points, max, disabled, onChange }: PointsSliderProps) {
+export default function PointsSlider({
+  id = "gift-points",
+  label = "Nombre de points",
+  points,
+  max,
+  disabled,
+  onChange,
+}: PointsSliderProps) {
   const ratio = max > 1 ? (points - 1) / (max - 1) : 1;
 
   return (
     <div className="flex flex-col gap-2 group-data-compact:gap-1">
       <div className="flex items-baseline justify-between">
-        <label htmlFor="gift-points" className="font-bold">
-          Nombre de points
+        <label htmlFor={id} className="font-bold">
+          {label}
         </label>
         {/* The slider itself tells VoiceOver its value. */}
         <span
           aria-hidden="true"
-          data-testid="gift-points"
+          data-testid={id}
           className="text-3xl font-extrabold tabular-nums group-data-compact:text-xl"
         >
           {pointsText(points)}
@@ -49,7 +59,7 @@ export default function PointsSlider({ points, max, disabled, onChange }: Points
         <div className={styles.axis}>
           <div className={styles.fill} style={{ "--ratio": ratio } as CSSProperties} />
           <input
-            id="gift-points"
+            id={id}
             type="range"
             min={1}
             max={max}
