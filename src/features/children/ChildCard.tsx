@@ -4,22 +4,34 @@ import { pointsText, shortPointsText } from "@/components/ui/pointsText";
 import ProgressGauge from "@/components/ui/ProgressGauge";
 import { ACCESSORIES, EGG_CRACK_RATIO, PALETTES, STAGES } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
+import { runningCountText } from "@/domain/mission";
 import { isAboutToHatch, progressFor } from "@/domain/progress";
 import { wornAccessories } from "@/domain/wardrobe";
 
-/** A child at a glance on the home page: creature in its outfit, stage, gauge to the next one. */
-export default function ChildCard({ child, total }: { child: Child; total: number }) {
+type ChildCardProps = {
+  child: Child;
+  total: number;
+  /** How many missions the child has running. */
+  missions: number;
+};
+
+/**
+ * A child at a glance on the home page: creature in its outfit, stage, gauge to the next one, and
+ * the missions running.
+ */
+export default function ChildCard({ child, total, missions }: ChildCardProps) {
   const { stage, next, pointsToNext, ratio } = progressFor(total, STAGES);
   const palette = PALETTES.find((candidate) => candidate.id === child.color);
   const worn = wornAccessories(child.accessories, total, ACCESSORIES).map(({ id }) => id);
   const remaining = next
     ? `Encore ${shortPointsText(pointsToNext)} avant ${next.label}`
     : "Forme finale";
+  const running = missions > 0 ? runningCountText(missions) : null;
 
   return (
     <Link
       href={`/enfants/${child.id}`}
-      aria-label={`${child.firstName}, ${stage.label.toLowerCase()}, ${pointsText(total)}. ${remaining}`}
+      aria-label={`${child.firstName}, ${stage.label.toLowerCase()}, ${pointsText(total)}. ${remaining}${running ? `. ${running}` : ""}`}
       className="flex min-h-11 flex-col items-center gap-1 rounded-3xl bg-white px-3 pt-3 pb-4 active:scale-[0.98]"
     >
       <Creature
@@ -46,6 +58,14 @@ export default function ChildCard({ child, total }: { child: Child; total: numbe
       <span className="text-foreground/70 text-center text-xs" data-testid="remaining">
         {remaining}
       </span>
+      {running && (
+        <span
+          className="bg-foreground text-background mt-1 rounded-full px-3 py-0.5 text-xs font-bold"
+          data-testid="missions-running"
+        >
+          {running}
+        </span>
+      )}
     </Link>
   );
 }

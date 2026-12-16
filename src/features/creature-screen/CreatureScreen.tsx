@@ -17,12 +17,17 @@ import {
 import type { Child } from "@/data/childrenRepository";
 import type { Gift } from "@/data/pointsRepository";
 import { accessoriesCrossed } from "@/domain/accessories";
+import { runningCountText } from "@/domain/mission";
 import { isAboutToHatch, progressFor, stagesToCelebrate } from "@/domain/progress";
 import { toggleAccessory, wornAccessories } from "@/domain/wardrobe";
 import { useChildren } from "@/features/children/ChildrenContext";
 import AccessoryCelebration from "@/features/celebration/AccessoryCelebration";
 import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
 import GivePointsSheet from "@/features/give-points/GivePointsSheet";
+import LaunchMissionSheet from "@/features/missions/LaunchMissionSheet";
+import MissionBubble from "@/features/missions/MissionBubble";
+import OtherMissions from "@/features/missions/OtherMissions";
+import { useChildMissions } from "@/features/missions/useChildMissions";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { DATA_MESSAGES } from "@/features/messages/dataMessages";
 import { POINTS_GIVE_MESSAGES } from "@/features/points/pointsMessages";
@@ -38,10 +43,14 @@ type Celebration = { rise: number } & (
 
 const [EGG, BABY] = STAGES;
 
-/** A child's creature, its progress towards the next stage, and the « Donner des points » sheet. */
+/**
+ * A child's creature, its missions, its progress towards the next stage, and the « Donner des
+ * points » and « Lancer une mission » sheets.
+ */
 export default function CreatureScreen({ child }: { child: Child }) {
   const { state, reload, give: givePoints } = usePoints();
   const { dress } = useChildren();
+  const missions = useChildMissions(child.id);
   const [wardrobeError, setWardrobeError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -146,6 +155,17 @@ export default function CreatureScreen({ child }: { child: Child }) {
           Historique
         </Link>
       </header>
+      {missions.shown && (
+        <MissionBubble
+          key={missions.shown.id}
+          mission={missions.shown}
+          now={missions.now}
+          color={palette?.body ?? "currentColor"}
+          busy={missions.withdrawal.busy}
+          error={missions.withdrawal.error}
+          onWithdraw={missions.withdrawal.onWithdraw}
+        />
+      )}
       <Creature
         ref={creature}
         stage={hatching ? EGG.id : stage.id}
@@ -157,6 +177,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
         interactive
         className="w-full max-w-xs"
       />
+      <OtherMissions missions={missions.others} now={missions.now} onShow={missions.show} />
       <section aria-label="Progression" className="flex w-full flex-col gap-2">
         <p className="flex items-baseline justify-between">
           <span className="text-2xl font-extrabold">{stage.label}</span>
@@ -179,13 +200,49 @@ export default function CreatureScreen({ child }: { child: Child }) {
         onToggle={(id) => void toggle(id)}
         error={wardrobeError}
       />
-      <button
-        type="button"
-        onClick={openSheet}
-        className="bg-foreground text-background mt-auto min-h-14 w-full rounded-2xl text-lg font-extrabold active:scale-[0.98]"
-      >
-        Donner des points
-      </button>
+      <div className="mt-auto flex w-full flex-col gap-3">
+        {missions.state.status === "failed" && (
+          <p role="alert" className="text-danger text-center font-bold">
+            Les missions n&apos;ont pas pu être lues.{" "}
+            <button
+              type="button"
+              onClick={missions.reload}
+              className="min-h-11 underline underline-offset-4"
+            >
+              Réessayer
+            </button>
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={missions.sheet.onOpen}
+          aria-disabled={!missions.canLaunch}
+          aria-describedby={missions.full ? "missions-full" : undefined}
+          className="min-h-14 w-full rounded-2xl border-2 border-current text-lg font-extrabold active:scale-[0.98] aria-disabled:opacity-50 aria-disabled:active:scale-100"
+        >
+          Lancer une mission
+        </button>
+        {missions.full && (
+          <p id="missions-full" className="text-foreground/70 -mt-1 text-center text-sm">
+            {runningCountText(missions.running)} : c&apos;est le maximum. Attends qu&apos;une
+            mission se termine.
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={openSheet}
+          className="bg-foreground text-background min-h-14 w-full rounded-2xl text-lg font-extrabold active:scale-[0.98]"
+        >
+          Donner des points
+        </button>
+      </div>
+      <LaunchMissionSheet
+        open={missions.sheet.open}
+        busy={missions.sheet.busy}
+        error={missions.sheet.error}
+        onClose={missions.sheet.onClose}
+        onLaunch={missions.sheet.onLaunch}
+      />
       <GivePointsSheet
         open={sheetOpen}
         busy={sending}

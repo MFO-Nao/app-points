@@ -1,0 +1,24 @@
+/* Two little circles between the bubble and the creature: it is thinking of the mission. */
+.thought {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-top: 6px;
+}
+
+.thought > span {
+  display: block;
+  border-radius: 9999px;
+  background: white;
+}
+
+.thought > span:first-child {
+  width: 16px;
+  height: 16px;
+}
+
+.thought > span:last-child {
+  width: 9px;
+  height: 9px;
+}
