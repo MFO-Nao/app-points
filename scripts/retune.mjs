@@ -141,3 +141,16 @@ export function retune(source, fileName = "game.ts") {
 }
 
 export { RetuneError };
+
+/**
+ * What to do, before a check, with a backup left by a check that was killed:
+ * - "restore": game.ts still holds the test values, the backup is the real file;
+ * - "drop-backup": game.ts was put back or changed since: it is kept, the old backup is removed;
+ * - "stuck": game.ts holds test values and there is no backup to put back;
+ * - "none": nothing was left behind.
+ */
+export function recovery(current, hasBackup) {
+  const retuned = current.startsWith(TEST_VALUES_MARK);
+  if (hasBackup) return retuned ? "restore" : "drop-backup";
+  return retuned ? "stuck" : "none";
+}

@@ -8,31 +8,51 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { RetuneError, retune, TEST_VALUES_MARK } from "./retune.mjs";
+import { recovery, RetuneError, retune } from "./retune.mjs";
 
 const FILE = "src/config/game.ts";
 // The real file while the check runs: if the check is killed outright, the next one puts it back.
 const BACKUP = `${FILE}.check-config-backup`;
 
+/** True when the command passed. Stops the check at once if it was interrupted (Ctrl+C). */
 function run(command) {
   console.log(`\n> ${command}`);
-  return spawnSync(command, { stdio: "inherit", shell: true }).status === 0;
+  const { status, signal } = spawnSync(command, { stdio: "inherit", shell: true });
+  // Ctrl+C reaches the command too: it ends on a signal, or with 130 (3221225786 on Windows).
+  if (signal || status === null || status === 130 || status === 3221225786) interrupted();
+  return status === 0;
+}
+
+/** Puts game.ts back and removes a build that may hold test values, then stops. */
+function interrupted() {
+  restore();
+  rmSync(".next", { recursive: true, force: true });
+  console.error(`\nInterrupted: ${FILE} is put back and .next removed.`);
+  process.exit(130);
 }
 
 function restore() {
   if (existsSync(BACKUP)) renameSync(BACKUP, FILE);
 }
 
-// A check killed before it could put the file back.
-if (existsSync(BACKUP)) {
-  console.log(`${FILE} put back from a check that did not finish.`);
-  restore();
+// What a check killed outright may have left behind.
+switch (recovery(readFileSync(FILE, "utf8"), existsSync(BACKUP))) {
+  case "restore":
+    console.log(`${FILE} put back from a check that did not finish.`);
+    restore();
+    break;
+  case "drop-backup":
+    // game.ts was put back or changed since: never overwrite it with an old copy.
+    console.log(`${FILE} kept as it is; the backup of a check that did not finish is removed.`);
+    rmSync(BACKUP);
+    break;
+  case "stuck":
+    console.error(
+      `FAILED: ${FILE} holds test values and no backup was found. Restore it with git.`,
+    );
+    process.exit(1);
 }
 const original = readFileSync(FILE, "utf8");
-if (original.startsWith(TEST_VALUES_MARK)) {
-  console.error(`FAILED: ${FILE} holds test values and no backup was found. Restore it with git.`);
-  process.exit(1);
-}
 
 let retuned;
 try {
@@ -45,8 +65,7 @@ try {
 
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
   process.on(signal, () => {
-    restore();
-    process.exit(1);
+    interrupted();
   });
 }
 

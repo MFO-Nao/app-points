@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { otherThreshold, retune, RetuneError, TEST_VALUES_MARK } from "./retune.mjs";
+import { otherThreshold, recovery, retune, RetuneError, TEST_VALUES_MARK } from "./retune.mjs";
 
-const GAME = readFileSync("src/config/game.ts", "utf8");
+// During check:config, game.ts holds the test values: they are a valid game too.
+const GAME = readFileSync("src/config/game.ts", "utf8").replace(`${TEST_VALUES_MARK}\n`, "");
 
 const game = ({
   stages = "0, 30, 150",
@@ -90,5 +91,26 @@ describe("retune", () => {
       expect(() => retune(source), message).toThrow(RetuneError);
       expect(() => retune(source)).toThrow(message);
     }
+  });
+});
+
+describe("recovery", () => {
+  const retuned = retune(GAME).source;
+
+  it("puts game.ts back only while it still holds the test values", () => {
+    expect(recovery(retuned, true)).toBe("restore");
+    expect(recovery(GAME, false)).toBe("none");
+  });
+
+  it("never overwrites a game.ts put back or changed since, with an old backup", () => {
+    const changed = GAME.replace(
+      /threshold: (\d+)/,
+      (_, value) => `threshold: ${Number(value) + 1}`,
+    );
+    expect(recovery(changed, true)).toBe("drop-backup");
+  });
+
+  it("stops when test values are left with no backup", () => {
+    expect(recovery(retuned, false)).toBe("stuck");
   });
 });
