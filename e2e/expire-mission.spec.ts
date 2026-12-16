@@ -132,3 +132,39 @@ test("the home page counts only the missions still running", async ({ page }) =>
   await expect(card).toBeVisible();
   await expect(card.getByTestId("missions-running")).toHaveCount(0);
 });
+
+test("a mission ending sooner, launched on the other phone, takes the bubble", async ({ page }) => {
+  const fake = await signInToChild(page, {
+    missions: [{ child_id: LEA.id, title: "Lire un livre", duration_minutes: LONGEST }],
+  });
+  await expect(bubble(page)).toContainText("Lire un livre");
+  await listening(fake);
+  fake.realtime.insert(
+    fake.missions.add({ child_id: LEA.id, title: "Ranger ta chambre", duration_minutes: SHORTEST }),
+    "missions",
+  );
+  await expect(bubble(page)).toContainText("Ranger ta chambre", { timeout: 5000 });
+  await expect(page.getByRole("list", { name: "Autres missions" })).toContainText("Lire un livre");
+});
+
+test("a mission over while another runs joins the others, where a tap shows it again", async ({
+  page,
+}) => {
+  const fake = await openWithClock(page, [
+    { child_id: LEA.id, title: "Ranger ta chambre", duration_minutes: SHORTEST },
+    { child_id: LEA.id, title: "Lire un livre", duration_minutes: LONGEST },
+  ]);
+  await expect(bubble(page)).toContainText("Ranger ta chambre");
+
+  fake.missions.shift(SHORTEST * 60_000 + 1000);
+  await page.clock.fastForward(SHORTEST * 60_000 + 1000);
+
+  await expect(bubble(page)).toContainText("Lire un livre");
+  const over = page
+    .getByRole("list", { name: "Autres missions" })
+    .getByRole("button", { name: /Ranger ta chambre/ });
+  await expect(over).toContainText("temps passé");
+  await over.click();
+  await expect(bubble(page).getByTestId("mission-remaining")).toHaveText("Le temps est passé");
+  await expect(bubble(page).getByRole("button", { name: "Relancer" })).toBeVisible();
+});

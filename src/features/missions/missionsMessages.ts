@@ -24,7 +24,7 @@ export const MISSION_RELAUNCH_MESSAGES: Record<RelaunchFailure, string> = {
   "too-many": "Cet enfant a déjà assez de missions en cours.",
   done: "Cette mission est déjà accomplie.",
   gone: "Cette mission a été fermée.",
-  running: "Cette mission est déjà relancée.",
+  running: "Cette mission est de nouveau en cours.",
 };
 
 /** Why a mission could not be withdrawn: it is still running. */

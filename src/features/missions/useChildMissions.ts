@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX_RUNNING_MISSIONS } from "@/config/game";
 import type { NewMission } from "@/data/missionsRepository";
-import { canLaunchMission, isRunning } from "@/domain/mission";
+import { canLaunchMission, isRunning, nextEnd } from "@/domain/mission";
 import { usePoints } from "@/features/points/PointsContext";
 import { playSound } from "@/features/sound/soundPlayer";
 import { missionsOf, useMissions } from "./MissionsContext";
@@ -38,16 +38,15 @@ export function useChildMissions(childId: string) {
   } = useMissions();
   const { earned } = usePoints();
   const missions = missionsOf(state, childId).map(timed);
-  // Read again right at each end, so a mission is over on screen when it is in the database.
-  const now = useNow(missions.map(({ endsAt }) => endsAt.getTime()));
+  // Read again right at the next end, so a mission is over on screen when it is in the database.
+  const now = useNow(nextEnd(missions, new Date()));
   const visible = visibleOf(missionsOf(state, childId), now);
   const running = visible.filter((mission) => isRunning(mission, now));
   const [chosen, setChosen] = useState<string | null>(null);
   const [burst, setBurst] = useState<Burst | null>(null);
-  // A mission just done stays in the bubble while it bursts, then the next one takes its place.
+  // The bubble shows the mission the parent chose, else the next to end; a mission over takes it
+  // only when none is running. A mission just done stays in the bubble while it bursts.
   const shown = burst?.mission ?? visible.find(({ id }) => id === chosen) ?? visible[0] ?? null;
-  // The mission in the bubble stays there, even once its time is over, until it leaves.
-  if (!burst && shown && shown.id !== chosen) setChosen(shown.id);
   const others = visible.filter((mission) => mission.id !== shown?.id);
   const canLaunch =
     state.status === "ready" && canLaunchMission(running.length, MAX_RUNNING_MISSIONS);
