@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties } from "react";
 import { pointsText } from "@/components/ui/pointsText";
 import { remainingRatio, remainingText } from "@/domain/mission";
 import type { TimedMission } from "./missionTimes";
@@ -11,12 +11,28 @@ type MissionBubbleProps = {
   now: Date;
   /** The creature's color, for the ring of time. */
   color: string;
-  /** The mission is being withdrawn: its buttons wait. */
+  /** The mission is being saved as done, or withdrawn: its buttons wait. */
   busy: boolean;
-  /** Why the mission could not be withdrawn, or null. */
+  /** Why the mission could not be done or withdrawn, or null. */
   error: string | null;
+  /** The mission was just done: the bubble bursts into confetti, then calls `onBurstEnd`. */
+  bursting: boolean;
+  onComplete: () => void;
   onWithdraw: () => void;
+  onBurstEnd: () => void;
 };
+
+/** Confetti flying out of the bubble: where each one lands (px) and how much it turns (deg). */
+const CONFETTI = Array.from({ length: 16 }, (_, index) => {
+  const angle = (index / 16) * 2 * Math.PI;
+  const distance = 90 + (index % 3) * 35;
+  return {
+    x: Math.round(Math.cos(angle) * distance * 1.4),
+    y: Math.round(Math.sin(angle) * distance),
+    turn: (index % 2 ? 1 : -1) * (180 + index * 25),
+    delay: (index % 4) * 40,
+  };
+});
 
 /** Thickness of the ring of time, in pixels. */
 const RING = 4;
@@ -25,7 +41,8 @@ const RADIUS = 28;
 
 /**
  * The creature thinks of a mission: what to do, the points it promises and the time left, with a
- * ring around the bubble that empties as time goes by. A parent can withdraw it, after confirming.
+ * ring around the bubble that empties as time goes by. The child touches « Mission accomplie »; a
+ * parent can withdraw it, after confirming.
  */
 export default function MissionBubble({
   mission: { mission, createdAt, endsAt },
@@ -33,7 +50,10 @@ export default function MissionBubble({
   color,
   busy,
   error,
+  bursting,
+  onComplete,
   onWithdraw,
+  onBurstEnd,
 }: MissionBubbleProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -52,11 +72,40 @@ export default function MissionBubble({
     return () => observer.disconnect();
   }, []);
 
+  function endBurst(event: AnimationEvent<HTMLDivElement>) {
+    if (event.target === event.currentTarget) onBurstEnd();
+  }
+
   return (
-    <section aria-label="Mission" className="flex w-full flex-col items-center">
+    <section aria-label="Mission" className="relative flex w-full flex-col items-center">
+      {bursting && (
+        <>
+          <p role="status" className="sr-only">
+            Mission accomplie ! {pointsText(mission.points)} pour toi.
+          </p>
+          <span aria-hidden="true" className={styles.confetti} data-testid="mission-confetti">
+            {CONFETTI.map(({ x, y, turn, delay }, index) => (
+              <span
+                key={index}
+                style={
+                  {
+                    "--x": `${x}px`,
+                    "--y": `${y}px`,
+                    "--turn": `${turn}deg`,
+                    animationDelay: `${delay}ms`,
+                    background: index % 3 === 0 ? color : undefined,
+                  } as CSSProperties
+                }
+              />
+            ))}
+          </span>
+        </>
+      )}
       <div
         ref={box}
-        className="relative flex w-full flex-col items-center gap-1 rounded-[28px] bg-white px-5 pt-4 pb-3 text-center"
+        data-bursting={bursting || undefined}
+        onAnimationEnd={endBurst}
+        className={`relative flex w-full flex-col items-center gap-1 rounded-[28px] bg-white px-5 pt-4 pb-3 text-center ${bursting ? styles.burst : ""}`}
       >
         {size && (
           <svg
@@ -99,37 +148,54 @@ export default function MissionBubble({
           <span className="sr-only">, </span>
           <span data-testid="mission-remaining">{remaining}</span>
         </p>
-        {confirming ? (
-          <div className="flex w-full flex-col items-center gap-2 pt-1">
-            <p className="font-bold">Retirer cette mission ? Aucun point ne bouge.</p>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={onWithdraw}
-                className="min-h-11 rounded-full border-2 border-current px-4 font-bold disabled:opacity-60"
-              >
-                {busy ? "Retrait…" : "Oui, retirer"}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setConfirming(false)}
-                className="min-h-11 px-4 font-bold underline underline-offset-4 disabled:opacity-60"
-              >
-                Garder
-              </button>
+        {/* Kept in place while the bubble bursts, so the creature below does not move. */}
+        <div
+          inert={bursting}
+          className={`flex w-full flex-col items-center ${bursting ? "invisible" : ""}`}
+        >
+          {confirming ? (
+            <div className="flex w-full flex-col items-center gap-2 pt-1">
+              <p className="font-bold">Retirer cette mission ? Aucun point ne bouge.</p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onWithdraw}
+                  className="min-h-11 rounded-full border-2 border-current px-4 font-bold disabled:opacity-60"
+                >
+                  {busy ? "Retrait…" : "Oui, retirer"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setConfirming(false)}
+                  className="min-h-11 px-4 font-bold underline underline-offset-4 disabled:opacity-60"
+                >
+                  Garder
+                </button>
+              </div>
             </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            className="text-foreground/70 min-h-11 px-3 text-sm font-bold underline underline-offset-4"
-          >
-            Retirer la mission
-          </button>
-        )}
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onComplete}
+                className="bg-foreground text-background mt-2 min-h-14 w-full rounded-2xl text-lg font-extrabold active:scale-[0.98] disabled:opacity-60"
+              >
+                {busy ? "Bravo…" : "Mission accomplie"}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirming(true)}
+                className="text-foreground/70 min-h-11 px-3 text-sm font-bold underline underline-offset-4 disabled:opacity-60"
+              >
+                Retirer la mission
+              </button>
+            </>
+          )}
+        </div>
         {error && (
           <p role="alert" className="text-danger text-sm font-bold">
             {error}

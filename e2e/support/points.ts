@@ -33,6 +33,8 @@ export type FakePointEvent = {
   points: number;
   given_by?: string | null;
   given_at?: string;
+  /** The mission these points rewarded (US-37). */
+  mission_id?: string | null;
 };
 
 type Row = Required<FakePointEvent>;
@@ -72,6 +74,7 @@ export async function fakeSupabasePoints(
         // Points given by category, before US-22, have no reason.
         category_id: "free",
         reason: event.category_id ? null : GIFT.reason,
+        mission_id: null,
         given_by: event.given_by === undefined ? parentId : event.given_by,
         // Spread one millisecond apart, so the order is the order of creation.
         given_at: event.given_at ?? new Date(Date.now() + created).toISOString(),
