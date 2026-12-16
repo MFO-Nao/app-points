@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ACCESSORIES, MAX_POINTS_PER_GIFT, STAGES } from "../src/config/game";
-import { signInToChild } from "./support/auth";
+import { listening, signInToChild } from "./support/auth";
 import { LEA } from "./support/children";
 import { accessoriesCrossed } from "../src/domain/accessories";
 import { stagesToCelebrate } from "../src/domain/progress";
@@ -55,7 +55,7 @@ test("points from the other phone crossing several thresholds: the stage, then e
   const accessories = accessoriesCrossed(before, after, ACCESSORIES);
   expect(stages, "game.ts puts a stage between the first and the last accessory").not.toEqual([]);
   const fake = await signInToChild(page, startingWith(before));
-  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+  await listening(fake);
 
   fake.realtime.insert(
     fake.points.add({
@@ -116,7 +116,7 @@ test("no accessory celebration when no threshold is crossed", async ({ page }) =
 
 test("the same accessory crossed again while celebrated is celebrated again", async ({ page }) => {
   const fake = await signInToChild(page, startingWith(bow.threshold - GIFT.points));
-  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+  await listening(fake);
   await give(page);
   const dialog = accessoryCelebration(page);
   await expect(dialog.getByTestId("celebration-accessory")).toHaveText(bow.label);

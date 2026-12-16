@@ -15,7 +15,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
+    "test:e2e": "next build && playwright test",
     "prepare": "husky",
     "check:config": "node scripts/check-config.mjs"
   },

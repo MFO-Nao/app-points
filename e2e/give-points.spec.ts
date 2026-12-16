@@ -5,6 +5,7 @@ import { REASON_MAX_LENGTH } from "../src/domain/gift";
 import { signInToChild, type FakeAuth } from "./support/auth";
 import { LEA } from "./support/children";
 import { give, GIFT, openSheet } from "./support/points";
+import { gate } from "./support/gate";
 
 const [egg, baby, small] = STAGES;
 const gauge = (page: Page) => page.getByRole("progressbar");
@@ -275,8 +276,9 @@ test("the sheet stays open while points are being saved, to tell if they were no
   page,
 }) => {
   // The save answers late, with an error.
+  const answer = gate();
   await page.route("**/rest/v1/point_events*", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await answer.opened;
     await route.fulfill({ status: 500, json: { message: "boom" } });
   });
   await give(page);
@@ -286,6 +288,8 @@ test("the sheet stays open while points are being saved, to tell if they were no
   }
   await page.mouse.click(20, 20);
   await page.keyboard.press("Escape");
+  await expect(sheet).toBeVisible();
+  answer.open();
 
   await expect(sheet.getByRole("alert")).toHaveText(/les points ne sont pas enregistrés/);
   await expect(sheet).toBeVisible();

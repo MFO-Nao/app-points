@@ -120,6 +120,23 @@ export async function openChild(page: Page, firstName = LEA.first_name) {
   await expect(page.getByRole("button", { name: "Donner des points" })).toBeVisible();
 }
 
+/**
+ * Waits for the app to listen to Realtime, and for the read it makes once its channel is joined:
+ * the children, then the points. A change made by the test in between could show a mix of both.
+ */
+export async function listening(fake: FakeAuth) {
+  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+  await expect.poll(() => fake.points.lastRead > fake.realtime.joinedAt()).toBe(true);
+}
+
+/**
+ * Waits for the app to read the points again after `since` (a performance.now() taken before the
+ * change): the points are read last, so the change has been read.
+ */
+export async function readSince(fake: FakeAuth, since: number) {
+  await expect.poll(() => fake.points.lastRead > since).toBe(true);
+}
+
 /** Signs in, then opens the default child's creature. */
 export async function signInToChild(page: Page, data: FakeData = {}): Promise<FakeAuth> {
   const fake = await signIn(page, data);

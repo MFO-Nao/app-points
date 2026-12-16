@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { STAGES } from "../src/config/game";
 import { watch } from "./support/animations";
-import { signInToChild, type FakeAuth } from "./support/auth";
+import { listening, readSince, signInToChild, type FakeAuth } from "./support/auth";
 import { cardName, LEA } from "./support/children";
 import { give, GIFT } from "./support/points";
 
@@ -18,15 +18,11 @@ function otherParentGives(fake: FakeAuth, points = GIFT.points) {
   fake.realtime.insert(row);
 }
 
-async function waitForRealtime(fake: FakeAuth) {
-  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
-}
-
 test("points given on the other phone show up within 5 seconds, and the creature reacts", async ({
   page,
 }) => {
   const fake = await signInToChild(page);
-  await waitForRealtime(fake);
+  await listening(fake);
   await expect(total(page)).toHaveText("0 pt");
   const started = await watch(page.getByRole("button", { name: /^Créature / }));
 
@@ -43,7 +39,7 @@ test("a stage crossed on the other phone is celebrated here too", async ({ page 
   const fake = await signInToChild(page, {
     points: [{ child_id: LEA.id, points: start }],
   });
-  await waitForRealtime(fake);
+  await listening(fake);
   await expect(total(page)).toHaveText(`${start} pts`);
 
   otherParentGives(fake);
@@ -57,19 +53,20 @@ test("points given here are counted once, even when Realtime announces them too"
   page,
 }) => {
   const fake = await signInToChild(page);
-  await waitForRealtime(fake);
+  await listening(fake);
   await give(page);
   await expect(total(page)).toHaveText(`${GIFT.points} pts`);
 
   // The database announces the row this phone just saved.
+  const announced = performance.now();
   fake.realtime.insert({ ...fake.points.events[0], given_by: "self" });
-  await page.waitForTimeout(1000);
+  await readSince(fake, announced);
   await expect(total(page)).toHaveText(`${GIFT.points} pts`);
 });
 
 test("coming back to the front catches up on points missed in the background", async ({ page }) => {
   const fake = await signInToChild(page);
-  await waitForRealtime(fake);
+  await listening(fake);
 
   // Given while this phone slept: no Realtime message reached it.
   fake.points.add({ child_id: LEA.id, points: GIFT.points });
@@ -80,7 +77,7 @@ test("coming back to the front catches up on points missed in the background", a
 
 test("the home page follows the other phone too", async ({ page }) => {
   const fake = await signInToChild(page);
-  await waitForRealtime(fake);
+  await listening(fake);
   await page.getByRole("link", { name: "Retour aux enfants" }).click();
 
   otherParentGives(fake);
@@ -97,7 +94,7 @@ test("a background read that fails keeps the totals on screen, and the next one 
   const fake = await signInToChild(page, {
     points: [{ child_id: LEA.id, points: GIFT.points }],
   });
-  await waitForRealtime(fake);
+  await listening(fake);
   await expect(total(page)).toHaveText(`${GIFT.points} pts`);
   let failing = true;
   await page.route("**/rest/v1/child_points*", (route) =>

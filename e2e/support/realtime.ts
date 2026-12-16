@@ -19,12 +19,15 @@ export type FakeRealtime = {
   drop(): Promise<void>;
   /** How many channels the app is listening to now. */
   joined(): number;
+  /** When the app last joined a channel (performance.now()), 0 before it does. */
+  joinedAt(): number;
 };
 
 export async function fakeSupabaseRealtime(page: Page): Promise<FakeRealtime> {
   const sockets = new Set<WebSocketRoute>();
   const channels: Joined[] = [];
   let nextId = 1;
+  let joinedAt = 0;
 
   await page.routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
     sockets.add(ws);
@@ -45,6 +48,7 @@ export async function fakeSupabaseRealtime(page: Page): Promise<FakeRealtime> {
         id: nextId++,
       }));
       channels.push({ topic, joinRef, ids: filters.map((filter) => filter.id) });
+      joinedAt = performance.now();
       reply({ postgres_changes: filters });
     });
   });
@@ -83,5 +87,6 @@ export async function fakeSupabaseRealtime(page: Page): Promise<FakeRealtime> {
       await Promise.all(open.map((ws) => ws.close({ code: 1012 })));
     },
     joined: () => channels.length,
+    joinedAt: () => joinedAt,
   };
 }

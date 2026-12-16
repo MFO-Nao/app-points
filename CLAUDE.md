@@ -33,7 +33,7 @@ npm run lint          # ESLint
 npm run typecheck     # next typegen + tsc --noEmit
 npm run format        # Prettier (écriture) ; format:check pour vérifier
 npm test              # Vitest + couverture (100 % exigé sur src/domain)
-npm run test:e2e      # Playwright (WebKit, profil iPhone)
+npm run test:e2e      # build, puis Playwright sur ce build (WebKit, profil iPhone) ; E2E_DEV=1 npx playwright test … sur le serveur local
 npm run build         # build de production
 npm run check:config  # rejoue types, tests et e2e avec d'autres valeurs de jeu (game.ts seul)
 npx supabase migration new <nom>   # nouvelle migration SQL

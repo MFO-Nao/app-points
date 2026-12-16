@@ -2,8 +2,9 @@
 // threshold, accessory threshold, the most and the first points of a gift and the egg crack ratio with a different
 // set, runs the type check, the unit tests and the end-to-end tests against it, then puts the file back as it was.
 //
-//   npm run check:config            type check + unit tests + e2e (dev server)
-//   CI=1 npm run check:config       same, on a production build (as in the CI)
+//   npm run check:config   type check + unit tests + build + e2e on the production build
+//
+// The build left in .next is the one with the other values: build again before other e2e runs.
 
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -82,9 +83,8 @@ try {
     `${FILE} retuned for the check:`,
     JSON.stringify({ ...OTHER_VALUES, ...OTHER_SINGLE_VALUES }),
   );
-  const steps = ["npm run typecheck", "npx vitest run"];
-  if (process.env.CI) steps.push("npm run build");
-  steps.push("npx playwright test");
+  // Playwright serves the production build: build it with the other values first.
+  const steps = ["npm run typecheck", "npx vitest run", "npm run build", "npx playwright test"];
   ok = steps.every(run);
 } finally {
   restore();

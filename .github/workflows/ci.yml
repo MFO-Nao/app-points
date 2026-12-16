@@ -66,10 +66,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Build
-        run: npm run build
       - name: Install Playwright WebKit
         run: npx playwright install --with-deps webkit
+      # Builds the app, then tests it.
       - name: End-to-end tests
         run: npm run test:e2e
       - name: Upload Playwright report

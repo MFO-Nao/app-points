@@ -40,7 +40,12 @@ test("a new stage plays the fanfare, a new accessory the chime", async ({ page }
 
   const before = (await audio.played()).length;
   // From the baby stage to the first accessory.
-  for (let total = baby.threshold; total < bow.threshold; total += GIFT.points) await give(page);
+  const sheet = page.getByRole("dialog", { name: "Donner des points" });
+  for (let total = baby.threshold; total < bow.threshold; total += GIFT.points) {
+    await give(page);
+    // The sheet closes once the points are saved: only then can it open for the next ones.
+    await expect(sheet).toBeHidden();
+  }
   await expect(page.getByRole("dialog", { name: "Nouvel accessoire !" })).toBeVisible();
   await expect.poll(async () => (await audio.played()).slice(before)).toEqual(notes("accessory"));
 });

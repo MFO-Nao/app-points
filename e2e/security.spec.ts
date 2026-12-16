@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { STAGES } from "../src/config/game";
-import { signInToChild } from "./support/auth";
+import { listening, signInToChild } from "./support/auth";
 import { LEA } from "./support/children";
 import { give, GIFT } from "./support/points";
 
@@ -62,7 +62,7 @@ test("signing in, giving points and a celebration break no rule of the policy", 
   const fake = await signInToChild(page, {
     points: [{ child_id: LEA.id, points: baby.threshold - GIFT.points }],
   });
-  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+  await listening(fake);
 
   await give(page);
   const celebration = page.getByRole("dialog", { name: /éclos/ });

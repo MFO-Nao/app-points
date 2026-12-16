@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PAST_CATEGORIES } from "../src/config/game";
 import { REASON_MAX_LENGTH } from "../src/domain/gift";
-import { openChild, signIn, type FakeAuth } from "./support/auth";
+import { listening, openChild, signIn, type FakeAuth } from "./support/auth";
 import { LEA } from "./support/children";
 import type { FakePointEvent } from "./support/points";
 
 const OTHER_PARENT = "00000000-0000-4000-8000-000000000002";
 const tidy = { points: 12, reason: "Chambre bien rangée" };
-const listening = { points: 5, reason: "A écouté du premier coup" };
+const listened = { points: 5, reason: "A écouté du premier coup" };
 const heart = { points: 8, reason: "Coup de cœur du soir" };
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -32,7 +32,7 @@ async function openHistory(page: Page, points: FakePointEvent[]): Promise<FakeAu
 test("the history lists date, reason, points and parent, newest first", async ({ page }) => {
   await openHistory(page, [
     point(tidy, { given_by: OTHER_PARENT, given_at: minutesAgo(24 * 60 + 30) }),
-    point(listening, { given_by: OTHER_PARENT, given_at: minutesAgo(30) }),
+    point(listened, { given_by: OTHER_PARENT, given_at: minutesAgo(30) }),
     point(heart, { given_at: minutesAgo(1) }),
   ]);
 
@@ -40,7 +40,7 @@ test("the history lists date, reason, points and parent, newest first", async ({
   await expect(rows(page).nth(0)).toContainText(heart.reason);
   await expect(rows(page).nth(0)).toContainText(`+${heart.points}`);
   await expect(rows(page).nth(0)).toContainText("Toi");
-  await expect(rows(page).nth(1)).toContainText(listening.reason);
+  await expect(rows(page).nth(1)).toContainText(listened.reason);
   await expect(rows(page).nth(1)).toContainText("L'autre parent");
   await expect(rows(page).nth(2)).toContainText(tidy.reason);
   // A date, whatever today is: « Aujourd'hui », « Hier » or the day, then the time.
@@ -91,7 +91,7 @@ test("points given by category, before the reason was written, keep their label"
 test("only this parent's points of less than 5 minutes can be undone", async ({ page }) => {
   await openHistory(page, [
     point(tidy, { given_at: minutesAgo(6) }),
-    point(listening, { given_by: OTHER_PARENT, given_at: minutesAgo(1) }),
+    point(listened, { given_by: OTHER_PARENT, given_at: minutesAgo(1) }),
     point(heart, { given_at: minutesAgo(0.5) }),
   ]);
   await expect(rows(page)).toHaveCount(3);
@@ -159,7 +159,7 @@ test("a point undone on the other phone leaves this history too", async ({ page 
     point(tidy, { given_by: OTHER_PARENT }),
     point(heart, { given_by: OTHER_PARENT }),
   ]);
-  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+  await listening(fake);
   await expect(rows(page)).toHaveCount(2);
 
   const undone = fake.points.events.pop();

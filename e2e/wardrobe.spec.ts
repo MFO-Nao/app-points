@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ACCESSORIES, SLOTS } from "../src/config/game";
-import { signInToChild } from "./support/auth";
+import { listening, readSince, signInToChild } from "./support/auth";
 import { LEA } from "./support/children";
 import { give, GIFT } from "./support/points";
 import { expectWardrobe, findTile, slotButtons, tile, tiles } from "./support/wardrobe";
@@ -74,7 +74,7 @@ test("the wardrobe opens on the last accessory unlocked, and follows the next on
 
 test("an accessory undone then earned again opens its slot again", async ({ page }) => {
   const fake = await signInToChild(page, lea(second.threshold - GIFT.points));
-  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+  await listening(fake);
   const celebration = page.getByRole("dialog", { name: "Nouvel accessoire !" });
   await give(page);
   await celebration.click();
@@ -178,8 +178,7 @@ test("an outfit being saved is kept when the children are read again meanwhile",
   page,
 }) => {
   const fake = await signInToChild(page, lea(bow.threshold));
-  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
-  await page.waitForLoadState("networkidle");
+  await listening(fake);
   await page.route("**/rest/v1/children*", async (route) => {
     if (route.request().method() === "PATCH") {
       await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -196,10 +195,11 @@ test("an outfit being saved is kept when the children are read again meanwhile",
   });
   await tile(page, bow).click();
   // A point undone on the other phone: the children are read again.
+  const undone = performance.now();
   fake.realtime.remove("00000000-0000-4000-8000-0000000000e1");
 
   await expect.poll(() => reads.at(-1), { timeout: 6000 }).toBe("after the save");
-  await page.waitForLoadState("networkidle");
+  await readSince(fake, undone);
   await expect(creature(page)).toHaveAccessibleName(wearing(bow));
   await expect(tile(page, bow)).toHaveAttribute("aria-pressed", "true");
 });
