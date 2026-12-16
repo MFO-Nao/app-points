@@ -138,20 +138,30 @@ test("a mission the other phone already did leaves with its message, not on the 
     ],
   });
   const [first] = fake.missions.list;
-  // Done on the other phone, which this one has not heard yet.
-  fake.points.add({
-    child_id: LEA.id,
-    category_id: MISSION_CATEGORY,
-    reason: first.title,
-    points: first.points,
-    mission_id: first.id,
-  });
+  await expect(bubble(page)).toContainText(first.title);
+  // The other phone completes it just as this one is touched: this one has not heard of it yet.
+  await page.route(
+    "**/rest/v1/rpc/complete_mission*",
+    (route) => {
+      fake.points.add({
+        child_id: LEA.id,
+        category_id: MISSION_CATEGORY,
+        reason: first.title,
+        points: first.points,
+        mission_id: first.id,
+      });
+      return route.fallback();
+    },
+    { times: 1 },
+  );
   await done(page).click();
 
-  await expect(bubble(page)).toContainText("Lire un livre");
-  await expect(bubble(page).getByRole("alert")).toHaveCount(0);
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Cette mission est déjà accomplie" }),
-  ).toHaveText("Cette mission est déjà accomplie : ses points sont donnés.");
+  // The points from the other phone may hatch the egg: its dialog hides the screen from the
+  // accessibility tree, so the bubble and the message are found by their markup and text.
+  const message = "Cette mission est déjà accomplie : ses points sont donnés.";
+  const card = page.locator('section[aria-label="Mission"]');
+  await expect(card).toContainText("Lire un livre");
+  await expect(page.getByText(message)).toBeVisible();
+  await expect(card.getByText(message)).toHaveCount(0);
   expect(fake.points.events).toHaveLength(1);
 });
