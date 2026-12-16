@@ -70,11 +70,12 @@ export type PointsRepository = {
   watchPoints(familyId: string, onChange: (change: PointsChange) => void): () => void;
 };
 
-const EVENT_COLUMNS = "id, child_id, category_id, reason, points, given_by, given_at";
+export const EVENT_COLUMNS = "id, child_id, category_id, reason, points, given_by, given_at";
 
 const totalRowSchema = z.object({ child_id: z.uuid(), total: z.number().int().nonnegative() });
 
-const eventRowSchema = z
+/** A line of point_events, as the app reads it. */
+export const eventRowSchema = z
   .object({
     id: z.uuid(),
     child_id: z.uuid(),

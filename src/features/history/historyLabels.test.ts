@@ -7,6 +7,12 @@ describe("reasonLabel", () => {
     expect(reasonLabel({ reason: "A mis la table", categoryId: "free" })).toBe("A mis la table");
   });
 
+  it("tells the points of a mission done by its text", () => {
+    expect(reasonLabel({ reason: "Ranger ta chambre", categoryId: "mission" })).toBe(
+      "Mission : ranger ta chambre",
+    );
+  });
+
   it("is the category of points given before, or « Autre » when it is unknown", () => {
     for (const { id, label } of PAST_CATEGORIES) {
       expect(reasonLabel({ reason: null, categoryId: id })).toBe(label);

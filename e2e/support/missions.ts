@@ -1,4 +1,6 @@
 import type { Page } from "@playwright/test";
+import { MISSION_CATEGORY } from "../../src/features/history/historyLabels";
+import type { FakePoints } from "./points";
 import { MISSION_DURATIONS_MINUTES } from "../../src/config/game";
 
 /** Fake Supabase data API for the family's missions: list, launch and withdraw. */
@@ -31,6 +33,8 @@ export type FakeMissions = {
   list: Row[];
   /** The bodies the app sent to missions, in order. */
   sent: unknown[];
+  /** The missions the app asked complete_mission() to reward, in order. */
+  completed: string[];
   /** When the app last read the missions (performance.now()), 0 before it does. */
   lastRead: number;
   /** Adds a mission as if launched elsewhere; returns the stored row. */
@@ -39,14 +43,22 @@ export type FakeMissions = {
 
 const missionId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
+/** An error raised by an SQL function, as PostgREST answers it. */
+const raised = (message: string) => ({
+  status: 400,
+  json: { code: "P0001", message, details: null, hint: null },
+});
+
 export async function fakeSupabaseMissions(
   page: Page,
+  points: FakePoints,
   start: FakeMission[] = [],
 ): Promise<FakeMissions> {
   let created = 0;
   const fake: FakeMissions = {
     list: [],
     sent: [],
+    completed: [],
     lastRead: 0,
     add(mission) {
       created++;
@@ -86,7 +98,7 @@ export async function fakeSupabaseMissions(
       // .single() asks PostgREST for one object rather than a list.
       return route.fulfill({
         status: 201,
-        json: fake.add({ child_id, title, points, duration_minutes }),
+        json: { ...fake.add({ child_id, title, points, duration_minutes }), point_events: null },
       });
     }
     if (request.method() === "DELETE") {
@@ -95,9 +107,36 @@ export async function fakeSupabaseMissions(
       return route.fulfill({ status: 204 });
     }
     fake.lastRead = performance.now();
+    // Like PostgREST's one-to-one embedding: the points that rewarded the mission, or null.
+    const reward = (id: string) => {
+      const event = points.events.find(({ mission_id }) => mission_id === id);
+      return event ? { id: event.id } : null;
+    };
     return route.fulfill({
-      json: [...fake.list].sort((a, b) => b.ends_at.localeCompare(a.ends_at)),
+      json: [...fake.list]
+        .sort((a, b) => b.ends_at.localeCompare(a.ends_at))
+        .map((row) => ({ ...row, point_events: reward(row.id) })),
     });
+  });
+
+  // Like complete_mission(): the points of a running mission of the family, once.
+  await page.route("**/rest/v1/rpc/complete_mission*", (route) => {
+    const { mission: id } = route.request().postDataJSON();
+    fake.completed.push(id);
+    const mission = fake.list.find((row) => row.id === id);
+    if (!mission) return route.fulfill(raised("mission_gone"));
+    if (points.events.some(({ mission_id }) => mission_id === id)) {
+      return route.fulfill(raised("mission_done"));
+    }
+    if (Date.parse(mission.ends_at) <= Date.now()) return route.fulfill(raised("mission_expired"));
+    const event = points.add({
+      child_id: mission.child_id,
+      category_id: MISSION_CATEGORY,
+      reason: mission.title,
+      points: mission.points,
+      mission_id: mission.id,
+    });
+    return route.fulfill({ json: event });
   });
   return fake;
 }

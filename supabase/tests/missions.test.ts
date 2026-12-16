@@ -225,3 +225,134 @@ describe.each(GRANT_MODES)("missions on a Supabase project with %s default grant
     expect(rows).toHaveLength(1);
   });
 });
+
+type Reward = {
+  family_id: string;
+  child_id: string;
+  category_id: string;
+  reason: string;
+  points: number;
+  given_by: string;
+  mission_id: string;
+};
+
+async function complete(userId: string | null, missionId: string): Promise<Reward> {
+  return as(db, userId, async (tx) => {
+    const { rows } = await tx.query<Reward>("select * from public.complete_mission($1)", [
+      missionId,
+    ]);
+    return rows[0];
+  });
+}
+
+async function total(userId: string): Promise<number> {
+  return as(db, userId, async (tx) => {
+    const { rows } = await tx.query<{ total: number }>("select total from child_points");
+    return Number(rows[0]?.total ?? 0);
+  });
+}
+
+/** Ends a mission now, as if its time had passed. */
+async function endNow(id: string) {
+  await db.query(
+    "update missions set created_at = now() - interval '2 minutes', ends_at = now() - interval '1 minute' where id = $1",
+    [id],
+  );
+}
+
+describe.each(GRANT_MODES)("completing a mission with %s default grants", (mode) => {
+  beforeEach(async () => {
+    db = await createDatabase(mode);
+    for (const user of [ALICE, BOB, CAROL, DAVE]) await createUser(db, user);
+    const family = await createFamily(ALICE);
+    aliceFamily = family.id;
+    await as(db, BOB, (tx) => tx.query("select public.join_family($1)", [family.code]));
+    await createFamily(CAROL);
+    lea = await addChild(ALICE, "Léa");
+    tom = await addChild(CAROL, "Tom");
+  });
+
+  it("gives the promised points, as a line of the history in the parent's name", async () => {
+    const mission = await launch(ALICE, lea, { title: "Lire", points: 35 });
+    expect(await complete(BOB, mission.id)).toMatchObject({
+      family_id: aliceFamily,
+      child_id: lea,
+      category_id: "mission",
+      reason: "Lire",
+      points: 35,
+      given_by: BOB,
+      mission_id: mission.id,
+    });
+    expect(await total(ALICE)).toBe(35);
+  });
+
+  it("rewards a mission once, however many times it is touched", async () => {
+    const mission = await launch(ALICE, lea);
+    await complete(ALICE, mission.id);
+    await expect(complete(BOB, mission.id)).rejects.toThrow(/mission_done/);
+    expect(await total(ALICE)).toBe(mission.points);
+    // Not even by sending the mission with points of one's own.
+    await expect(
+      as(db, ALICE, (tx) =>
+        tx.query(
+          "insert into point_events (child_id, points, reason, mission_id) values ($1, 5, 'x', $2)",
+          [lea, mission.id],
+        ),
+      ),
+    ).rejects.toThrow(/permission denied|mission_id/);
+  });
+
+  it("refuses a mission whose time is over, withdrawn, or of another family", async () => {
+    const over = await launch(ALICE, lea, { title: "Trop tard" });
+    await endNow(over.id);
+    await expect(complete(ALICE, over.id)).rejects.toThrow(/mission_expired/);
+    const withdrawn = await launch(ALICE, lea, { title: "Retirée" });
+    await withdraw(BOB, withdrawn.id);
+    await expect(complete(ALICE, withdrawn.id)).rejects.toThrow(/mission_gone/);
+    const theirs = await launch(CAROL, tom);
+    await expect(complete(ALICE, theirs.id)).rejects.toThrow(/mission_gone/);
+    await expect(complete(DAVE, theirs.id)).rejects.toThrow(/mission_gone/);
+    await expect(complete(null, theirs.id)).rejects.toThrow(/permission denied|not_authenticated/);
+    expect(await total(ALICE)).toBe(0);
+  });
+
+  it("puts the mission back when its points are undone, and lets it be done again", async () => {
+    const mission = await launch(ALICE, lea);
+    const reward = await as(db, ALICE, async (tx) => {
+      const { rows } = await tx.query<{ id: string }>(
+        "select id from public.complete_mission($1)",
+        [mission.id],
+      );
+      return rows[0];
+    });
+    await as(db, ALICE, (tx) => tx.query("delete from point_events where id = $1", [reward.id]));
+    expect(await total(ALICE)).toBe(0);
+    await complete(ALICE, mission.id);
+    expect(await total(ALICE)).toBe(mission.points);
+  });
+
+  it("keeps the points when the mission goes", async () => {
+    const mission = await launch(ALICE, lea, { title: "Lire" });
+    await complete(ALICE, mission.id);
+    await withdraw(BOB, mission.id);
+    expect(await total(ALICE)).toBe(mission.points);
+    const { rows } = await as(db, ALICE, (tx) =>
+      tx.query("select category_id, reason, mission_id from point_events"),
+    );
+    expect(rows).toEqual([{ category_id: "mission", reason: "Lire", mission_id: null }]);
+  });
+
+  it("no longer counts a mission done among those running", async () => {
+    const first = await launch(ALICE, lea, { title: "Mission 0" });
+    for (let i = 1; i < MISSIONS_RUNNING_CAP; i++)
+      await launch(ALICE, lea, { title: `Mission ${i}` });
+    await expect(launch(BOB, lea)).rejects.toThrow(/too_many_missions/);
+    await complete(ALICE, first.id);
+    await launch(BOB, lea, { title: "Encore une" });
+  });
+
+  it("gives as many points as the most a gift is worth", async () => {
+    const mission = await launch(ALICE, lea, { points: MAX_POINTS_PER_GIFT });
+    expect((await complete(ALICE, mission.id)).points).toBe(MAX_POINTS_PER_GIFT);
+  });
+});

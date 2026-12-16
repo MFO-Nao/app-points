@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import type { LaunchFailure, Mission, MissionsChange } from "@/data/missionsRepository";
+import type {
+  CompleteFailure,
+  LaunchFailure,
+  Mission,
+  MissionsChange,
+} from "@/data/missionsRepository";
+import type { PointEvent } from "@/data/pointsRepository";
 import { fail, ok, type Result } from "@/data/result";
 import { deferred, fakeClock, settle } from "@/features/sync/testing";
 import { createMissionsStore, REFRESH_DELAY_MS } from "./missionsStore";
@@ -12,6 +18,16 @@ const mission = (id: string): Mission => ({
   ...NEW,
   createdAt: "2026-12-16T10:00:00.000Z",
   endsAt: "2026-12-16T11:00:00.000Z",
+  done: false,
+});
+const reward = (missionId: string): PointEvent => ({
+  id: `reward-${missionId}`,
+  childId: LEA,
+  categoryId: "mission",
+  reason: NEW.title,
+  points: NEW.points,
+  givenBy: "alice",
+  givenAt: "2026-12-16T10:30:00.000Z",
 });
 
 function setup() {
@@ -25,6 +41,9 @@ function setup() {
       return answer.promise;
     }),
     launchMission: vi.fn(async (): Promise<Result<Mission, LaunchFailure>> => ok(mission("new"))),
+    completeMission: vi.fn(async (id: string): Promise<Result<PointEvent, CompleteFailure>> =>
+      ok(reward(id)),
+    ),
     withdrawMission: vi.fn(async (): Promise<Result<void>> => ok(undefined)),
     watchMissions: vi.fn((_familyId: string, listener: (change: MissionsChange) => void) => {
       onChange = listener;
@@ -160,4 +179,36 @@ describe("missionsStore", () => {
     expect(await store.withdraw("a")).toEqual(fail("network"));
     expect(ids(store.getState())).toEqual(["a"]);
   });
+
+  it("marks a mission done once its points are saved", async () => {
+    const { store, repository } = await loaded([mission("a"), mission("b")]);
+    expect(await store.complete("a")).toEqual(ok(reward("a")));
+    expect(repository.completeMission).toHaveBeenCalledWith("a");
+    const state = store.getState();
+    expect(state.status === "ready" && state.missions.map(({ id, done }) => [id, done])).toEqual([
+      ["a", true],
+      ["b", false],
+    ]);
+  });
+
+  it("keeps the mission running when its points could not be sent", async () => {
+    const { store, repository, reads } = await loaded([mission("a")]);
+    repository.completeMission.mockResolvedValueOnce(fail("network"));
+    expect(await store.complete("a")).toEqual(fail("network"));
+    expect(store.getState()).toEqual({ status: "ready", missions: [mission("a")] });
+    expect(reads).toHaveLength(1);
+  });
+
+  it.each(["done", "expired", "gone"] as const)(
+    "reads the missions again when the other phone was ahead (%s)",
+    async (reason) => {
+      const { store, repository, reads } = await loaded([mission("a")]);
+      repository.completeMission.mockResolvedValueOnce(fail(reason));
+      const result = store.complete("a");
+      await settle();
+      reads[1].resolve(ok([]));
+      expect(await result).toEqual(fail(reason));
+      expect(ids(store.getState())).toEqual([]);
+    },
+  );
 });

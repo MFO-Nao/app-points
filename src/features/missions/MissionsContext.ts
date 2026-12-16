@@ -1,7 +1,13 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { LaunchFailure, Mission, NewMission } from "@/data/missionsRepository";
+import type {
+  CompleteFailure,
+  LaunchFailure,
+  Mission,
+  NewMission,
+} from "@/data/missionsRepository";
+import type { PointEvent } from "@/data/pointsRepository";
 import type { Result } from "@/data/result";
 import type { MissionsState } from "./missionsStore";
 
@@ -11,6 +17,8 @@ export type MissionsStore = {
   reload(): void;
   /** Launches a mission for a child; once saved, it is among the missions. */
   launch(childId: string, mission: NewMission): Promise<Result<Mission, LaunchFailure>>;
+  /** Gives a running mission's points, once; once saved, the mission is done. */
+  complete(id: string): Promise<Result<PointEvent, CompleteFailure>>;
   /** Withdraws a mission; once done, it has left the missions. */
   withdraw(id: string): Promise<Result<void>>;
 };

@@ -35,7 +35,7 @@ function fakeClient(response: Response | Error) {
     delete: vi.fn(() => builder),
     eq: vi.fn(() => thenable),
   };
-  const client = { from: vi.fn(() => builder) };
+  const client = { from: vi.fn(() => builder), rpc: vi.fn(() => builder) };
   return { client, builder, repository: createMissionsRepository(() => client as never) };
 }
 
@@ -49,6 +49,7 @@ const row = {
   duration_minutes: DURATION,
   created_at: "2026-12-16T10:00:00.000Z",
   ends_at: "2026-12-16T10:30:00.000Z",
+  point_events: null,
 };
 
 const mission = {
@@ -59,7 +60,11 @@ const mission = {
   durationMinutes: DURATION,
   createdAt: row.created_at,
   endsAt: row.ends_at,
+  done: false,
 };
+
+const REWARD_ID = "6f7a8b9c-0d1e-4f2a-8b3c-4d5e6f7a8b9c";
+const PARENT = "7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d";
 
 describe("missionsRepository.listMissions", () => {
   it("reads the family's missions, the latest ending first", async () => {
@@ -68,6 +73,19 @@ describe("missionsRepository.listMissions", () => {
     expect(client.from).toHaveBeenCalledWith("missions");
     expect(builder.order).toHaveBeenCalledWith("ends_at", { ascending: false });
     expect(builder.limit).toHaveBeenCalledWith(100);
+  });
+
+  it("tells a mission done by the points that rewarded it, embedded either way", async () => {
+    const reward = { id: REWARD_ID };
+    for (const point_events of [reward, [reward]]) {
+      const { repository } = fakeClient(ok([{ ...row, point_events }]));
+      expect(await repository.listMissions()).toEqual({
+        ok: true,
+        value: [{ ...mission, done: true }],
+      });
+    }
+    const { repository } = fakeClient(ok([{ ...row, point_events: [] }]));
+    expect(await repository.listMissions()).toEqual({ ok: true, value: [mission] });
   });
 
   it("refuses missions of another shape", async () => {
@@ -136,6 +154,44 @@ describe("missionsRepository.launchMission", () => {
   });
 });
 
+describe("missionsRepository.completeMission", () => {
+  const point = {
+    id: REWARD_ID,
+    child_id: LEA,
+    category_id: "mission",
+    reason: MISSION.title,
+    points: MISSION.points,
+    given_by: PARENT,
+    given_at: "2026-12-16T10:20:00.000Z",
+  };
+
+  it("names the mission only, and reads back the points given", async () => {
+    const { client, repository } = fakeClient(ok(point));
+    expect(await repository.completeMission(MISSION_ID)).toEqual({
+      ok: true,
+      value: {
+        id: REWARD_ID,
+        childId: LEA,
+        categoryId: "mission",
+        reason: MISSION.title,
+        points: MISSION.points,
+        givenBy: PARENT,
+        givenAt: point.given_at,
+      },
+    });
+    expect(client.rpc).toHaveBeenCalledWith("complete_mission", { mission: MISSION_ID });
+  });
+
+  it.each([
+    ["mission_done", "done"],
+    ["mission_expired", "expired"],
+    ["mission_gone", "gone"],
+  ])("tells why the database refused (%s)", async (message, reason) => {
+    const { repository } = fakeClient(failed(400, message));
+    expect(await repository.completeMission(MISSION_ID)).toEqual({ ok: false, reason });
+  });
+});
+
 describe("missionsRepository.withdrawMission", () => {
   it("deletes the mission, even one already gone", async () => {
     const { client, builder, repository } = fakeClient(ok(null, 204));
@@ -193,9 +249,24 @@ describe("missionsRepository.watchMissions", () => {
       { event: "DELETE", schema: "public", table: "missions" },
       expect.any(Function),
     );
-    realtime.change(0);
-    realtime.change(1);
-    expect(listener.mock.calls).toEqual([["changed"], ["changed"]]);
+    // A mission is done, or running again, as points are given or undone.
+    expect(realtime.channel.on).toHaveBeenCalledWith(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "point_events",
+        filter: `family_id=eq.${FAMILY}`,
+      },
+      expect.any(Function),
+    );
+    expect(realtime.channel.on).toHaveBeenCalledWith(
+      "postgres_changes",
+      { event: "DELETE", schema: "public", table: "point_events" },
+      expect.any(Function),
+    );
+    for (const index of [0, 1, 2, 3]) realtime.change(index);
+    expect(listener.mock.calls).toEqual([["changed"], ["changed"], ["changed"], ["changed"]]);
 
     stop();
     expect(realtime.client.removeChannel).toHaveBeenCalledWith(realtime.channel);

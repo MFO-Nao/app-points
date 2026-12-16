@@ -72,7 +72,7 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
   );
   const children = await fakeSupabaseChildren(page, data.children ?? [LEA]);
   const points = await fakeSupabasePoints(page, user.id, data.points);
-  const missions = await fakeSupabaseMissions(page, data.missions);
+  const missions = await fakeSupabaseMissions(page, points, data.missions);
   const realtime = await fakeSupabaseRealtime(page);
   const fake: FakeAuth = {
     codeRequests: [],

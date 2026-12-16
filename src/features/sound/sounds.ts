@@ -14,7 +14,7 @@ export type Note = {
   volume: number;
 };
 
-export type SoundName = "tap" | "evolution" | "accessory";
+export type SoundName = "tap" | "evolution" | "accessory" | "success";
 
 export const SOUNDS: Record<SoundName, readonly Note[]> = {
   // The creature is touched: a little rising « pop ».
@@ -25,6 +25,12 @@ export const SOUNDS: Record<SoundName, readonly Note[]> = {
     { frequency: 659, start: 0.12, duration: 0.2, wave: "triangle", volume: 0.25 },
     { frequency: 784, start: 0.24, duration: 0.2, wave: "triangle", volume: 0.25 },
     { frequency: 1047, start: 0.36, duration: 0.5, wave: "triangle", volume: 0.3 },
+  ],
+  // A mission done: two quick bouncy notes, then a bright one held (G A, then D).
+  success: [
+    { frequency: 784, start: 0, duration: 0.12, wave: "square", volume: 0.08 },
+    { frequency: 880, start: 0.1, duration: 0.12, wave: "square", volume: 0.08 },
+    { frequency: 1175, start: 0.2, duration: 0.45, wave: "triangle", volume: 0.25 },
   ],
   // A new accessory: a bright chime.
   accessory: [

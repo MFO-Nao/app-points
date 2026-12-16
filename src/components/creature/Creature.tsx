@@ -21,11 +21,14 @@ const HEART = "#d85a30";
 const HEART_PATH = "M0 3 C0 -2 -7 -2 -7 3 C-7 7 0 10 0 13 C0 10 7 7 7 3 C7 -2 0 -2 0 3Z";
 const HEARTS_PER_TAP = 3;
 
-type Reaction = { id: number; kind: "jump" | "wobble" };
+type Reaction = { id: number; kind: "jump" | "wobble" | "dance" | "joy" };
 type Heart = { id: number; x: number; y: number; delay: number };
 
-/** Lets a screen make the creature react, for example when a point is given. */
-export type CreatureHandle = { react: () => void };
+/**
+ * Lets a screen make the creature react, for example when a point is given, or dance when a mission
+ * is done (an egg wobbles with joy).
+ */
+export type CreatureHandle = { react: () => void; dance: () => void };
 
 type CreatureProps = {
   stage: StageId;
@@ -88,13 +91,14 @@ export default function Creature({
       <Body palette={palette} stage={stage} outfit={outfitOf(accessories, heads[stage])} />
     );
 
-  function react() {
+  function react(big = false) {
     const id = nextId.current;
     nextId.current += HEARTS_PER_TAP;
     // With reduced motion there is no jump or wobble, so no animationend would clear it.
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const kind = big ? (isEgg ? "joy" : "dance") : isEgg ? "wobble" : "jump";
     // A new key remounts the reaction group, so a tap during an animation restarts it.
-    if (!reducedMotion) setReaction({ id, kind: isEgg ? "wobble" : "jump" });
+    if (!reducedMotion) setReaction({ id, kind });
     if (isEgg) return;
     const added = Array.from({ length: HEARTS_PER_TAP }, (_, index) => ({
       id: id + index,
@@ -105,7 +109,7 @@ export default function Creature({
     setHearts((current) => [...current, ...added]);
   }
 
-  useImperativeHandle(ref, () => ({ react }));
+  useImperativeHandle(ref, () => ({ react: () => react(), dance: () => react(true) }));
 
   function endReaction(event: AnimationEvent<SVGGElement>) {
     if (event.target === event.currentTarget) setReaction(null);

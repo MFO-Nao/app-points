@@ -1,11 +1,18 @@
 import { PAST_CATEGORIES } from "@/config/game";
 import type { Giver, PointEvent } from "@/data/pointsRepository";
 
+/** The category of the points a mission gave: their reason is the mission's text. */
+export const MISSION_CATEGORY = "mission";
+
 /**
- * Why the points were given: what the parent wrote or, for points given before they could, the label
- * of the category (« Autre » when this version of the game does not know it).
+ * Why the points were given: what the parent wrote, the mission done (« Mission : lire ») or, for
+ * points given before parents wrote a reason, the label of the category (« Autre » when this version
+ * of the game does not know it).
  */
 export function reasonLabel({ reason, categoryId }: Pick<PointEvent, "reason" | "categoryId">) {
+  if (reason !== null && categoryId === MISSION_CATEGORY) {
+    return `Mission : ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`;
+  }
   return reason ?? PAST_CATEGORIES.find(({ id }) => id === categoryId)?.label ?? "Autre";
 }
 

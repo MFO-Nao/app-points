@@ -217,7 +217,9 @@ describe.each(GRANT_MODES)("on a Supabase project with %s default grants", (mode
 
     it("leaves the points already given as they were", async () => {
       const isNew = (file: string) => file.endsWith("_point_events_reason.sql");
-      db = await createDatabase(mode, (file) => !isNew(file));
+      // The database as it was just before: the migrations that came later rely on the reason.
+      const reasonFile = "20261212121445_point_events_reason.sql";
+      db = await createDatabase(mode, (file) => file.split("/").pop()! < reasonFile);
       await createUser(db, ALICE);
       await createFamily(ALICE);
       const child = await addChild(ALICE, "Léa");

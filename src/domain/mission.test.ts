@@ -15,9 +15,13 @@ const at = (minutes: number, seconds = 0) =>
 
 describe("isRunning", () => {
   it("runs until its end, not a millisecond more", () => {
-    expect(isRunning({ endsAt: at(1) }, NOW)).toBe(true);
-    expect(isRunning({ endsAt: NOW }, NOW)).toBe(false);
-    expect(isRunning({ endsAt: at(-1) }, NOW)).toBe(false);
+    expect(isRunning({ endsAt: at(1), done: false }, NOW)).toBe(true);
+    expect(isRunning({ endsAt: NOW, done: false }, NOW)).toBe(false);
+    expect(isRunning({ endsAt: at(-1), done: false }, NOW)).toBe(false);
+  });
+
+  it("stops once done, even with time left", () => {
+    expect(isRunning({ endsAt: at(60), done: true }, NOW)).toBe(false);
   });
 });
 
@@ -59,10 +63,11 @@ describe("remainingRatio", () => {
 describe("runningMissions", () => {
   it("keeps the missions still running, the one ending first first", () => {
     const missions = [
-      { id: "b", endsAt: at(60) },
-      { id: "over", endsAt: at(-1) },
-      { id: "c", endsAt: at(10) },
-      { id: "a", endsAt: at(60) },
+      { id: "b", endsAt: at(60), done: false },
+      { id: "over", endsAt: at(-1), done: false },
+      { id: "done", endsAt: at(5), done: true },
+      { id: "c", endsAt: at(10), done: false },
+      { id: "a", endsAt: at(60), done: false },
     ];
     expect(runningMissions(missions, NOW).map(({ id }) => id)).toEqual(["c", "a", "b"]);
   });

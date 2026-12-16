@@ -33,7 +33,9 @@
  */
 .breathe,
 .jump,
-.wobble {
+.wobble,
+.dance,
+.joy {
   transform-box: view-box;
   transform-origin: 0 0;
 }
@@ -54,6 +56,18 @@
 
 .wobble {
   animation: wobble 0.6s ease-in-out;
+}
+
+/*
+ * A mission done: the creature sways and hops; the egg rocks with joy. As long as the bubble's burst
+ * (mission-bubble.module.css): the jump of the points coming closes the dance.
+ */
+.dance {
+  animation: dance 0.8s ease-in-out;
+}
+
+.joy {
+  animation: wobble 0.4s ease-in-out 2;
 }
 
 .heart {
@@ -112,6 +126,22 @@
   }
 }
 
+@keyframes dance {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-16px) rotate(-10deg);
+  }
+  50% {
+    transform: translateY(0) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-16px) rotate(10deg);
+  }
+}
+
 @keyframes heart-rise {
   0% {
     opacity: 1;
@@ -137,7 +167,9 @@
   .breathe,
   .pupils,
   .jump,
-  .wobble {
+  .wobble,
+  .dance,
+  .joy {
     animation: none;
   }
 

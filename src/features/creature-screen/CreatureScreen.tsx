@@ -61,8 +61,10 @@ export default function CreatureScreen({ child }: { child: Child }) {
   // Set at once, unlike state: a quick double tap must not give the points twice.
   const sendingNow = useRef(false);
 
-  // The creature celebrates every rise of the total, whichever phone gave the points.
-  const total = state.status === "ready" ? totalOf(state.totals, child.id) : null;
+  // The creature celebrates every rise of the total, whichever phone gave the points. While a
+  // mission's bubble bursts, the total waits: its points come once the confetti have flown.
+  const saved = state.status === "ready" ? totalOf(state.totals, child.id) : null;
+  const total = missions.burst && saved !== null ? missions.burst.totalBefore : saved;
   const [seen, setSeen] = useState(total);
   const [reactions, setReactions] = useState(0);
   if (total !== seen) {
@@ -85,6 +87,11 @@ export default function CreatureScreen({ child }: { child: Child }) {
   useEffect(() => {
     if (reactions > 0) creature.current?.react();
   }, [reactions]);
+  // A mission done: the creature dances (an egg rocks with joy) while the bubble bursts.
+  const bursting = missions.burst?.mission.id;
+  useEffect(() => {
+    if (bursting) creature.current?.dance();
+  }, [bursting]);
 
   // Wait for the saved points rather than flash an egg with 0 points.
   if (state.status === "loading") return <main className="flex-1" aria-busy="true" />;
@@ -161,9 +168,12 @@ export default function CreatureScreen({ child }: { child: Child }) {
           mission={missions.shown}
           now={missions.now}
           color={palette?.body ?? "currentColor"}
-          busy={missions.withdrawal.busy}
-          error={missions.withdrawal.error}
+          busy={missions.withdrawal.busy || missions.completion.busy}
+          error={missions.withdrawal.error ?? missions.completion.error}
+          bursting={missions.burst !== null}
+          onComplete={() => missions.completion.onComplete(total ?? 0)}
           onWithdraw={missions.withdrawal.onWithdraw}
+          onBurstEnd={missions.completion.onBurstEnd}
         />
       )}
       <Creature
@@ -200,6 +210,11 @@ export default function CreatureScreen({ child }: { child: Child }) {
         onToggle={(id) => void toggle(id)}
         error={wardrobeError}
       />
+      {missions.completion.notice && (
+        <p role="alert" className="text-danger text-center font-bold">
+          {missions.completion.notice}
+        </p>
+      )}
       <div className="mt-auto flex w-full flex-col gap-3">
         {missions.state.status === "failed" && (
           <p role="alert" className="text-danger text-center font-bold">
