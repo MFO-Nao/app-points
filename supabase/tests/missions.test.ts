@@ -1,0 +1,217 @@
+import type { PGlite } from "@electric-sql/pglite";
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  MAX_POINTS_PER_GIFT,
+  MAX_RUNNING_MISSIONS,
+  MISSION_DURATIONS_MINUTES,
+} from "../../src/config/game";
+import { REASON_MAX_LENGTH } from "../../src/domain/gift";
+import { as, createDatabase, createUser, GRANT_MODES } from "./supabaseHarness";
+
+const ALICE = "00000000-0000-4000-8000-00000000000a";
+const BOB = "00000000-0000-4000-8000-00000000000b";
+const CAROL = "00000000-0000-4000-8000-00000000000c";
+const DAVE = "00000000-0000-4000-8000-00000000000d";
+
+/** Missions a child may have running at once, a safety net of the database (not a game value). */
+const MISSIONS_RUNNING_CAP = 20;
+
+type Mission = {
+  family_id: string;
+  child_id: string;
+  title: string;
+  points: number;
+  duration_minutes: number;
+  created_by: string | null;
+  /** Minutes between the start and the end, as the database computed them. */
+  minutes: number;
+  /** Whether the database started the mission now. */
+  started_now: boolean;
+};
+
+let db: PGlite;
+/** Alice and Bob share a family with Léa; Carol has her own with Tom; Dave has none. */
+let aliceFamily: string;
+let lea: string;
+let tom: string;
+
+async function createFamily(userId: string): Promise<{ id: string; code: string }> {
+  return as(db, userId, async (tx) => {
+    const { rows } = await tx.query<{ id: string; code: string }>(
+      "select id, code from public.create_family()",
+    );
+    return rows[0];
+  });
+}
+
+async function addChild(userId: string, firstName: string): Promise<string> {
+  return as(db, userId, async (tx) => {
+    const { rows } = await tx.query<{ id: string }>(
+      "insert into children (first_name, color) values ($1, 'mint') returning id",
+      [firstName],
+    );
+    return rows[0].id;
+  });
+}
+
+async function launch(
+  userId: string | null,
+  childId: string,
+  { title = "Ranger ta chambre", points = 20, minutes = 60 } = {},
+): Promise<Mission & { id: string }> {
+  return as(db, userId, async (tx) => {
+    const { rows } = await tx.query<Mission & { id: string }>(
+      `insert into missions (child_id, title, points, duration_minutes) values ($1, $2, $3, $4)
+       returning id, family_id, child_id, title, points, duration_minutes, created_by,
+         extract(epoch from ends_at - created_at)::integer / 60 as minutes,
+         created_at = now() as started_now`,
+      [childId, title, points, minutes],
+    );
+    return rows[0];
+  });
+}
+
+async function visibleTitles(userId: string | null): Promise<string[]> {
+  return as(db, userId, async (tx) => {
+    const { rows } = await tx.query<{ title: string }>("select title from missions order by title");
+    return rows.map((row) => row.title);
+  });
+}
+
+async function withdraw(userId: string, id: string): Promise<number> {
+  return as(db, userId, async (tx) => {
+    const { rows } = await tx.query("delete from missions where id = $1 returning id", [id]);
+    return rows.length;
+  });
+}
+
+describe.each(GRANT_MODES)("missions on a Supabase project with %s default grants", (mode) => {
+  beforeEach(async () => {
+    db = await createDatabase(mode);
+    for (const user of [ALICE, BOB, CAROL, DAVE]) await createUser(db, user);
+    const family = await createFamily(ALICE);
+    aliceFamily = family.id;
+    await as(db, BOB, (tx) => tx.query("select public.join_family($1)", [family.code]));
+    await createFamily(CAROL);
+    lea = await addChild(ALICE, "Léa");
+    tom = await addChild(CAROL, "Tom");
+  });
+
+  it("records the mission, the family, the parent, and ends it after its duration", async () => {
+    const mission = await launch(BOB, lea, { minutes: 90 });
+    expect(mission).toMatchObject({
+      family_id: aliceFamily,
+      child_id: lea,
+      title: "Ranger ta chambre",
+      points: 20,
+      duration_minutes: 90,
+      created_by: BOB,
+      minutes: 90,
+      started_now: true,
+    });
+    expect(await visibleTitles(ALICE)).toEqual(["Ranger ta chambre"]);
+  });
+
+  it("hides missions from other families, parents without a family and visitors", async () => {
+    await launch(ALICE, lea, { title: "Lire" });
+    await launch(CAROL, tom, { title: "Arroser" });
+    expect(await visibleTitles(BOB)).toEqual(["Lire"]);
+    expect(await visibleTitles(CAROL)).toEqual(["Arroser"]);
+    expect(await visibleTitles(DAVE)).toEqual([]);
+    await expect(visibleTitles(null)).rejects.toThrow(/permission denied/);
+  });
+
+  it("refuses a mission for a child of another family, or from a parent without one", async () => {
+    await expect(launch(ALICE, tom)).rejects.toThrow(/foreign key/);
+    await expect(launch(DAVE, lea)).rejects.toThrow(/null value|row-level security/);
+    await expect(launch(null, lea)).rejects.toThrow(/permission denied/);
+  });
+
+  it.each([
+    ["an empty title", { title: "" }],
+    ["spaces around the title", { title: " Lire " }],
+    ["a title too long", { title: "a".repeat(REASON_MAX_LENGTH + 1) }],
+    ["no points", { points: 0 }],
+    ["negative points", { points: -5 }],
+    ["more than 1,000 points", { points: 1001 }],
+    ["no time", { minutes: 0 }],
+    ["more than 31 days", { minutes: 31 * 24 * 60 + 1 }],
+  ])("refuses %s", async (_, values) => {
+    await expect(launch(ALICE, lea, values)).rejects.toThrow(/check constraint/);
+  });
+
+  it("accepts the longest title, 1,000 points and 31 days", async () => {
+    const mission = await launch(ALICE, lea, {
+      title: "a".repeat(REASON_MAX_LENGTH),
+      points: 1000,
+      minutes: 31 * 24 * 60,
+    });
+    expect(mission.points).toBe(1000);
+  });
+
+  it.each([
+    ["the family", "family_id", () => aliceFamily],
+    ["the parent", "created_by", () => BOB],
+    ["the start", "created_at", () => "2020-01-01T00:00:00Z"],
+    ["the end", "ends_at", () => "2020-01-01T00:00:00Z"],
+  ])("does not let the app choose %s", async (_, column, value) => {
+    await expect(
+      as(db, ALICE, (tx) =>
+        tx.query(
+          `insert into missions (child_id, title, points, duration_minutes, ${column})
+           values ($1, 'Lire', 10, 30, $2)`,
+          [lea, value()],
+        ),
+      ),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it("never rewrites a mission", async () => {
+    const { id } = await launch(ALICE, lea);
+    await expect(
+      as(db, ALICE, (tx) => tx.query("update missions set points = 1000 where id = $1", [id])),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it("lets either parent withdraw a mission, never another family", async () => {
+    const first = await launch(ALICE, lea, { title: "Lire" });
+    const second = await launch(ALICE, lea, { title: "Arroser" });
+    expect(await withdraw(CAROL, first.id)).toBe(0);
+    expect(await withdraw(BOB, first.id)).toBe(1);
+    expect(await withdraw(ALICE, second.id)).toBe(1);
+    expect(await visibleTitles(ALICE)).toEqual([]);
+  });
+
+  it(`caps the missions running for a child at ${MISSIONS_RUNNING_CAP}`, async () => {
+    for (let i = 0; i < MISSIONS_RUNNING_CAP; i++)
+      await launch(ALICE, lea, { title: `Mission ${i}` });
+    await expect(launch(BOB, lea)).rejects.toThrow(/too_many_missions/);
+    // Another child, or the same once one has ended, has room again.
+    await launch(ALICE, await addChild(ALICE, "Noé"));
+    await db.query(
+      "update missions set created_at = now() - interval '2 minutes', ends_at = now() - interval '1 minute' where title = $1",
+      ["Mission 0"],
+    );
+    await launch(BOB, lea, { title: "Encore une" });
+  });
+
+  it("erases a child's missions with the child, when the game starts over", async () => {
+    await launch(ALICE, lea);
+    await as(db, BOB, (tx) => tx.query("select public.reset_family()"));
+    expect(await visibleTitles(ALICE)).toEqual([]);
+  });
+
+  it("accepts every mission the game offers", async () => {
+    expect(MAX_RUNNING_MISSIONS).toBeLessThanOrEqual(MISSIONS_RUNNING_CAP);
+    for (const minutes of MISSION_DURATIONS_MINUTES) {
+      await launch(ALICE, lea, { minutes, points: MAX_POINTS_PER_GIFT });
+    }
+  });
+
+  it("is announced to the parents by Realtime", async () => {
+    const { rows } = await db.query(
+      "select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'missions'",
+    );
+    expect(rows).toHaveLength(1);
+  });
+});
