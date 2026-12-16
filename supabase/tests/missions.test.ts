@@ -201,6 +201,16 @@ describe.each(GRANT_MODES)("missions on a Supabase project with %s default grant
     expect(await visibleTitles(ALICE)).toEqual([]);
   });
 
+  it("erases the missions with the family, when its last parent deletes their account", async () => {
+    await launch(ALICE, lea);
+    await as(db, ALICE, (tx) => tx.query("select public.delete_account()"));
+    // The other parent still sees the mission, without the parent who launched it.
+    expect(await visibleTitles(BOB)).toHaveLength(1);
+    await as(db, BOB, (tx) => tx.query("select public.delete_account()"));
+    const { rows } = await db.query("select 1 from public.missions");
+    expect(rows).toEqual([]);
+  });
+
   it("accepts every mission the game offers", async () => {
     expect(MAX_RUNNING_MISSIONS).toBeLessThanOrEqual(MISSIONS_RUNNING_CAP);
     for (const minutes of MISSION_DURATIONS_MINUTES) {

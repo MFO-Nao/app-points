@@ -42,8 +42,14 @@ as $$
 begin
   new.created_at := now();
   new.ends_at := now() + make_interval(mins => new.duration_minutes);
-  -- Two parents launching a mission at the same time go one after the other.
-  perform 1 from public.children where id = new.child_id for update;
+  -- Two parents launching a mission at the same time go one after the other. Only a child of the
+  -- caller's family is locked: another family's child is left to the foreign key, which refuses it.
+  perform 1 from public.children
+    where id = new.child_id and family_id = new.family_id
+    for update;
+  if not found then
+    return new;
+  end if;
   if (
     select count(*) from public.missions where child_id = new.child_id and ends_at > now()
   ) >= 20 then
