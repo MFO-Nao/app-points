@@ -28,3 +28,5 @@ Le journal passe en `eclo.pointEvents.v2` : chaque point porte le `childId` de l
 ## Suite (US-10)
 
 Remplacée par l'ADR 0009 : les points sont dans la table `point_events` de Supabase. Le journal local est supprimé et ses clés sont effacées du téléphone, sans transfert (points de test de l'itération 1).
+
+Le code qui effaçait ces clés (`legacyLocalPoints`) est retiré à son tour en US-32 (ADR 0024) : elles sont effacées des deux iPhones.

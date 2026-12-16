@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "./zod";
 import { MAX_POINTS_PER_GIFT } from "@/config/game";
 import { isGiftPoints, isReason, normalizeReason } from "@/domain/gift";
+import { fail, ok, parse, request, type DataFailure, type Result } from "./result";
 import { getSupabase } from "./supabaseClient";
 
 /**
@@ -42,15 +43,8 @@ export type HistoryPage = { entries: HistoryEntry[]; hasMore: boolean };
 /** How many points a page of history shows. */
 export const HISTORY_PAGE_SIZE = 30;
 
-/** What can go wrong, in terms the screen can explain. */
-export type PointsFailure = "network" | "unknown";
-
 /** Undoing can also be refused by the database: the window is over, or the point is not this parent's. */
-export type UndoFailure = PointsFailure | "too-late";
-
-export type PointsResult<T> = { ok: true; value: T } | { ok: false; reason: PointsFailure };
-
-export type UndoResult = { ok: true; value: undefined } | { ok: false; reason: UndoFailure };
+export type UndoFailure = DataFailure | "too-late";
 
 type DataClient = Pick<SupabaseClient, "from" | "channel" | "removeChannel" | "auth">;
 
@@ -62,13 +56,13 @@ export type PointsChange = "given" | "removed" | "reconnected";
 
 export type PointsRepository = {
   /** Each child's total, summed by the database. */
-  listTotals(): Promise<PointsResult<PointTotals>>;
+  listTotals(): Promise<Result<PointTotals>>;
   /** Records points for a child, with the reason the parent wrote. */
-  givePoints(childId: string, gift: Gift): Promise<PointsResult<PointEvent>>;
+  givePoints(childId: string, gift: Gift): Promise<Result<PointEvent>>;
   /** A page of a child's points, newest first (page 0 is the most recent). */
-  listHistory(childId: string, page: number): Promise<PointsResult<HistoryPage>>;
+  listHistory(childId: string, page: number): Promise<Result<HistoryPage>>;
   /** Undoes a point; "too-late" when the database refuses (window over, or not this parent's). */
-  undoPoint(id: string): Promise<UndoResult>;
+  undoPoint(id: string): Promise<Result<void, UndoFailure>>;
   /**
    * Calls `onChange` whenever the family's points may have changed: a point given or removed on
    * any phone, or a connection (re)established after a gap. Returns a function that stops watching.
@@ -100,99 +94,74 @@ const eventRowSchema = z
     givenAt: row.given_at,
   }));
 
-/** postgrest-js answers status 0 when the request never reached the server. */
-function failureOf(status: number): PointsFailure {
-  return status === 0 ? "network" : "unknown";
-}
-
 /** `client` is resolved on first use, so nothing touches Supabase during server rendering. */
 export function createPointsRepository(client: () => DataClient): PointsRepository {
-  async function listTotals(): Promise<PointsResult<PointTotals>> {
-    try {
+  function listTotals(): Promise<Result<PointTotals>> {
+    return request(
       // Row level security only sums the points of the caller's family.
-      const { data, error, status } = await client().from("child_points").select("child_id, total");
-      if (error) return { ok: false, reason: failureOf(status) };
-      const rows = z.array(totalRowSchema).safeParse(data);
-      if (!rows.success) return { ok: false, reason: "unknown" };
-      return {
-        ok: true,
-        value: Object.fromEntries(rows.data.map((row) => [row.child_id, row.total])),
-      };
-    } catch {
-      return { ok: false, reason: "network" };
-    }
+      () => client().from("child_points").select("child_id, total"),
+      (data): Result<PointTotals> => {
+        const rows = parse(z.array(totalRowSchema), data);
+        if (!rows.ok) return rows;
+        return ok(Object.fromEntries(rows.value.map((row) => [row.child_id, row.total])));
+      },
+    );
   }
 
   async function givePoints(
     childId: string,
     { points, reason }: Gift,
-  ): Promise<PointsResult<PointEvent>> {
+  ): Promise<Result<PointEvent>> {
     // The form has already explained what is wrong: this is only a safety net.
-    if (!isGiftPoints(points, MAX_POINTS_PER_GIFT) || !isReason(reason)) {
-      return { ok: false, reason: "unknown" };
-    }
-    try {
-      // The family, the parent and the time are filled in by the database.
-      const { data, error, status } = await client()
-        .from("point_events")
-        .insert({ child_id: childId, points, reason: normalizeReason(reason) })
-        .select(EVENT_COLUMNS)
-        .single();
-      if (error) return { ok: false, reason: failureOf(status) };
-      const row = eventRowSchema.safeParse(data);
-      return row.success ? { ok: true, value: row.data } : { ok: false, reason: "unknown" };
-    } catch {
-      return { ok: false, reason: "network" };
-    }
+    if (!isGiftPoints(points, MAX_POINTS_PER_GIFT) || !isReason(reason)) return fail("unknown");
+    // The family, the parent and the time are filled in by the database.
+    return request(
+      () =>
+        client()
+          .from("point_events")
+          .insert({ child_id: childId, points, reason: normalizeReason(reason) })
+          .select(EVENT_COLUMNS)
+          .single(),
+      (data) => parse(eventRowSchema, data),
+    );
   }
 
-  async function listHistory(childId: string, page: number): Promise<PointsResult<HistoryPage>> {
-    try {
-      const data = client();
-      // The session is kept on the phone: reading it makes no network call.
-      const { data: auth } = await data.auth.getSession();
-      const me = auth.session?.user.id;
-      const from = page * HISTORY_PAGE_SIZE;
-      // One more row than a page tells whether older points remain.
-      const {
-        data: rows,
-        error,
-        status,
-      } = await data
-        .from("point_events")
-        .select(EVENT_COLUMNS)
-        .eq("child_id", childId)
-        .order("given_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(from, from + HISTORY_PAGE_SIZE);
-      if (error) return { ok: false, reason: failureOf(status) };
-      const events = z.array(eventRowSchema).safeParse(rows);
-      if (!events.success) return { ok: false, reason: "unknown" };
-      const entries = events.data.slice(0, HISTORY_PAGE_SIZE).map((event): HistoryEntry => ({
-        ...event,
-        by: event.givenBy === null ? "unknown" : event.givenBy === me ? "me" : "other",
-      }));
-      return { ok: true, value: { entries, hasMore: events.data.length > HISTORY_PAGE_SIZE } };
-    } catch {
-      return { ok: false, reason: "network" };
-    }
+  async function listHistory(childId: string, page: number): Promise<Result<HistoryPage>> {
+    let me: string | undefined;
+    const from = page * HISTORY_PAGE_SIZE;
+    return request(
+      async () => {
+        const data = client();
+        // The session is kept on the phone: reading it makes no network call.
+        const { data: auth } = await data.auth.getSession();
+        me = auth.session?.user.id;
+        // One more row than a page tells whether older points remain.
+        return data
+          .from("point_events")
+          .select(EVENT_COLUMNS)
+          .eq("child_id", childId)
+          .order("given_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(from, from + HISTORY_PAGE_SIZE);
+      },
+      (rows): Result<HistoryPage> => {
+        const events = parse(z.array(eventRowSchema), rows);
+        if (!events.ok) return events;
+        const entries = events.value.slice(0, HISTORY_PAGE_SIZE).map((event): HistoryEntry => ({
+          ...event,
+          by: event.givenBy === null ? "unknown" : event.givenBy === me ? "me" : "other",
+        }));
+        return ok({ entries, hasMore: events.value.length > HISTORY_PAGE_SIZE });
+      },
+    );
   }
 
-  async function undoPoint(id: string): Promise<UndoResult> {
-    try {
-      const { data, error, status } = await client()
-        .from("point_events")
-        .delete()
-        .eq("id", id)
-        .select("id");
-      if (error) return { ok: false, reason: failureOf(status) };
+  function undoPoint(id: string): Promise<Result<void, UndoFailure>> {
+    return request(
+      () => client().from("point_events").delete().eq("id", id).select("id"),
       // Row level security hides what this parent may not undo: nothing deleted means too late.
-      return Array.isArray(data) && data.length === 1
-        ? { ok: true, value: undefined }
-        : { ok: false, reason: "too-late" };
-    } catch {
-      return { ok: false, reason: "network" };
-    }
+      (data): Result<void, UndoFailure> => (data?.length === 1 ? ok(undefined) : fail("too-late")),
+    );
   }
 
   function watchPoints(familyId: string, onChange: (change: PointsChange) => void) {

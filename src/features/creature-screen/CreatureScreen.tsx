@@ -24,7 +24,8 @@ import AccessoryCelebration from "@/features/celebration/AccessoryCelebration";
 import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
 import GivePointsSheet from "@/features/give-points/GivePointsSheet";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
-import { POINTS_GIVE_MESSAGES, POINTS_LOAD_MESSAGES } from "@/features/points/pointsMessages";
+import { DATA_MESSAGES } from "@/features/messages/dataMessages";
+import { POINTS_GIVE_MESSAGES } from "@/features/points/pointsMessages";
 import { playSound } from "@/features/sound/soundPlayer";
 import Wardrobe from "@/features/wardrobe/Wardrobe";
 import { WARDROBE_MESSAGES } from "@/features/wardrobe/wardrobeMessages";
@@ -82,7 +83,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
         <p role="alert" className="text-danger text-lg font-bold">
-          {POINTS_LOAD_MESSAGES[state.reason]}
+          {DATA_MESSAGES[state.reason]}
         </p>
         <button type="button" onClick={reload} className={PRIMARY}>
           Réessayer

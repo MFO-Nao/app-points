@@ -2,13 +2,9 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { INPUT } from "@/components/ui/formStyles";
-import type { EraseFailure, EraseResult } from "@/data/accountRepository";
+import type { Result } from "@/data/result";
 import { isConfirmedBy } from "@/domain/confirmation";
-
-const MESSAGES: Record<EraseFailure, string> = {
-  network: "Pas de connexion. Vérifie le réseau et réessaie.",
-  unknown: "Un problème est survenu. Réessaie dans un instant.",
-};
+import { DATA_MESSAGES } from "@/features/messages/dataMessages";
 
 type ConfirmFormProps = {
   /** What to type to confirm, in capitals. */
@@ -16,7 +12,7 @@ type ConfirmFormProps = {
   /** What the button does, for example « Tout effacer ». */
   action: string;
   busyLabel: string;
-  erase: () => Promise<EraseResult>;
+  erase: () => Promise<Result<void>>;
   onDone: () => void;
 };
 
@@ -53,7 +49,7 @@ export default function ConfirmForm({ word, action, busyLabel, erase, onDone }: 
     const result = await erase();
     setBusy(false);
     if (result.ok) onDone();
-    else setError(MESSAGES[result.reason]);
+    else setError(DATA_MESSAGES[result.reason]);
   }
 
   return (

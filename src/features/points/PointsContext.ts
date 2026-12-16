@@ -1,18 +1,12 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type {
-  Gift,
-  PointEvent,
-  PointsFailure,
-  PointsResult,
-  PointTotals,
-  UndoResult,
-} from "@/data/pointsRepository";
+import type { Gift, PointEvent, PointTotals, UndoFailure } from "@/data/pointsRepository";
+import type { DataFailure, Result } from "@/data/result";
 
 export type PointsState =
   | { status: "loading" }
-  | { status: "failed"; reason: PointsFailure }
+  | { status: "failed"; reason: DataFailure }
   | { status: "ready"; totals: PointTotals };
 
 export type PointsStore = {
@@ -20,9 +14,9 @@ export type PointsStore = {
   /** Reads the totals again, for example after a network failure. */
   reload(): void;
   /** Records points for a child, and why; once saved, the child's total includes them. */
-  give(childId: string, gift: Gift): Promise<PointsResult<PointEvent>>;
+  give(childId: string, gift: Gift): Promise<Result<PointEvent>>;
   /** Undoes a point given by mistake; once done, the totals are read again. */
-  undo(id: string): Promise<UndoResult>;
+  undo(id: string): Promise<Result<void, UndoFailure>>;
 };
 
 /** A child's total: 0 until they get their first points. */

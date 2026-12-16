@@ -1,5 +1,6 @@
 import type { AuthError, SupabaseClient } from "@supabase/supabase-js";
 import { isEmail, isSixDigitCode, normalizeCode, normalizeEmail } from "@/domain/auth";
+import { fail, ok, type DataFailure, type Result } from "./result";
 import { getSupabase } from "./supabaseClient";
 
 /** Sign-in by e-mail and a 6-digit code (no password, no magic link). */
@@ -13,9 +14,9 @@ export type AuthState =
   | { status: "unavailable" };
 
 /** What can go wrong, in terms the screen can explain. */
-export type AuthFailure = "invalid-email" | "invalid-code" | "rate-limited" | "network" | "unknown";
+export type AuthFailure = "invalid-email" | "invalid-code" | "rate-limited" | DataFailure;
 
-export type AuthResult = { ok: true } | { ok: false; reason: AuthFailure };
+export type AuthResult = Result<void, AuthFailure>;
 
 type AuthClient = Pick<
   SupabaseClient["auth"],
@@ -83,30 +84,30 @@ export function createAuthRepository(auth: () => AuthClient): AuthRepository {
   }
 
   async function sendCode(email: string): Promise<AuthResult> {
-    if (!isEmail(email)) return { ok: false, reason: "invalid-email" };
+    if (!isEmail(email)) return fail("invalid-email");
     try {
       const { error } = await auth().signInWithOtp({
         email: normalizeEmail(email),
         options: { shouldCreateUser: true },
       });
-      return error ? { ok: false, reason: failureOf(error) } : { ok: true };
+      return error ? fail(failureOf(error)) : ok(undefined);
     } catch {
-      return { ok: false, reason: "network" };
+      return fail("network");
     }
   }
 
   async function verifyCode(email: string, code: string): Promise<AuthResult> {
-    if (!isEmail(email)) return { ok: false, reason: "invalid-email" };
-    if (!isSixDigitCode(code)) return { ok: false, reason: "invalid-code" };
+    if (!isEmail(email)) return fail("invalid-email");
+    if (!isSixDigitCode(code)) return fail("invalid-code");
     try {
       const { error } = await auth().verifyOtp({
         email: normalizeEmail(email),
         token: normalizeCode(code),
         type: "email",
       });
-      return error ? { ok: false, reason: failureOf(error) } : { ok: true };
+      return error ? fail(failureOf(error)) : ok(undefined);
     } catch {
-      return { ok: false, reason: "network" };
+      return fail("network");
     }
   }
 
