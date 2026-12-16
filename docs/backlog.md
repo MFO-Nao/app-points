@@ -539,7 +539,7 @@ Mesure de départ (CI de `main`, 2026-12-15) : environ 11 minutes en une seule t
 
 Les tests de la base :
 
-- Les tests `supabase/tests` ne rejouent plus toutes les migrations pour chaque test. La base est construite une fois par fichier et par mode de droits, puis chaque test repart d'une copie fraîche (`dumpDataDir` / `loadDataDir` de PGlite).
+- Les tests `supabase/tests` ne rejouent plus toutes les migrations pour chaque test. La base est construite une fois par fichier et par mode de droits, puis vidée avant chaque test (`truncate … restart identity`). Les tests de migration partielle partent d'une copie d'une image de la base (`dumpDataDir` / `loadDataDir` de PGlite).
 - Chaque test part toujours d'une base vierge : aucun test ne dépend d'un autre.
 - `npm test` passe sous 45 s sur la CI. Le délai de 30 s ajouté en US-28 (`hookTimeout`) redevient inutile et est retiré.
 
