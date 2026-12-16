@@ -2,8 +2,7 @@
 // threshold, accessory threshold, the most and the first points of a gift and the egg crack ratio with a different
 // set, runs the type check, the unit tests and the end-to-end tests against it, then puts the file back as it was.
 //
-//   npm run check:config            type check + unit tests + e2e (dev server)
-//   CI=1 npm run check:config       same, on a production build (as in the CI)
+//   npm run check:config   type check + unit tests + build + e2e on the production build
 
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -58,7 +57,9 @@ function retune(source) {
 
 function run(command) {
   console.log(`\n> ${command}`);
-  const { status } = spawnSync(command, { stdio: "inherit", shell: true });
+  // E2E_BUILD: Playwright serves the production build, never the development server.
+  const env = { ...process.env, E2E_BUILD: "1" };
+  const { status } = spawnSync(command, { stdio: "inherit", shell: true, env });
   return status === 0;
 }
 
@@ -82,9 +83,8 @@ try {
     `${FILE} retuned for the check:`,
     JSON.stringify({ ...OTHER_VALUES, ...OTHER_SINGLE_VALUES }),
   );
-  const steps = ["npm run typecheck", "npx vitest run"];
-  if (process.env.CI) steps.push("npm run build");
-  steps.push("npx playwright test");
+  // The development server is too slow for the whole suite on every worker: test the build.
+  const steps = ["npm run typecheck", "npx vitest run", "npm run build", "npx playwright test"];
   ok = steps.every(run);
 } finally {
   restore();

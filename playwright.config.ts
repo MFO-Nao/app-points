@@ -2,6 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3000;
 const isCI = !!process.env.CI;
+// The app as it is deployed: always in CI, and for check:config, which runs the suite on 10 workers,
+// too many for the development server.
+const production = isCI || process.env.E2E_BUILD === "1";
 // Set PLAYWRIGHT_BASE_URL to test a deployed app (Vercel preview or production)
 // instead of starting a local server.
 const remoteBaseURL = process.env.PLAYWRIGHT_BASE_URL;
@@ -11,6 +14,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
+  // A test that passes only when tried again fails the run: it would hide a real problem.
+  failOnFlakyTests: isCI,
   reporter: isCI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: remoteBaseURL ?? `http://localhost:${PORT}`,
@@ -21,10 +26,11 @@ export default defineConfig({
   webServer: remoteBaseURL
     ? undefined
     : {
-        // In CI the app is built in an earlier step, so serve the production build.
-        command: isCI ? "npm run start" : "npm run dev",
+        // The production build is made in an earlier step (npm run build).
+        command: production ? "npm run start" : "npm run dev",
         url: `http://localhost:${PORT}`,
-        reuseExistingServer: !isCI,
+        // Never a development server left running, when the build is the one to test.
+        reuseExistingServer: !production,
         timeout: 120_000,
       },
 });
