@@ -58,7 +58,7 @@ test("points given here are counted once, even when Realtime announces them too"
   await expect(total(page)).toHaveText(`${GIFT.points} pts`);
 
   // The database announces the row this phone just saved.
-  const announced = Date.now();
+  const announced = performance.now();
   fake.realtime.insert({ ...fake.points.events[0], given_by: "self" });
   await readSince(fake, announced);
   await expect(total(page)).toHaveText(`${GIFT.points} pts`);

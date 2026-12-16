@@ -3,8 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3000;
 const isCI = !!process.env.CI;
-// The app as it is deployed: always in CI, and for check:config, which runs the suite on 10 workers,
-// too many for the development server.
+// The app as it is deployed: always in CI, and for check:config, which runs the whole suite at once,
+// too much for the development server.
 const production = isCI || process.env.E2E_BUILD === "1";
 // Set PLAYWRIGHT_BASE_URL to test a deployed app (Vercel preview or production)
 // instead of starting a local server.

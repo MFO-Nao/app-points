@@ -195,7 +195,7 @@ test("an outfit being saved is kept when the children are read again meanwhile",
   });
   await tile(page, bow).click();
   // A point undone on the other phone: the children are read again.
-  const undone = Date.now();
+  const undone = performance.now();
   fake.realtime.remove("00000000-0000-4000-8000-0000000000e1");
 
   await expect.poll(() => reads.at(-1), { timeout: 6000 }).toBe("after the save");

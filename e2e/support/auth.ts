@@ -129,7 +129,10 @@ export async function listening(fake: FakeAuth) {
   await expect.poll(() => fake.points.lastRead > fake.realtime.joinedAt()).toBe(true);
 }
 
-/** Changes the test makes after this point have been read by the app: the points are read last. */
+/**
+ * Waits for the app to read the points again after `since` (a performance.now() taken before the
+ * change): the points are read last, so the change has been read.
+ */
 export async function readSince(fake: FakeAuth, since: number) {
   await expect.poll(() => fake.points.lastRead > since).toBe(true);
 }

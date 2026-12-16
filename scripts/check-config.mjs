@@ -3,6 +3,8 @@
 // set, runs the type check, the unit tests and the end-to-end tests against it, then puts the file back as it was.
 //
 //   npm run check:config   type check + unit tests + build + e2e on the production build
+//
+// The build left in .next is the one with the other values: build again before other e2e runs.
 
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";

@@ -19,7 +19,7 @@ export type FakeRealtime = {
   drop(): Promise<void>;
   /** How many channels the app is listening to now. */
   joined(): number;
-  /** When the app last joined a channel (Date.now()), 0 before it does. */
+  /** When the app last joined a channel (performance.now()), 0 before it does. */
   joinedAt(): number;
 };
 
@@ -48,7 +48,7 @@ export async function fakeSupabaseRealtime(page: Page): Promise<FakeRealtime> {
         id: nextId++,
       }));
       channels.push({ topic, joinRef, ids: filters.map((filter) => filter.id) });
-      joinedAt = Date.now();
+      joinedAt = performance.now();
       reply({ postgres_changes: filters });
     });
   });
