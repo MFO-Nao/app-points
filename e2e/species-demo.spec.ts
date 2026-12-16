@@ -4,6 +4,9 @@ import { fullOutfits } from "../src/app/demo/creature/fullOutfits";
 import { positions, touch } from "./support/animations";
 import { creatureName } from "./support/creature";
 
+/** The species of the demo page, not the creature of its missions below. */
+const speciesSection = (page: Page) => page.getByRole("region", { name: "Espèces" });
+
 const [egg, ...hatched] = STAGES;
 const outfits = fullOutfits();
 /** The end of the creature's name: what it wears, in the order of the accessories. */
@@ -85,7 +88,7 @@ for (const species of SPECIES) {
       // Hundreds of creatures breathing at once would keep the phone busy: only their shapes count here.
       await page.emulateMedia({ reducedMotion: "reduce" });
       await show(page, species);
-      const image = (name: string) => page.getByRole("img", { name, exact: true });
+      const image = (name: string) => speciesSection(page).getByRole("img", { name, exact: true });
       for (const color of PALETTES) {
         for (const stage of STAGES)
           await expect(image(creatureName(species, color, stage))).toBeVisible();
@@ -94,7 +97,7 @@ for (const species of SPECIES) {
       const bare = PALETTES.length * (STAGES.length + 1);
       const dressed = (ACCESSORIES.length + outfits.length) * hatched.length;
       for (const drawn of [`svg[data-species="${species.id}"]`, "svg[data-species]"]) {
-        await expect(page.locator(drawn)).toHaveCount(bare + dressed);
+        await expect(speciesSection(page).locator(drawn)).toHaveCount(bare + dressed);
       }
     });
 
@@ -104,7 +107,7 @@ for (const species of SPECIES) {
       }) => {
         await show(page, species);
         const name = creatureName(species, PALETTES[0], egg, { cracked });
-        const shell = page.getByRole("button", { name, exact: true });
+        const shell = speciesSection(page).getByRole("button", { name, exact: true });
         const started = await touch(shell);
         await expect.poll(() => started("wobble")).toBe(1);
         expect(await started("heart-rise")).toBe(0);
@@ -115,7 +118,9 @@ for (const species of SPECIES) {
       test(`jumps with hearts at the ${stage.id} stage`, async ({ page }) => {
         await show(page, species);
         const name = creatureName(species, PALETTES[0], stage);
-        const started = await touch(page.getByRole("button", { name, exact: true }));
+        const started = await touch(
+          speciesSection(page).getByRole("button", { name, exact: true }),
+        );
         await expect.poll(() => started("jump")).toBe(1);
         await expect.poll(() => started("heart-rise")).toBe(3);
       });
@@ -125,7 +130,7 @@ for (const species of SPECIES) {
       await show(page, species);
       for (const stage of STAGES) {
         const name = creatureName(species, PALETTES[0], stage);
-        const button = page.getByRole("button", { name, exact: true });
+        const button = speciesSection(page).getByRole("button", { name, exact: true });
         const breathing = await positions(button, '[data-part="breathing"]', "breathe");
         for (const { x, bottom } of breathing) {
           expect(Math.abs(bottom), `feet of ${stage.id} breathing`).toBeLessThan(2);
@@ -152,7 +157,7 @@ for (const species of SPECIES) {
       await show(page, species);
       const [color] = PALETTES;
       for (const stage of STAGES) {
-        const box = await page
+        const box = await speciesSection(page)
           .getByRole("img", { name: creatureName(species, color, stage), exact: true })
           .evaluate((svg: SVGSVGElement) => {
             // Outlines only: what is clipped (shadows, patterns) is larger than what shows.
@@ -187,7 +192,7 @@ for (const species of SPECIES) {
         await show(page, species);
         for (const worn of [...ACCESSORIES.map((accessory) => [accessory]), ...outfits]) {
           const name = creatureName(species, PALETTES[0], stage) + labelOf(worn);
-          const creature = page.getByRole("img", { name, exact: true });
+          const creature = speciesSection(page).getByRole("img", { name, exact: true });
           await creature.scrollIntoViewIfNeeded();
           const { hidden, cut, shares, accessories } = await creature.evaluate(inspect, slotOf);
           const where = `${worn.map(({ id }) => id).join("+")} at ${stage.id}`;
@@ -208,7 +213,7 @@ for (const species of SPECIES) {
       for (const stage of hatched) {
         for (const { id, slot } of ACCESSORIES) {
           const name = creatureName(species, PALETTES[0], stage) + labelOf([{ id }]);
-          const { eyes, mouth, worn } = await page
+          const { eyes, mouth, worn } = await speciesSection(page)
             .getByRole("img", { name, exact: true })
             .evaluate((svg) => {
               const unit = svg.getBoundingClientRect().width / 280;
@@ -246,7 +251,7 @@ for (const species of SPECIES) {
       await show(page, species);
       for (const stage of hatched) {
         const name = creatureName(species, PALETTES[0], stage) + labelOf(outfits[0]);
-        const button = page.getByRole("button", { name, exact: true });
+        const button = speciesSection(page).getByRole("button", { name, exact: true });
         // On the head, far from the feet: what is at the feet hardly moves when it breathes.
         const shapes = '[data-accessory="glasses"] *';
         const breathing = await positions(button, '[data-part="breathing"]', "breathe", { shapes });
@@ -296,7 +301,7 @@ test("species stay still with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const species of SPECIES) {
     await show(page, species);
-    const moving = await page
+    const moving = await speciesSection(page)
       .locator("svg[data-species]")
       .evaluateAll((all) => all.flatMap((svg) => svg.getAnimations({ subtree: true })).length);
     expect(moving).toBe(0);

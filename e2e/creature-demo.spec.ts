@@ -10,5 +10,10 @@ test("the demo page shows the accessories, and no creature until a species is pi
     await expect(page.getByText(`${label} · ${threshold} pts`)).toBeVisible();
   }
   await expect(page.getByRole("radio")).toHaveCount(SPECIES.length);
-  await expect(page.locator("svg[data-species]")).toHaveCount(0);
+  // Once React has drawn the page: the missions' demo mission shows in the browser only.
+  await expect(page.getByRole("region", { name: "Mission", exact: true })).toBeVisible();
+  // Its creature is the only one: the species wait to be picked.
+  const species = page.getByRole("region", { name: "Espèces" });
+  await expect(species.locator("svg[data-species]")).toHaveCount(0);
+  await expect(page.locator("svg[data-species]")).toHaveCount(1);
 });
