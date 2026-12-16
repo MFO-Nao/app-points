@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn, signInToChild, type FakeAuth } from "./support/auth";
+import { listening, signIn, signInToChild, type FakeAuth } from "./support/auth";
 import { LEA } from "./support/children";
 import { EXISTING_FAMILY, FAMILY_CODE } from "./support/family";
+import { gate } from "./support/gate";
 
 const TOM = { ...LEA, id: "00000000-0000-4000-8000-0000000000c2", first_name: "Tom" };
 const points = [
@@ -58,15 +59,17 @@ test("nothing is erased without the word", async ({ page }) => {
 test("a failure is explained, and the parent can try again", async ({ page }) => {
   const fake = await signIn(page);
   let failing = true;
+  const answer = gate();
   await page.route("**/rest/v1/rpc/reset_family*", async (route) => {
     if (!failing) return route.fallback();
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await answer.opened;
     await route.abort("internetdisconnected");
   });
   await openReset(page);
   await word(page).fill("EFFACER");
   await erase(page).click();
   await expect(page.getByRole("button", { name: "Effacement…" })).toBeDisabled();
+  answer.open();
   await expect(alert(page)).toHaveText(/Pas de connexion/);
   await expect(word(page)).toHaveValue("EFFACER");
   expect(fake.children.list).toHaveLength(1);
@@ -148,10 +151,8 @@ test.describe("the other phone loses the children too, without showing them back
   /** Léa's screen, open on this phone, remembering every total it shows from now on. */
   async function watchLea(page: Page): Promise<FakeAuth> {
     const fake = await signInToChild(page, { points: [{ child_id: LEA.id, points: 12 }] });
-    await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+    await listening(fake);
     await expect(page.getByTestId("total")).toHaveText("12 pts");
-    // The reads made when the connection opens are over.
-    await page.waitForLoadState("networkidle");
     await page.evaluate(() => {
       const seen: string[] = [];
       Object.assign(window, { seen });

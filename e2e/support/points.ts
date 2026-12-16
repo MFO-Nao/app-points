@@ -40,6 +40,8 @@ export type FakePoints = {
   events: Row[];
   /** The bodies the app sent to point_events, in order. */
   sent: unknown[];
+  /** When the totals were last read (Date.now()), 0 before the first read. */
+  lastRead: number;
   /** Adds a point as if given elsewhere; returns the stored row. */
   add(event: FakePointEvent): Row;
 };
@@ -60,6 +62,7 @@ export async function fakeSupabasePoints(
   const fake: FakePoints = {
     events: [],
     sent: [],
+    lastRead: 0,
     add(event) {
       created++;
       const row: Row = {
@@ -83,6 +86,7 @@ export async function fakeSupabasePoints(
     for (const event of fake.events) {
       totals.set(event.child_id, (totals.get(event.child_id) ?? 0) + event.points);
     }
+    fake.lastRead = Date.now();
     return route.fulfill({
       json: [...totals].map(([child_id, total]) => ({ child_id, total })),
     });

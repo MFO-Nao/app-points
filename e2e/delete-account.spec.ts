@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { signIn, TEST_EMAIL, VALID_CODE } from "./support/auth";
 import { LEA } from "./support/children";
 import { EXISTING_FAMILY } from "./support/family";
+import { gate } from "./support/gate";
 
 const word = (page: Page) => page.getByLabel("Écris SUPPRIMER pour confirmer");
 const remove = (page: Page) => page.getByRole("button", { name: "Supprimer mon compte" });
@@ -76,15 +77,17 @@ test("nothing is deleted without the word", async ({ page }) => {
 test("a failure is explained, the parent stays signed in and can try again", async ({ page }) => {
   const fake = await signIn(page);
   let failing = true;
+  const answer = gate();
   await page.route("**/rest/v1/rpc/delete_account*", async (route) => {
     if (!failing) return route.fallback();
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await answer.opened;
     await route.abort("internetdisconnected");
   });
   await openDeletion(page);
   await word(page).fill("SUPPRIMER");
   await remove(page).click();
   await expect(page.getByRole("button", { name: "Suppression…" })).toBeDisabled();
+  answer.open();
   await expect(alert(page)).toHaveText(/Pas de connexion/);
   expect(fake.account.deletions).toBe(0);
 

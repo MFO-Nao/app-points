@@ -82,6 +82,8 @@ async function show(page: Page, species: Species) {
 for (const species of SPECIES) {
   test.describe(species.label, () => {
     test("shows every stage and the cracked egg in every color", async ({ page }) => {
+      // Hundreds of creatures breathing at once would keep the phone busy: only their shapes count here.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await show(page, species);
       const image = (name: string) => page.getByRole("img", { name, exact: true });
       for (const color of PALETTES) {
@@ -179,6 +181,8 @@ for (const species of SPECIES) {
       test(`wears every accessory at the ${stage.id} stage, alone and together, without hiding its face`, async ({
         page,
       }) => {
+        // Every accessory and outfit is measured one by one: about 10 s alone, more beside other tests.
+        test.slow();
         await page.emulateMedia({ reducedMotion: "reduce" });
         await show(page, species);
         for (const worn of [...ACCESSORIES.map((accessory) => [accessory]), ...outfits]) {

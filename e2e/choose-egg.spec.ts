@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PALETTES, SPECIES, STAGES } from "../src/config/game";
-import { openChild, signIn } from "./support/auth";
+import { listening, openChild, signIn } from "./support/auth";
 import { creatureName } from "./support/creature";
 import { give, GIFT } from "./support/points";
 
@@ -41,6 +41,8 @@ for (const [index, species] of SPECIES.entries()) {
   test(`a child picks the egg "${species.eggLabel}", and discovers who hides in it`, async ({
     page,
   }) => {
+    // The whole story, from the empty family to the end of the hatching: about 10 s alone.
+    test.slow();
     const fake = await signIn(page, { children: [] });
     const image = (stage: (typeof STAGES)[number]) =>
       page.getByRole("img", { name: creatureName(species, color, stage), exact: true });
@@ -102,7 +104,7 @@ for (const [index, species] of SPECIES.entries()) {
 test("points that lead past the baby stage still show the hatching first", async ({ page }) => {
   const fake = await signIn(page);
   await openChild(page);
-  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
+  await listening(fake);
   const behind = await stagesShown(page);
   const [lea] = fake.children.list;
   // Given on the other phone, all at once.
