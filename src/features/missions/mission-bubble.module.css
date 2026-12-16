@@ -23,6 +23,18 @@
   height: 9px;
 }
 
+/* When the time is over, the bubble deflates gently, and stays so until it is relaunched or closed. */
+.bubble {
+  transition:
+    transform 0.8s ease-out,
+    opacity 0.8s ease-out;
+}
+
+.deflated {
+  transform: scale(0.94);
+  opacity: 0.8;
+}
+
 /*
  * A mission done: the bubble swells, then bursts and vanishes, while confetti fly out of it. As long
  * as the creature's dance (creature.module.css).
@@ -96,8 +108,16 @@
   }
 }
 
-/* iOS « Réduire les animations » : the bubble only fades, without confetti. */
+/* iOS « Réduire les animations » : the bubble only fades, without confetti, and does not shrink. */
 @media (prefers-reduced-motion: reduce) {
+  .bubble {
+    transition: opacity 0.8s ease-out;
+  }
+
+  .deflated {
+    transform: none;
+  }
+
   .burst {
     animation: fade-out 0.4s ease-out forwards;
   }

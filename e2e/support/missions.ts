@@ -37,6 +37,12 @@ export type FakeMissions = {
   completed: string[];
   /** When the app last read the missions (performance.now()), 0 before it does. */
   lastRead: number;
+  /** The fake database's clock: the real time, moved forward by `shift`. */
+  now(): number;
+  /** Moves the fake database's clock forward, as a test moves the page's clock. */
+  shift(ms: number): void;
+  /** The missions the app asked relaunch_mission() to start again, in order. */
+  relaunched: string[];
   /** Adds a mission as if launched elsewhere; returns the stored row. */
   add(mission: FakeMission): Row;
 };
@@ -55,16 +61,22 @@ export async function fakeSupabaseMissions(
   start: FakeMission[] = [],
 ): Promise<FakeMissions> {
   let created = 0;
+  let shifted = 0;
   const fake: FakeMissions = {
     list: [],
     sent: [],
     completed: [],
+    relaunched: [],
+    now: () => Date.now() + shifted,
+    shift(ms) {
+      shifted += ms;
+    },
     lastRead: 0,
     add(mission) {
       created++;
       const minutes = mission.duration_minutes ?? MISSION.minutes;
       // Like the database: the mission starts now and ends after its duration.
-      const start = mission.created_at ? Date.parse(mission.created_at) : Date.now();
+      const start = mission.created_at ? Date.parse(mission.created_at) : fake.now();
       const row: Row = {
         id: mission.id ?? missionId(1000 + created),
         title: MISSION.title,
@@ -86,7 +98,7 @@ export async function fakeSupabaseMissions(
       const body = request.postDataJSON();
       fake.sent.push(body);
       const running = fake.list.filter(
-        (row) => row.child_id === body.child_id && Date.parse(row.ends_at) > Date.now(),
+        (row) => row.child_id === body.child_id && Date.parse(row.ends_at) > fake.now(),
       );
       if (running.length >= MISSIONS_RUNNING_CAP) {
         return route.fulfill({
@@ -128,7 +140,7 @@ export async function fakeSupabaseMissions(
     if (points.events.some(({ mission_id }) => mission_id === id)) {
       return route.fulfill(raised("mission_done"));
     }
-    if (Date.parse(mission.ends_at) <= Date.now()) return route.fulfill(raised("mission_expired"));
+    if (Date.parse(mission.ends_at) <= fake.now()) return route.fulfill(raised("mission_expired"));
     const event = points.add({
       child_id: mission.child_id,
       category_id: MISSION_CATEGORY,
@@ -137,6 +149,20 @@ export async function fakeSupabaseMissions(
       mission_id: mission.id,
     });
     return route.fulfill({ json: event });
+  });
+  // Like relaunch_mission(): an expired mission of the family starts again, the same, from now.
+  await page.route("**/rest/v1/rpc/relaunch_mission*", (route) => {
+    const { mission: id } = route.request().postDataJSON();
+    fake.relaunched.push(id);
+    const mission = fake.list.find((row) => row.id === id);
+    if (!mission) return route.fulfill(raised("mission_gone"));
+    if (points.events.some(({ mission_id }) => mission_id === id)) {
+      return route.fulfill(raised("mission_done"));
+    }
+    if (Date.parse(mission.ends_at) > fake.now()) return route.fulfill(raised("mission_running"));
+    mission.created_at = new Date(fake.now()).toISOString();
+    mission.ends_at = new Date(fake.now() + mission.duration_minutes * 60_000).toISOString();
+    return route.fulfill({ json: { ...mission, point_events: null } });
   });
   return fake;
 }

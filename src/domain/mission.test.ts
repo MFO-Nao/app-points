@@ -3,6 +3,9 @@ import {
   canLaunchMission,
   durationLabel,
   isRunning,
+  missionStatus,
+  nextEnd,
+  visibleMissions,
   remainingRatio,
   remainingText,
   runningCountText,
@@ -22,6 +25,52 @@ describe("isRunning", () => {
 
   it("stops once done, even with time left", () => {
     expect(isRunning({ endsAt: at(60), done: true }, NOW)).toBe(false);
+  });
+});
+
+describe("missionStatus", () => {
+  it("runs until its end, then is over, unless done", () => {
+    expect(missionStatus({ endsAt: at(0, 1), done: false }, NOW)).toBe("running");
+    expect(missionStatus({ endsAt: NOW, done: false }, NOW)).toBe("expired");
+    expect(missionStatus({ endsAt: at(-60), done: false }, NOW)).toBe("expired");
+    expect(missionStatus({ endsAt: at(60), done: true }, NOW)).toBe("done");
+    expect(missionStatus({ endsAt: at(-60), done: true }, NOW)).toBe("done");
+  });
+});
+
+describe("visibleMissions", () => {
+  it("shows those running, ending first first, then those over, latest first; never those done", () => {
+    const missions = [
+      { id: "late", endsAt: at(60), done: false },
+      { id: "old", endsAt: at(-120), done: false },
+      { id: "done", endsAt: at(5), done: true },
+      { id: "soon", endsAt: at(10), done: false },
+      { id: "recent", endsAt: at(-1), done: false },
+      { id: "recent2", endsAt: at(-1), done: false },
+    ];
+    expect(visibleMissions(missions, NOW).map(({ id }) => id)).toEqual([
+      "soon",
+      "late",
+      "recent",
+      "recent2",
+      "old",
+    ]);
+  });
+});
+
+describe("nextEnd", () => {
+  it("is the end of the first mission running, or none", () => {
+    expect(
+      nextEnd(
+        [
+          { id: "a", endsAt: at(30), done: false },
+          { id: "b", endsAt: at(10), done: false },
+          { id: "c", endsAt: at(5), done: true },
+        ],
+        NOW,
+      ),
+    ).toEqual(at(10));
+    expect(nextEnd([{ id: "a", endsAt: at(-1), done: false }], NOW)).toBeNull();
   });
 });
 

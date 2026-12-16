@@ -42,8 +42,25 @@ const COMPLETE_RAISED = {
   mission_gone: "gone",
 } as const;
 
+/**
+ * Relaunching can also be refused by the database: the mission was done or withdrawn, the other
+ * phone relaunched it first, or the child has too many missions running.
+ */
+export type RelaunchFailure = DataFailure | "done" | "gone" | "running" | "too-many";
+
+const RELAUNCH_RAISED = {
+  mission_done: "done",
+  mission_gone: "gone",
+  mission_running: "running",
+  too_many_missions: "too-many",
+} as const;
+
 /** Messages the database raises about missions, as the app tells them. */
-export const MISSIONS_RAISED = { ...LAUNCH_RAISED, ...COMPLETE_RAISED } as const;
+export const MISSIONS_RAISED = {
+  ...LAUNCH_RAISED,
+  ...COMPLETE_RAISED,
+  ...RELAUNCH_RAISED,
+} as const;
 
 /** Why the missions may have changed: on any phone, or unknown after the connection was down. */
 export type MissionsChange = "changed" | "reconnected";
@@ -60,7 +77,9 @@ export type MissionsRepository = {
   launchMission(childId: string, mission: NewMission): Promise<Result<Mission, LaunchFailure>>;
   /** Gives a running mission's points, once: they come back as a line of the history. */
   completeMission(id: string): Promise<Result<PointEvent, CompleteFailure>>;
-  /** Withdraws a mission; one already gone is withdrawn too. No point moves. */
+  /** Starts an expired mission again, the same, from now (on the database's clock). */
+  relaunchMission(id: string): Promise<Result<Mission, RelaunchFailure>>;
+  /** Withdraws (or closes) a mission; one already gone is withdrawn too. No point moves. */
   withdrawMission(id: string): Promise<Result<void>>;
   /**
    * Calls `onChange` whenever the family's missions may have changed, on any phone, or after a
@@ -151,6 +170,14 @@ export function createMissionsRepository(client: () => DataClient): MissionsRepo
     );
   }
 
+  function relaunchMission(id: string): Promise<Result<Mission, RelaunchFailure>> {
+    return request(
+      () => client().rpc("relaunch_mission", { mission: id }).select(COLUMNS).single(),
+      (data) => parse(rowSchema, data),
+      RELAUNCH_RAISED,
+    );
+  }
+
   function withdrawMission(id: string): Promise<Result<void>> {
     return request(
       () => client().from("missions").delete().eq("id", id),
@@ -170,6 +197,17 @@ export function createMissionsRepository(client: () => DataClient): MissionsRepo
         "postgres_changes",
         {
           event: "INSERT",
+          schema: "public",
+          table: "missions",
+          filter: `family_id=eq.${familyId}`,
+        },
+        () => onChange("changed"),
+      )
+      // A mission relaunched on the other phone.
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
           schema: "public",
           table: "missions",
           filter: `family_id=eq.${familyId}`,
@@ -202,7 +240,14 @@ export function createMissionsRepository(client: () => DataClient): MissionsRepo
     };
   }
 
-  return { listMissions, launchMission, completeMission, withdrawMission, watchMissions };
+  return {
+    listMissions,
+    launchMission,
+    completeMission,
+    relaunchMission,
+    withdrawMission,
+    watchMissions,
+  };
 }
 
 /** Shared repository for the app. */

@@ -15,9 +15,20 @@ export type MissionTimes = { createdAt: Date; endsAt: Date };
 /** What tells whether a mission runs: its end, and whether points already rewarded it. */
 export type MissionState = { endsAt: Date; done: boolean };
 
+/**
+ * Where a mission stands: still to do, done (points rewarded it), or over without being done. Read
+ * from its end and its points, never stored: every phone tells the same at the same time.
+ */
+export type MissionStatus = "running" | "done" | "expired";
+
+export function missionStatus({ endsAt, done }: MissionState, now: Date): MissionStatus {
+  if (done) return "done";
+  return endsAt.getTime() > now.getTime() ? "running" : "expired";
+}
+
 /** Whether the child still has the mission to do: not done yet, and still time for it. */
-export function isRunning({ endsAt, done }: MissionState, now: Date): boolean {
-  return !done && endsAt.getTime() > now.getTime();
+export function isRunning(mission: MissionState, now: Date): boolean {
+  return missionStatus(mission, now) === "running";
 }
 
 /** Whole minutes left, rounded up: « encore 1 min » until the very end. 0 once it is over. */
@@ -59,6 +70,28 @@ export function runningMissions<M extends MissionState & { id: string }>(
   return missions
     .filter((mission) => isRunning(mission, now))
     .sort((a, b) => a.endsAt.getTime() - b.endsAt.getTime() || a.id.localeCompare(b.id));
+}
+
+/**
+ * The missions a child sees: those running, the one ending first first, then those over and not yet
+ * closed, the latest over first. Done missions have left.
+ */
+export function visibleMissions<M extends MissionState & { id: string }>(
+  missions: readonly M[],
+  now: Date,
+): M[] {
+  const expired = missions
+    .filter((mission) => missionStatus(mission, now) === "expired")
+    .sort((a, b) => b.endsAt.getTime() - a.endsAt.getTime() || a.id.localeCompare(b.id));
+  return [...runningMissions(missions, now), ...expired];
+}
+
+/** The next time a mission's state changes on its own: the end of the first one running. */
+export function nextEnd(
+  missions: readonly (MissionState & { id: string })[],
+  now: Date,
+): Date | null {
+  return runningMissions(missions, now)[0]?.endsAt ?? null;
 }
 
 /** Whether a child with `running` missions may get one more (`max` from src/config/game.ts). */

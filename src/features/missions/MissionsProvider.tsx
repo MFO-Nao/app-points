@@ -39,6 +39,7 @@ export default function MissionsProvider({ children }: { children: ReactNode }) 
       reload: sync.reload,
       launch: sync.launch,
       complete: sync.complete,
+      relaunch: sync.relaunch,
       withdraw: sync.withdraw,
     }),
     [state, sync],

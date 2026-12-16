@@ -6,6 +6,7 @@ import type {
   LaunchFailure,
   Mission,
   NewMission,
+  RelaunchFailure,
 } from "@/data/missionsRepository";
 import type { PointEvent } from "@/data/pointsRepository";
 import type { Result } from "@/data/result";
@@ -19,7 +20,9 @@ export type MissionsStore = {
   launch(childId: string, mission: NewMission): Promise<Result<Mission, LaunchFailure>>;
   /** Gives a running mission's points, once; once saved, the mission is done. */
   complete(id: string): Promise<Result<PointEvent, CompleteFailure>>;
-  /** Withdraws a mission; once done, it has left the missions. */
+  /** Starts an expired mission again, the same, from now. */
+  relaunch(id: string): Promise<Result<Mission, RelaunchFailure>>;
+  /** Withdraws (or closes) a mission; once done, it has left the missions. */
   withdraw(id: string): Promise<Result<void>>;
 };
 

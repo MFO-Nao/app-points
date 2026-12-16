@@ -19,6 +19,8 @@ export type RealtimeTable = "point_events" | "missions";
 export type FakeRealtime = {
   /** Sends a new row (of point_events by default) to every channel listening to it. */
   insert(record: Record<string, unknown>, table?: RealtimeTable): void;
+  /** Sends a changed row of a table (a mission relaunched). */
+  update(record: Record<string, unknown>, table: RealtimeTable): void;
   /** Announces that a row (of point_events by default: undone points) was deleted. */
   remove(id: string, table?: RealtimeTable): void;
   /** Cuts the connection, as a change of network does: the app connects again by itself. */
@@ -60,7 +62,11 @@ export async function fakeSupabaseRealtime(page: Page): Promise<FakeRealtime> {
   });
 
   /** Sends a change to every channel listening to it, with the ids of its matching filters. */
-  function send(type: "INSERT" | "DELETE", table: RealtimeTable, change: Record<string, unknown>) {
+  function send(
+    type: "INSERT" | "UPDATE" | "DELETE",
+    table: RealtimeTable,
+    change: Record<string, unknown>,
+  ) {
     const data = {
       schema: "public",
       table,
@@ -82,6 +88,7 @@ export async function fakeSupabaseRealtime(page: Page): Promise<FakeRealtime> {
 
   return {
     insert: (record, table = "point_events") => send("INSERT", table, { record }),
+    update: (record, table) => send("UPDATE", table, { record }),
     // Like Supabase: a deleted row only carries its id.
     remove: (id, table = "point_events") => send("DELETE", table, { old_record: { id } }),
     drop: async () => {

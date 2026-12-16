@@ -356,3 +356,88 @@ describe.each(GRANT_MODES)("completing a mission with %s default grants", (mode)
     expect((await complete(ALICE, mission.id)).points).toBe(MAX_POINTS_PER_GIFT);
   });
 });
+
+async function relaunch(userId: string | null, missionId: string): Promise<Mission> {
+  return as(db, userId, async (tx) => {
+    const { rows } = await tx.query<Mission>(
+      `select family_id, child_id, title, points, duration_minutes, created_by,
+         extract(epoch from ends_at - created_at)::integer / 60 as minutes,
+         created_at = now() as started_now
+       from public.relaunch_mission($1)`,
+      [missionId],
+    );
+    return rows[0];
+  });
+}
+
+describe.each(GRANT_MODES)("letting the time pass with %s default grants", (mode) => {
+  beforeEach(async () => {
+    db = await createDatabase(mode);
+    for (const user of [ALICE, BOB, CAROL, DAVE]) await createUser(db, user);
+    const family = await createFamily(ALICE);
+    aliceFamily = family.id;
+    await as(db, BOB, (tx) => tx.query("select public.join_family($1)", [family.code]));
+    await createFamily(CAROL);
+    lea = await addChild(ALICE, "Léa");
+    tom = await addChild(CAROL, "Tom");
+  });
+
+  it("starts an expired mission again, the same, from now, in the name of who relaunched it", async () => {
+    const mission = await launch(ALICE, lea, { title: "Lire", points: 15, minutes: 60 });
+    await endNow(mission.id);
+    expect(await relaunch(BOB, mission.id)).toEqual({
+      family_id: aliceFamily,
+      child_id: lea,
+      title: "Lire",
+      points: 15,
+      duration_minutes: 60,
+      created_by: BOB,
+      minutes: 60,
+      started_now: true,
+    });
+    expect(await total(ALICE)).toBe(0);
+    await complete(ALICE, mission.id);
+    expect(await total(ALICE)).toBe(15);
+  });
+
+  it("relaunches only an expired mission of the family, not done", async () => {
+    const running = await launch(ALICE, lea, { title: "En cours" });
+    await expect(relaunch(ALICE, running.id)).rejects.toThrow(/mission_running/);
+    const done = await launch(ALICE, lea, { title: "Faite" });
+    await complete(ALICE, done.id);
+    await endNow(done.id);
+    await expect(relaunch(ALICE, done.id)).rejects.toThrow(/mission_done/);
+    const theirs = await launch(CAROL, tom);
+    await endNow(theirs.id);
+    await expect(relaunch(ALICE, theirs.id)).rejects.toThrow(/mission_gone/);
+    await expect(relaunch(DAVE, theirs.id)).rejects.toThrow(/mission_gone/);
+    await expect(relaunch(null, theirs.id)).rejects.toThrow(/permission denied|not_authenticated/);
+  });
+
+  it(`keeps the cap of ${MISSIONS_RUNNING_CAP} missions running`, async () => {
+    const over = await launch(ALICE, lea, { title: "Passée" });
+    await endNow(over.id);
+    for (let i = 0; i < MISSIONS_RUNNING_CAP; i++)
+      await launch(ALICE, lea, { title: `Mission ${i}` });
+    await expect(relaunch(ALICE, over.id)).rejects.toThrow(/too_many_missions/);
+  });
+
+  it("closes an expired mission without moving a point", async () => {
+    const mission = await launch(ALICE, lea);
+    await endNow(mission.id);
+    expect(await withdraw(BOB, mission.id)).toBe(1);
+    expect(await total(ALICE)).toBe(0);
+  });
+
+  it("never lets parents rewrite a mission's times themselves", async () => {
+    const mission = await launch(ALICE, lea);
+    await endNow(mission.id);
+    await expect(
+      as(db, ALICE, (tx) =>
+        tx.query("update missions set ends_at = now() + interval '1 hour' where id = $1", [
+          mission.id,
+        ]),
+      ),
+    ).rejects.toThrow(/permission denied/);
+  });
+});
