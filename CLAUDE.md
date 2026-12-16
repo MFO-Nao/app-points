@@ -8,13 +8,13 @@ Spec V1 (doc partagé) et backlog (`docs/backlog.md`) : travailler **une user st
 
 ## Règles du jeu (à ne jamais enfreindre)
 
-- Les points sont cumulatifs et ne baissent jamais. Aucune fonctionnalité de retrait de points ou de punition.
-- Deux exceptions : annuler un point donné par erreur dans les 5 minutes (ligne `point_events` supprimée), et l'effacement demandé par un parent (remise à zéro, ou compte du dernier parent supprimé), qui efface tous les enfants de la famille, jamais un seul (ADR 0019).
+- Les points s'additionnent et ne baissent jamais. Aucun retrait de points ni punition, même pour une mission manquée (ADR 0027).
+- Deux exceptions : annuler un point donné par erreur dans les 5 minutes (ligne `point_events` supprimée), et l'effacement demandé par un parent (remise à zéro, ou suppression du dernier compte), qui efface tous les enfants de la famille, jamais un seul (ADR 0019).
 - Le stade et les accessoires débloqués sont **dérivés** du total et de la config, jamais stockés en base.
-- Toutes les valeurs de jeu (points par don, seuils, palettes, espèces) vivent dans `src/config/game.ts`, jamais en dur dans le code ni les tests : `npm run check:config` le vérifie (ADR 0015, 0026). Les limites tenues par la base (20 enfants, 1 000 points par don, codes famille) ne sont pas des valeurs de jeu (ADR 0021).
+- Toutes les valeurs de jeu (points par don, seuils, palettes, espèces) vivent dans `src/config/game.ts`, jamais en dur dans le code ni les tests : `npm run check:config` le vérifie (ADR 0015, 0026). Les limites tenues par la base (20 enfants, 1 000 points par don, codes famille…) ne sont pas des valeurs de jeu (ADR 0021).
 - Même barème pour tous les enfants en V1, sans classement ni comparaison entre eux.
 - La couleur et l'espèce d'un enfant sont définitives. L'espèce n'est jamais montrée ni lue par VoiceOver avant l'éclosion : seul le type d'œuf l'est (ADR 0017).
-- Hors V1, sauf demande explicite : missions, boutique, récompenses réelles, parcours par âge, notifications push.
+- Hors V1, sauf demande explicite : boutique, récompenses réelles, parcours par âge, notifications push.
 
 ## Stack
 
@@ -22,7 +22,7 @@ Spec V1 (doc partagé) et backlog (`docs/backlog.md`) : travailler **une user st
 - Créature en SVG paramétrique animée en CSS ; Framer Motion seulement si le CSS ne suffit pas (ADR 0004).
 - Supabase : Auth par code à 6 chiffres (**pas de lien magique** : une PWA iOS ne partage pas la session de Safari), Postgres avec RLS, Realtime.
 - Vercel (Hobby), depuis `main` : https://app-points.vercel.app (projet `app-points`). CLI : `npx vercel@latest <commande> --global-config C:\dev\.vercel-global` (jeton hors dépôt).
-- Budget : 0 €. Aucun service payant ni dépendance à abonnement.
+- Budget : 0 €. Aucun service payant ni abonnement.
 
 ## Commandes
 
@@ -58,7 +58,7 @@ docs/adr/        # décisions, index README.md ; docs/reference/ : maquettes
 public/          # vide : manifeste et icônes générés par code (ADR 0002)
 ```
 
-Détail des fonctionnalités dans les ADR (index : `docs/adr/README.md`) : créature et espèces 0003, 0016, 0017 (`/demo/creature`) ; accessoires et garde-robe 0012, 0013 ; sons 0014 ; connexion et famille 0006, 0007 ; enfants 0008 ; points, synchronisation et historique 0009, 0010, 0011, 0018, 0025 ; effacement 0019 ; sécurité et limites 0020, 0021.
+Détail des fonctionnalités dans les ADR (index : `docs/adr/README.md`) : créature et espèces 0003, 0016, 0017 (`/demo/creature`) ; accessoires et garde-robe 0012, 0013 ; sons 0014 ; connexion et famille 0006, 0007 ; enfants 0008 ; points, synchronisation et historique 0009, 0010, 0011, 0018, 0025 ; effacement 0019 ; sécurité et limites 0020, 0021 ; missions 0027.
 
 ## Conventions
 

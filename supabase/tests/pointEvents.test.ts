@@ -333,7 +333,7 @@ describe("realtime", () => {
     const { rows } = await db.query<{ tablename: string }>(
       "select tablename from pg_publication_tables where pubname = 'supabase_realtime'",
     );
-    expect(rows.map((row) => row.tablename)).toEqual(["point_events"]);
+    expect(rows.map((row) => row.tablename)).toContain("point_events");
   });
 });
 

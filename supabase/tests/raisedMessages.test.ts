@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { CHILDREN_RAISED } from "@/data/childrenRepository";
 import { FAMILY_RAISED } from "@/data/familyRepository";
+import { MISSIONS_RAISED } from "@/data/missionsRepository";
 import { GUARD_MESSAGES } from "@/data/result";
 import { createDatabase } from "./supabaseHarness";
 
@@ -33,7 +34,11 @@ beforeAll(async () => {
   raised = messages;
 });
 
-const translated = [...Object.keys(FAMILY_RAISED), ...Object.keys(CHILDREN_RAISED)];
+const translated = [
+  ...Object.keys(FAMILY_RAISED),
+  ...Object.keys(CHILDREN_RAISED),
+  ...Object.keys(MISSIONS_RAISED),
+];
 
 describe("messages raised by the database", () => {
   it("are each translated by a repository, or listed as a guard the app never trips", () => {

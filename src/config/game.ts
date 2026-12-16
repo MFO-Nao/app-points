@@ -119,3 +119,12 @@ export const PAST_CATEGORIES = [
  * ever go down). The database applies the same limit: see the point_events undo migration.
  */
 export const UNDO_WINDOW_MINUTES = 5;
+
+/**
+ * How long a parent can give a child to finish a mission, in minutes, shortest first. The database
+ * accepts up to 31 days (see the missions migration; a test checks these stay below).
+ */
+export const MISSION_DURATIONS_MINUTES = [30, 60, 1440, 4320, 10080] as const;
+
+/** The most missions a child has running at once: enough for two or three, never a long list. */
+export const MAX_RUNNING_MISSIONS = 3;

@@ -1,0 +1,19 @@
+import type { Mission } from "@/data/missionsRepository";
+import { runningMissions, type MissionTimes } from "@/domain/mission";
+
+/** A mission with its times read as dates, for the rules of src/domain/mission.ts. */
+export type TimedMission = MissionTimes & { id: string; mission: Mission };
+
+export function timed(mission: Mission): TimedMission {
+  return {
+    id: mission.id,
+    mission,
+    createdAt: new Date(mission.createdAt),
+    endsAt: new Date(mission.endsAt),
+  };
+}
+
+/** A child's missions still running at `now`, the one ending first first. */
+export function runningOf(missions: readonly Mission[], now: Date): TimedMission[] {
+  return runningMissions(missions.map(timed), now);
+}

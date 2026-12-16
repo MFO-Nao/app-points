@@ -4,6 +4,9 @@ import Link from "next/link";
 import { PRIMARY, SECONDARY } from "@/components/ui/formStyles";
 import SettingsLink from "@/components/ui/SettingsLink";
 import { APP_NAME } from "@/config/theme";
+import { missionsOf, useMissions } from "@/features/missions/MissionsContext";
+import { runningOf } from "@/features/missions/missionTimes";
+import { useNow } from "@/features/missions/useNow";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { DATA_MESSAGES } from "@/features/messages/dataMessages";
 import ChildCard from "./ChildCard";
@@ -13,6 +16,9 @@ import { useChildren } from "./ChildrenContext";
 export default function ChildrenScreen() {
   const { state, reload } = useChildren();
   const points = usePoints();
+  // Missions are a bonus on the cards: while they are read, or if they cannot be, none show.
+  const missions = useMissions();
+  const now = useNow();
 
   if (state.status === "loading" || points.state.status === "loading") {
     return <main className="flex-1" aria-busy="true" />;
@@ -55,7 +61,11 @@ export default function ChildrenScreen() {
           <ul className="grid grid-cols-2 gap-4" aria-label="Enfants">
             {children.map((child) => (
               <li key={child.id}>
-                <ChildCard child={child} total={totalOf(totals, child.id)} />
+                <ChildCard
+                  child={child}
+                  total={totalOf(totals, child.id)}
+                  missions={runningOf(missionsOf(missions.state, child.id), now).length}
+                />
               </li>
             ))}
           </ul>

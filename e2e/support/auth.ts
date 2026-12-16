@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { fakeSupabaseChildren, LEA, type FakeChild, type FakeChildren } from "./children";
 import { EXISTING_FAMILY, fakeSupabaseFamily, type FakeAccount, type FakeFamily } from "./family";
+import { fakeSupabaseMissions, type FakeMission, type FakeMissions } from "./missions";
 import { fakeSupabasePoints, type FakePointEvent, type FakePoints } from "./points";
 import { fakeSupabaseRealtime, type FakeRealtime } from "./realtime";
 
@@ -45,14 +46,19 @@ export type FakeAuth = {
   account: FakeAccount;
   children: FakeChildren;
   points: FakePoints;
+  missions: FakeMissions;
   realtime: FakeRealtime;
 };
 
-/** What the fake Supabase holds: the parent's family (null for none), its children and points. */
+/**
+ * What the fake Supabase holds: the parent's family (null for none), its children, points and
+ * missions.
+ */
 export type FakeData = {
   family?: FakeFamily | null;
   children?: FakeChild[];
   points?: FakePointEvent[];
+  missions?: FakeMission[];
 };
 
 /**
@@ -66,12 +72,22 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
   );
   const children = await fakeSupabaseChildren(page, data.children ?? [LEA]);
   const points = await fakeSupabasePoints(page, user.id, data.points);
+  const missions = await fakeSupabaseMissions(page, data.missions);
   const realtime = await fakeSupabaseRealtime(page);
-  const fake: FakeAuth = { codeRequests: [], resets: 0, account, children, points, realtime };
+  const fake: FakeAuth = {
+    codeRequests: [],
+    resets: 0,
+    account,
+    children,
+    points,
+    missions,
+    realtime,
+  };
   await page.route("**/rest/v1/rpc/reset_family*", (route) => {
     fake.resets++;
     children.list.length = 0;
     points.events.length = 0;
+    missions.list.length = 0;
     return route.fulfill({ status: 204 });
   });
   await page.route("**/auth/v1/otp*", async (route) => {
@@ -121,12 +137,15 @@ export async function openChild(page: Page, firstName = LEA.first_name) {
 }
 
 /**
- * Waits for the app to listen to Realtime, and for the read it makes once its channel is joined:
- * the children, then the points. A change made by the test in between could show a mix of both.
+ * Waits for the app to listen to Realtime, and for the reads it makes once its channels are joined:
+ * the children, then the points, and the missions. A change made by the test in between could show
+ * a mix of both.
  */
 export async function listening(fake: FakeAuth) {
-  await expect.poll(() => fake.realtime.joined()).toBeGreaterThan(0);
-  await expect.poll(() => fake.points.lastRead > fake.realtime.joinedAt()).toBe(true);
+  await expect.poll(() => fake.realtime.joined("point_events")).toBeGreaterThan(0);
+  await expect.poll(() => fake.points.lastRead > fake.realtime.joinedAt("point_events")).toBe(true);
+  await expect.poll(() => fake.realtime.joined("missions")).toBeGreaterThan(0);
+  await expect.poll(() => fake.missions.lastRead > fake.realtime.joinedAt("missions")).toBe(true);
 }
 
 /**
