@@ -32,3 +32,9 @@ export const MISSION_WITHDRAW_MESSAGES: Record<DataFailure, string> = {
   network: "Pas de connexion : la mission n'est pas retirée. Réessaie.",
   unknown: "Un problème est survenu : la mission n'est pas retirée. Réessaie.",
 };
+
+/** Why a mission whose time has passed could not be closed. */
+export const MISSION_CLOSE_MESSAGES: Record<DataFailure, string> = {
+  network: "Pas de connexion : la mission n'est pas fermée. Réessaie.",
+  unknown: "Un problème est survenu : la mission n'est pas fermée. Réessaie.",
+};

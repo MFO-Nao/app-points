@@ -168,3 +168,21 @@ test("a mission over while another runs joins the others, where a tap shows it a
   await expect(bubble(page).getByTestId("mission-remaining")).toHaveText("Le temps est passé");
   await expect(bubble(page).getByRole("button", { name: "Relancer" })).toBeVisible();
 });
+
+test("closing a mission without network says it is not closed, and keeps it", async ({ page }) => {
+  const fake = await signInToChild(page, {
+    missions: [{ child_id: LEA.id, title: "Arroser", created_at: "2026-01-01T10:00:00.000Z" }],
+  });
+  await page.route(
+    "**/rest/v1/missions*",
+    (route) => (route.request().method() === "DELETE" ? route.abort() : route.fallback()),
+    { times: 1 },
+  );
+  await bubble(page).getByRole("button", { name: "Fermer" }).click();
+  await expect(bubble(page).getByRole("alert")).toHaveText(
+    "Pas de connexion : la mission n'est pas fermée. Réessaie.",
+  );
+  expect(fake.missions.list).toHaveLength(1);
+  await bubble(page).getByRole("button", { name: "Fermer" }).click();
+  await expect(bubble(page)).toBeHidden();
+});

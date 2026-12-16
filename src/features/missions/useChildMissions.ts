@@ -11,6 +11,7 @@ import {
   MISSION_COMPLETE_MESSAGES,
   MISSION_LAUNCH_MESSAGES,
   MISSION_RELAUNCH_MESSAGES,
+  MISSION_CLOSE_MESSAGES,
   MISSION_WITHDRAW_MESSAGES,
 } from "./missionsMessages";
 import { timed, visibleOf, type TimedMission } from "./missionTimes";
@@ -141,7 +142,11 @@ export function useChildMissions(childId: string) {
     const result = await withdrawMission(id);
     busy.current = false;
     setWithdrawing(false);
-    if (!result.ok) setWithdrawError(MISSION_WITHDRAW_MESSAGES[result.reason]);
+    if (!result.ok) {
+      // Over, the mission is closed rather than withdrawn: the message says the word touched.
+      const over = visible.some((mission) => mission.id === id && !isRunning(mission, new Date()));
+      setWithdrawError((over ? MISSION_CLOSE_MESSAGES : MISSION_WITHDRAW_MESSAGES)[result.reason]);
+    }
   }
 
   return {
