@@ -38,7 +38,7 @@ export default function PointsProvider({ children }: { children: ReactNode }) {
   }, [sync, family.id]);
 
   const store = useMemo(
-    () => ({ state, reload: sync.reload, give: sync.give, undo: sync.undo }),
+    () => ({ state, reload: sync.reload, give: sync.give, earned: sync.earned, undo: sync.undo }),
     [state, sync],
   );
 

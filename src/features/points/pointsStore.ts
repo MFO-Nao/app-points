@@ -29,6 +29,8 @@ export type PointsSync = Observable<PointsState> & {
   changed(change: PointsChange): void;
   /** Records points for a child, and why; once saved, the child's total includes them. */
   give(childId: string, gift: Gift): Promise<Result<PointEvent>>;
+  /** Counts points saved here by another way (a mission done) in the child's total. */
+  earned(event: PointEvent): void;
   /** Undoes a point given by mistake; once done, the totals are read again. */
   undo(id: string): Promise<Result<void, UndoFailure>>;
 };
@@ -91,6 +93,20 @@ export function createPointsStore({
     await load(true);
   }
 
+  /** Counts points just saved here, in a child's total. */
+  function earned({ childId, points }: PointEvent) {
+    // Reads already on their way may not include these points: their answers are ignored.
+    latest++;
+    store.set((current) =>
+      current.status === "ready"
+        ? {
+            status: "ready",
+            totals: { ...current.totals, [childId]: (current.totals[childId] ?? 0) + points },
+          }
+        : current,
+    );
+  }
+
   function changed(change: PointsChange) {
     // Only new points are sure to come without anything erased.
     if (change !== "given") childrenDue++;
@@ -118,21 +134,10 @@ export function createPointsStore({
     changed,
     async give(childId, gift) {
       const result = await repository.givePoints(childId, gift);
-      if (result.ok) {
-        // Reads already on their way may not include these points: their answers are ignored.
-        latest++;
-        const { points } = result.value;
-        store.set((current) =>
-          current.status === "ready"
-            ? {
-                status: "ready",
-                totals: { ...current.totals, [childId]: (current.totals[childId] ?? 0) + points },
-              }
-            : current,
-        );
-      }
+      if (result.ok) earned(result.value);
       return result;
     },
+    earned,
     async undo(id) {
       const result = await repository.undoPoint(id);
       // The database knows how many points the undone line was worth: read the totals again.

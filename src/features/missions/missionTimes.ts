@@ -2,11 +2,12 @@ import type { Mission } from "@/data/missionsRepository";
 import { runningMissions, type MissionTimes } from "@/domain/mission";
 
 /** A mission with its times read as dates, for the rules of src/domain/mission.ts. */
-export type TimedMission = MissionTimes & { id: string; mission: Mission };
+export type TimedMission = MissionTimes & { id: string; done: boolean; mission: Mission };
 
 export function timed(mission: Mission): TimedMission {
   return {
     id: mission.id,
+    done: mission.done,
     mission,
     createdAt: new Date(mission.createdAt),
     endsAt: new Date(mission.endsAt),

@@ -1,10 +1,12 @@
 import type {
+  CompleteFailure,
   LaunchFailure,
   Mission,
   MissionsChange,
   MissionsRepository,
   NewMission,
 } from "@/data/missionsRepository";
+import type { PointEvent } from "@/data/pointsRepository";
 import type { DataFailure, Result } from "@/data/result";
 import { observable, realClock, type Clock, type Observable } from "@/features/sync/observable";
 
@@ -27,6 +29,11 @@ export type MissionsSync = Observable<MissionsState> & {
   changed(change: MissionsChange): void;
   /** Launches a mission for a child; once saved, it is among the missions. */
   launch(childId: string, mission: NewMission): Promise<Result<Mission, LaunchFailure>>;
+  /**
+   * Gives a running mission's points; once saved, the mission is done. When the database finds it
+   * done, over or withdrawn on the other phone, the missions are read again.
+   */
+  complete(id: string): Promise<Result<PointEvent, CompleteFailure>>;
   /** Withdraws a mission; once done, it has left the missions. */
   withdraw(id: string): Promise<Result<void>>;
 };
@@ -34,7 +41,7 @@ export type MissionsSync = Observable<MissionsState> & {
 type Options = {
   repository: Pick<
     MissionsRepository,
-    "listMissions" | "launchMission" | "withdrawMission" | "watchMissions"
+    "listMissions" | "launchMission" | "completeMission" | "withdrawMission" | "watchMissions"
   >;
   clock?: Clock;
 };
@@ -100,6 +107,18 @@ export function createMissionsStore({ repository, clock = realClock }: Options):
         const saved = result.value;
         // Realtime may have brought it already.
         update((missions) => [saved, ...missions.filter(({ id }) => id !== saved.id)]);
+      }
+      return result;
+    },
+    async complete(id) {
+      const result = await repository.completeMission(id);
+      if (result.ok) {
+        update((missions) =>
+          missions.map((mission) => (mission.id === id ? { ...mission, done: true } : mission)),
+        );
+      } else if (result.reason !== "network" && result.reason !== "unknown") {
+        // This phone was behind: the other one did it, withdrew it, or its time is over.
+        await load(true);
       }
       return result;
     },

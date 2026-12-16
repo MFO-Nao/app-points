@@ -34,7 +34,13 @@ export default function MissionsProvider({ children }: { children: ReactNode }) 
   }, [sync, family.id]);
 
   const store = useMemo(
-    () => ({ state, reload: sync.reload, launch: sync.launch, withdraw: sync.withdraw }),
+    () => ({
+      state,
+      reload: sync.reload,
+      launch: sync.launch,
+      complete: sync.complete,
+      withdraw: sync.withdraw,
+    }),
     [state, sync],
   );
 

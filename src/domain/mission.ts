@@ -12,9 +12,12 @@ const WEEK = 7 * DAY;
 /** The times of a mission, as the database set them. */
 export type MissionTimes = { createdAt: Date; endsAt: Date };
 
-/** Whether the child still has time to finish the mission. */
-export function isRunning({ endsAt }: Pick<MissionTimes, "endsAt">, now: Date): boolean {
-  return endsAt.getTime() > now.getTime();
+/** What tells whether a mission runs: its end, and whether points already rewarded it. */
+export type MissionState = { endsAt: Date; done: boolean };
+
+/** Whether the child still has the mission to do: not done yet, and still time for it. */
+export function isRunning({ endsAt, done }: MissionState, now: Date): boolean {
+  return !done && endsAt.getTime() > now.getTime();
 }
 
 /** Whole minutes left, rounded up: « encore 1 min » until the very end. 0 once it is over. */
@@ -49,7 +52,7 @@ export function remainingRatio({ createdAt, endsAt }: MissionTimes, now: Date): 
  * The missions still running, the one that ends first first: it is the one the creature shows.
  * Missions ending at the same time keep a stable order, by id.
  */
-export function runningMissions<M extends Pick<MissionTimes, "endsAt"> & { id: string }>(
+export function runningMissions<M extends MissionState & { id: string }>(
   missions: readonly M[],
   now: Date,
 ): M[] {
