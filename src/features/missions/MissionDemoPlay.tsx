@@ -12,6 +12,7 @@ import {
 } from "@/config/game";
 import type { Mission } from "@/data/missionsRepository";
 import MissionBubble from "./MissionBubble";
+import { missionStatus } from "@/domain/mission";
 import { timed } from "./missionTimes";
 import { useNow } from "./useNow";
 
@@ -69,6 +70,8 @@ export default function MissionDemoPlay() {
   }
 
   const showBubble = phase === "running" || phase === "bursting" || phase === "expired";
+  // Over by itself, or after « Faire passer le temps »: read from the mission, like the real one.
+  const over = phase !== "bursting" && missionStatus(mission, now) === "expired";
 
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-3">
@@ -85,7 +88,7 @@ export default function MissionDemoPlay() {
           onComplete={complete}
           onRelaunch={relaunch}
           // Over, the mission is closed; running, a parent withdraws it.
-          onWithdraw={() => setPhase(phase === "expired" ? "closed" : "withdrawn")}
+          onWithdraw={() => setPhase(over ? "closed" : "withdrawn")}
           onBurstEnd={() => setPhase("done")}
         />
       )}
@@ -108,7 +111,7 @@ export default function MissionDemoPlay() {
         </p>
       )}
       <div className="flex flex-wrap justify-center gap-3">
-        {phase === "running" && (
+        {phase === "running" && !over && (
           <button
             type="button"
             onClick={letTimePass}

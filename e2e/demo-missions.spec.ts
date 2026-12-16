@@ -75,3 +75,13 @@ test("the demo talks to no server but the app: nothing is saved", async ({ page,
   await expect(section.getByRole("status")).toBeVisible();
   expect(elsewhere).toEqual([]);
 });
+
+test("a demo mission over by itself is closed, not withdrawn", async ({ page }) => {
+  await page.clock.install({ time: new Date() });
+  const section = await openDemo(page);
+  await page.clock.fastForward(SHORTEST * 60_000 + 1000);
+  await expect(bubble(section).getByTestId("mission-remaining")).toHaveText("Le temps est passé");
+  await expect(section.getByRole("button", { name: "Faire passer le temps" })).toHaveCount(0);
+  await bubble(section).getByRole("button", { name: "Fermer" }).click();
+  await expect(section.getByRole("status")).toHaveText("Mission fermée : aucun point ne bouge.");
+});
