@@ -108,7 +108,9 @@ export function createPointsStore({
     watch(familyId) {
       const stop = repository.watchPoints(familyId, changed);
       return () => {
+        // As if nothing was heard: a new watch starts afresh.
         watching++;
+        childrenDue = 0;
         clock.clearTimeout(timer);
         stop();
       };

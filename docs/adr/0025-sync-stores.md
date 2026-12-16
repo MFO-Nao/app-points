@@ -26,7 +26,7 @@ Seuls les tests e2e la couvraient, lents et dépendants du minutage. `set-state-
   - les enfants illisibles sont relus plus tard ;
   - les tenues sont enregistrées dans l'ordre des touches et remises en place si elles ne le sont pas.
 - Ces modules sont couverts à 100 %, comme `src/domain` (seuil dans `vitest.config.mts`).
-- Le comportement ne change pas : la logique est déplacée telle quelle.
+- Le comportement ne change pas : la logique est déplacée telle quelle. `added` et `dress` lisent l'état courant du store, et non celui du dernier rendu ; les deux sont les mêmes entre deux touches. Arrêter l'écoute oublie les changements entendus, comme le faisait la fin de l'effet.
 
 ## Conséquences
 

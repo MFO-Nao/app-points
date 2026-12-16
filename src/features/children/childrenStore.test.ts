@@ -1,11 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
+import { ACCESSORIES, PALETTES, SPECIES, type AccessoryId } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
 import { fail, ok, type Result } from "@/data/result";
 import { deferred, settle } from "@/features/sync/testing";
 import { createChildrenStore } from "./childrenStore";
 
-const child = (id: string, accessories: string[] = []): Child =>
-  ({ id, firstName: id, species: "dragon", color: "mint", accessories }) as Child;
+const [BOW, HAT] = ACCESSORIES.map((accessory) => accessory.id);
+
+const child = (id: string, accessories: AccessoryId[] = []): Child => ({
+  id,
+  firstName: id,
+  species: SPECIES[0].id,
+  color: PALETTES[0].id,
+  accessories,
+});
 
 const LEA = child("lea");
 const TOM = child("tom");
@@ -114,11 +122,11 @@ describe("childrenStore", () => {
     reads[0].resolve(ok([LEA, TOM]));
     await settle();
 
-    const first = store.dress("lea", ["bow"] as never);
-    const second = store.dress("lea", ["hat"] as never);
+    const first = store.dress("lea", [BOW]);
+    const second = store.dress("lea", [HAT]);
     expect(store.getState()).toEqual({
       status: "ready",
-      children: [child("lea", ["hat"]), TOM],
+      children: [child("lea", [HAT]), TOM],
     });
     await settle();
     // The second waits for the first.
@@ -127,13 +135,13 @@ describe("childrenStore", () => {
     await settle();
     saves[0].resolve(ok(undefined));
     await settle();
-    expect(repository.setAccessories).toHaveBeenLastCalledWith("lea", ["hat"]);
+    expect(repository.setAccessories).toHaveBeenLastCalledWith("lea", [HAT]);
     expect(reads).toHaveLength(1);
     saves[1].resolve(ok(undefined));
     await settle();
     // Saved: now the read goes.
     expect(reads).toHaveLength(2);
-    reads[1].resolve(ok([child("lea", ["hat"]), TOM]));
+    reads[1].resolve(ok([child("lea", [HAT]), TOM]));
     expect(await read).toBe(true);
     expect(await first).toEqual(ok(undefined));
     expect(await second).toEqual(ok(undefined));
@@ -146,18 +154,18 @@ describe("childrenStore", () => {
     reads[0].resolve(ok([LEA, TOM]));
     await settle();
 
-    const lost = store.dress("lea", ["bow"] as never);
+    const lost = store.dress("lea", [BOW]);
     await settle();
     saves[0].resolve(fail("network"));
     expect(await lost).toEqual(fail("network"));
     expect(store.getState()).toEqual({ status: "ready", children: [LEA, TOM] });
 
-    const replaced = store.dress("tom", ["bow"] as never);
-    void store.dress("tom", ["hat"] as never);
+    const replaced = store.dress("tom", [BOW]);
+    void store.dress("tom", [HAT]);
     await settle();
     saves[1].resolve(fail("network"));
     await replaced;
-    expect(store.getState()).toEqual({ status: "ready", children: [LEA, child("tom", ["hat"])] });
+    expect(store.getState()).toEqual({ status: "ready", children: [LEA, child("tom", [HAT])] });
   });
 
   it("waits for a save tapped while it waited, and gives way to a newer read", async () => {
@@ -167,11 +175,11 @@ describe("childrenStore", () => {
     reads[0].resolve(ok([LEA]));
     await settle();
 
-    void store.dress("lea", ["bow"] as never);
+    void store.dress("lea", [BOW]);
     const older = store.refresh();
     await settle();
     // Tapped while the read waits for the first save: it waits for this one too.
-    void store.dress("lea", ["hat"] as never);
+    void store.dress("lea", [HAT]);
     const newer = store.refresh();
     saves[0].resolve(ok(undefined));
     await settle();
@@ -179,14 +187,14 @@ describe("childrenStore", () => {
     await settle();
     // Only the newer read went.
     expect(reads).toHaveLength(2);
-    reads[1].resolve(ok([child("lea", ["hat"])]));
+    reads[1].resolve(ok([child("lea", [HAT])]));
     expect(await older).toBe(true);
     expect(await newer).toBe(true);
   });
 
   it("dresses no one before the list is read", async () => {
     const { store, saves } = setup();
-    const dressed = store.dress("lea", ["bow"] as never);
+    const dressed = store.dress("lea", [BOW]);
     await settle();
     saves[0].resolve(fail("unknown"));
     expect(await dressed).toEqual(fail("unknown"));
