@@ -22,6 +22,6 @@ L'app doit s'ajouter à l'écran d'accueil de l'iPhone avec son nom et son icôn
 
 ## Conséquences
 
-- Aucun fichier image à maintenir ni à régénérer : changer la couleur ou le dessin de l'œuf se fait dans le code, et toutes les tailles suivent.
+- Aucun fichier image à maintenir ni à régénérer, rien dans `public/` : changer la couleur ou le dessin de l'œuf se fait dans le code, et toutes les tailles suivent.
 - Next.js 16 émet `mobile-web-app-capable` et non l'ancienne balise `apple-mobile-web-app-capable`. Les iPhone récents (iOS 16.4 et plus) s'appuient sur le `display: "standalone"` du manifeste ; les très anciennes versions d'iOS pourraient ouvrir l'app dans Safari.
 - iOS met en cache l'icône d'un raccourci déjà ajouté : après un changement d'icône, il faut supprimer le raccourci et le rajouter.
