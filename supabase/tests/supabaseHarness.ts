@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import { afterAll, afterEach } from "vitest";
 
 const migrationsDir = join(import.meta.dirname, "..", "migrations");
 
@@ -56,12 +57,70 @@ export async function createDatabase(
   mode: GrantMode,
   selected?: (file: string) => boolean,
 ): Promise<PGlite> {
+  if (selected) {
+    // Such a test changes the schema (it applies the remaining migrations): it gets its own copy.
+    const db = new PGlite({ loadDataDir: await snapshotOf(mode, selected) });
+    copies.add(db);
+    return db;
+  }
+  // Each test file keeps one fully migrated database per mode, emptied before every test: emptying
+  // takes milliseconds, where building one takes a second, and copying it 40 MB of memory.
+  let shared = migrated.get(mode);
+  if (!shared) {
+    shared = build(mode);
+    migrated.set(mode, shared);
+  }
+  const db = await shared;
+  await emptyTables(db);
+  return db;
+}
+
+async function build(mode: GrantMode, selected?: (file: string) => boolean): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(SUPABASE_BASE);
   if (mode === "open") await db.exec(OPEN_DEFAULT_GRANTS);
   await migrate(db, selected);
   return db;
 }
+
+const migrated = new Map<GrantMode, Promise<PGlite>>();
+
+/** Every row of every table the migrations or the tests write, the identity counters included. */
+async function emptyTables(db: PGlite) {
+  const { rows } = await db.query<{ name: string }>(
+    `select format('%I.%I', schemaname, tablename) as name
+     from pg_tables where schemaname in ('public', 'auth')`,
+  );
+  await db.exec(`truncate ${rows.map((row) => row.name).join(", ")} restart identity cascade`);
+}
+
+/** Partly migrated databases, built once per mode and selection, then copied for each test. */
+const snapshots = new Map<string, Promise<Blob>>();
+const copies = new Set<PGlite>();
+
+function snapshotOf(mode: GrantMode, selected: (file: string) => boolean): Promise<Blob> {
+  const key = `${mode}:${migrationFiles().filter(selected).join(",")}`;
+  let snapshot = snapshots.get(key);
+  if (!snapshot) {
+    snapshot = build(mode, selected).then(async (db) => {
+      const data = await db.dumpDataDir("none");
+      await db.close();
+      return data;
+    });
+    snapshots.set(key, snapshot);
+  }
+  return snapshot;
+}
+
+// Copies are freed after each test, the shared databases once the file is done.
+afterEach(async () => {
+  await Promise.all([...copies].map((db) => db.close()));
+  copies.clear();
+});
+afterAll(async () => {
+  await Promise.all([...migrated.values()].map(async (db) => (await db).close()));
+  migrated.clear();
+});
 
 export async function createUser(db: PGlite, id: string): Promise<string> {
   await db.query("insert into auth.users (id) values ($1)", [id]);

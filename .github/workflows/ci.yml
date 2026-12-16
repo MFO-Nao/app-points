@@ -12,52 +12,66 @@ concurrency:
 permissions:
   contents: read
 
+# Fake Supabase project: e2e tests intercept every Supabase call, nothing real is reached.
+env:
+  NEXT_PUBLIC_SUPABASE_URL: https://e2e-test.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: e2e-test-anon-key
+
+# The checks run side by side (US-30). The last job keeps the name that main's branch protection
+# requires, and passes only when every other one did.
 jobs:
   quality:
-    name: Lint, types, tests, build
+    name: Format, lint, types, build
     # Pinned: ubuntu-latest moved to 26.04, whose packages "playwright install --with-deps" does not know yet.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env:
-      # Fake Supabase project: e2e tests intercept every Supabase call, nothing real is reached.
-      NEXT_PUBLIC_SUPABASE_URL: https://e2e-test.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: e2e-test-anon-key
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
+      - run: npm ci
       - name: Format
         run: npm run format:check
-
       - name: Lint
         run: npm run lint
-
       - name: Types
         run: npm run typecheck
-
-      - name: Unit tests
-        run: npm test
-
       - name: Build
         run: npm run build
 
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Unit tests
+        run: npm test
+
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
       - name: Install Playwright WebKit
         run: npx playwright install --with-deps webkit
-
       - name: End-to-end tests
         run: npm run test:e2e
-
-      # Last: it rebuilds the app with other game values (US-17), then restores game.ts.
-      - name: Game values only in game.ts
-        run: npm run check:config
-
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
@@ -65,3 +79,32 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  game-values:
+    name: Game values only in game.ts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright WebKit
+        run: npx playwright install --with-deps webkit
+      # Rebuilds the app with other game values (US-17), then restores game.ts.
+      - name: Game values only in game.ts
+        run: npm run check:config
+
+  all-checks:
+    name: Lint, types, tests, build
+    needs: [quality, unit, e2e, game-values]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Every check passed
+        run: |
+          echo '${{ toJSON(needs) }}'
+          test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = "false"
