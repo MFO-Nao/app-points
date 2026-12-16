@@ -173,11 +173,13 @@ test("closing a mission without network says it is not closed, and keeps it", as
   const fake = await signInToChild(page, {
     missions: [{ child_id: LEA.id, title: "Arroser", created_at: "2026-01-01T10:00:00.000Z" }],
   });
-  await page.route(
-    "**/rest/v1/missions*",
-    (route) => (route.request().method() === "DELETE" ? route.abort() : route.fallback()),
-    { times: 1 },
-  );
+  // Only the first DELETE fails: the reads of the missions meanwhile go through.
+  let cut = false;
+  await page.route("**/rest/v1/missions*", (route) => {
+    if (cut || route.request().method() !== "DELETE") return route.fallback();
+    cut = true;
+    return route.abort();
+  });
   await bubble(page).getByRole("button", { name: "Fermer" }).click();
   await expect(bubble(page).getByRole("alert")).toHaveText(
     "Pas de connexion : la mission n'est pas fermée. Réessaie.",
