@@ -56,11 +56,34 @@ export async function createDatabase(
   mode: GrantMode,
   selected?: (file: string) => boolean,
 ): Promise<PGlite> {
+  // A database with every migration is built once per test file and mode, then each test starts
+  // from a fresh copy of it: about 150 ms instead of a second to replay every migration.
+  if (!selected) return new PGlite({ loadDataDir: await migratedSnapshot(mode) });
+  return build(mode, selected);
+}
+
+async function build(mode: GrantMode, selected?: (file: string) => boolean): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(SUPABASE_BASE);
   if (mode === "open") await db.exec(OPEN_DEFAULT_GRANTS);
   await migrate(db, selected);
   return db;
+}
+
+const snapshots = new Map<GrantMode, Promise<Blob>>();
+
+/** The data directory of a database with every migration applied, built on first use. */
+function migratedSnapshot(mode: GrantMode): Promise<Blob> {
+  let snapshot = snapshots.get(mode);
+  if (!snapshot) {
+    snapshot = build(mode).then(async (db) => {
+      const data = await db.dumpDataDir("none");
+      await db.close();
+      return data;
+    });
+    snapshots.set(mode, snapshot);
+  }
+  return snapshot;
 }
 
 export async function createUser(db: PGlite, id: string): Promise<string> {
