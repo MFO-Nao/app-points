@@ -635,6 +635,94 @@ Constat : CLAUDE.md pèse 14 Ko et grossit à chaque story. Les paragraphes Cré
 
 Hors périmètre : réécrire les ADR, changer les règles.
 
+## Itération 12 · Missions
+
+Le parent lance une mission à un enfant : une action, un délai et des points promis. La créature la présente dans une bulle de pensée, entourée d'un anneau de temps. Quand l'enfant a fini, il touche « Mission accomplie » : la bulle éclate en confettis, la créature danse, et les points arrivent.
+
+Règles de la fonctionnalité :
+
+- Une mission ne retire jamais de points. Si le temps passe, elle s'éteint, sans pénalité.
+- Le toucher de l'enfant sur le téléphone du parent suffit à valider. Le parent garde l'annulation sous 5 minutes, comme pour un don.
+- Les durées proposées, le maximum de missions en cours et les points d'une mission sont des valeurs de jeu, dans `game.ts`.
+- CLAUDE.md classe les missions hors V1 : la règle y est mise à jour, avec un ADR, dès la première story.
+
+### US-36 Lancer une mission
+
+En tant que parent, je veux donner une mission à mon enfant, avec un délai et des points à gagner, afin de l'encourager à la faire.
+
+Lancer :
+
+- Sur la page d'un enfant, un bouton « Lancer une mission » ouvre une feuille avec trois champs : « Mission », « Temps » et « Points », puis un bouton « Lancer ».
+- La mission est un texte obligatoire de 1 à 60 caractères, sans espaces inutiles autour.
+- Le temps se choisit parmi des durées toutes prêtes, par exemple 30 minutes, 1 heure, 1 jour, 3 jours et 1 semaine, lues dans `game.ts`.
+- Les points se choisissent comme pour un don : de 1 au maximum d'un don de `game.ts`.
+- Une saisie incorrecte affiche un message clair sous le champ concerné, et rien n'est enregistré. Pendant l'envoi, le bouton est désactivé ; si l'envoi échoue, la saisie reste en place.
+- Un enfant a au plus 3 missions en cours, maximum lu dans `game.ts`. Au-delà, le bouton « Lancer une mission » explique pourquoi il est indisponible.
+
+Afficher :
+
+- La créature présente la mission la plus proche de sa fin dans une bulle de pensée : le texte, les points promis et le temps restant.
+- Un anneau autour de la bulle se vide à mesure que le temps passe. Le temps restant s'écrit simplement : « encore 2 j 5 h », « encore 3 h 12 », « encore 8 min ».
+- Les autres missions en cours se voient sous la créature, plus petites. En toucher une la fait passer dans la bulle.
+- L'œuf peut aussi avoir des missions : la bulle part de l'œuf. VoiceOver lit la mission, les points et le temps, jamais l'espèce avant l'éclosion.
+- Sur l'accueil, la carte de l'enfant indique le nombre de missions en cours.
+- Le parent peut retirer une mission en cours, après confirmation. Aucun point ne bouge.
+
+Synchronisation et données :
+
+- Une mission lancée ou retirée apparaît sur le téléphone de l'autre parent sans recharger.
+- Les missions sont enregistrées en base avec RLS : seuls les parents de la famille les lisent et les écrivent. La base refuse un texte vide ou trop long, des points hors limites et une fin dans le passé.
+- La remise à zéro et la suppression du dernier compte effacent aussi les missions.
+- Le temps restant se calcule à partir de l'heure de fin enregistrée, dans une fonction pure de `src/domain`.
+
+Qualité :
+
+- Un test e2e lance une mission, la retrouve dans la bulle sur un second téléphone, puis la retire.
+- `npm run check:config` passe avec d'autres durées, un autre maximum de missions et un autre maximum de points.
+
+Hors périmètre : missions répétées chaque jour, missions pour plusieurs enfants à la fois, modification d'une mission lancée, heure de fin choisie librement.
+
+### US-37 Accomplir une mission
+
+En tant qu'enfant, je veux toucher « Mission accomplie » et voir une belle animation, afin d'être fier de ce que j'ai fait.
+
+- La bulle d'une mission en cours porte un bouton « Mission accomplie », grand et facile à toucher.
+- Au toucher, la bulle éclate en confettis, la créature danse, puis les points promis s'ajoutent au total. L'œuf, lui, oscille de joie.
+- Les célébrations habituelles suivent : éclosion, nouveau stade, nouvel accessoire, l'une après l'autre, sur les deux téléphones.
+- Un son de réussite accompagne l'animation, si les sons sont activés.
+- La mission passe à « Accomplie » et quitte les missions en cours. La mission suivante, s'il y en a une, prend place dans la bulle.
+- Les points apparaissent dans l'historique avec le texte de la mission, par exemple « Mission : ranger ta chambre ».
+- Le parent peut annuler ces points sous 5 minutes depuis l'historique, comme un don. La mission redevient alors en cours si son temps n'est pas passé, sinon expirée.
+- Un double toucher ne compte qu'une fois : une mission ne rapporte ses points qu'une seule fois, ce que la base garantit aussi.
+- Si l'envoi échoue, la mission reste en cours et un message propose de réessayer.
+- Les animations n'utilisent que `transform` et `opacity`, et restent fluides sur iPhone. Avec « Réduire les animations », l'animation est remplacée par un simple fondu.
+
+Qualité :
+
+- Un test e2e accomplit une mission, voit le total monter de la valeur promise et retrouve la ligne dans l'historique, puis l'annule.
+- Les points d'une mission passent par les mêmes règles que les dons : jamais négatifs, jamais au-dessus du maximum de la base.
+
+Hors périmètre : validation par le parent avant les points, bonus pour une mission finie en avance.
+
+### US-38 Laisser passer le temps
+
+En tant que parent, je veux qu'une mission non faite s'arrête toute seule, sans punir mon enfant, afin de pouvoir la proposer de nouveau.
+
+- À la fin du temps, la bulle se dégonfle doucement et affiche « Le temps est passé ». Le bouton « Mission accomplie » disparaît.
+- Aucun point n'est donné ni retiré. Le mot « échec » n'apparaît nulle part.
+- La mission expirée reste visible jusqu'à ce qu'un parent la ferme ou la relance. Elle ne compte plus dans le maximum de missions en cours.
+- Un bouton « Relancer » la propose de nouveau, avec le même texte, le même temps et les mêmes points, si le maximum de missions en cours le permet.
+- Une mission expire même si aucun téléphone n'est ouvert à ce moment-là : l'état se déduit de l'heure de fin, jamais d'une tâche planifiée.
+- Une mission expirée ne peut plus être accomplie, même depuis un téléphone qui n'a pas encore vu l'heure passer : la base refuse.
+- Les deux téléphones affichent le même état à la même heure.
+
+Qualité :
+
+- Des tests du domaine couvrent les états « en cours », « accomplie » et « expirée » autour de l'heure de fin.
+- Un test e2e avance l'horloge, voit la mission expirer, puis la relance.
+
+Hors périmètre : liste complète des missions passées, statistiques de réussite, rappels ou notifications.
+
 ## Référence : seuils
 
 | Seuil | Événement                 |
