@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import AccessoryIcon from "@/components/creature/AccessoryIcon";
 import { ACCESSORIES } from "@/config/game";
+import MissionDemo from "@/features/missions/MissionDemo";
 import SpeciesDemo from "./SpeciesDemo";
 
 export const metadata: Metadata = {
   title: "Démo créature",
 };
 
-/** Every species at every stage, in every color and outfit, to review the creatures' look. */
+/**
+ * Every species at every stage, in every color and outfit, to review the creatures' look, and a
+ * made-up mission to see it done or its time pass.
+ */
 export default function CreatureDemoPage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8">
@@ -16,6 +20,7 @@ export default function CreatureDemoPage() {
         <p className="text-foreground/70">Touche une créature pour la faire réagir.</p>
       </header>
       <SpeciesDemo />
+      <MissionDemo />
       <section aria-labelledby="accessories">
         <h2 id="accessories" className="mb-3 text-xl font-bold">
           Accessoires

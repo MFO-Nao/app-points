@@ -17,7 +17,8 @@ async function animationNames(locator: Locator) {
 }
 
 function creature(page: Page, name: string) {
-  return page.getByRole("button", { name, exact: true });
+  // The species section, not the creature of the missions below it.
+  return page.getByRole("region", { name: "Espèces" }).getByRole("button", { name, exact: true });
 }
 
 /** CSS module class names are hashed: match the original keyframes name inside them. */
