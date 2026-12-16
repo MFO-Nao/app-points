@@ -49,7 +49,7 @@ function numberOf(node, name) {
 
 /**
  * game.ts with other values: every threshold of STAGES and ACCESSORIES, the most and the first
- * points of a gift, and the egg crack ratio. Throws a clear error when the file has another shape.
+ * points of a gift, the egg crack ratio, the mission durations and the most missions running. Throws a clear error when the file has another shape.
  */
 export function retune(source, fileName = "game.ts") {
   const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);
@@ -127,7 +127,29 @@ export function retune(source, fileName = "game.ts") {
   const otherRatio = ratio === 1 / 2 ? "1 / 3" : "1 / 2";
   replace(unwrap(find("EGG_CRACK_RATIO")), otherRatio);
 
+  const durations = unwrap(find("MISSION_DURATIONS_MINUTES"));
+  if (!ts.isArrayLiteralExpression(durations) || durations.elements.length === 0) {
+    throw new RetuneError("MISSION_DURATIONS_MINUTES must be a list of numbers");
+  }
+  // Same rhythm as the thresholds: other minutes, in the same order.
+  changes.MISSION_DURATIONS_MINUTES = durations.elements.map((element, index) => {
+    const value = numberOf(element, `MISSION_DURATIONS_MINUTES[${index}]`);
+    if (!Number.isInteger(value) || value < 5) {
+      throw new RetuneError(
+        `MISSION_DURATIONS_MINUTES[${index}] must be a whole number, 5 or more`,
+      );
+    }
+    const other = otherThreshold(value);
+    replace(unwrap(element), String(other));
+    return other;
+  });
+
+  const running = numberOf(find("MAX_RUNNING_MISSIONS"), "MAX_RUNNING_MISSIONS");
+  const otherRunning = running > 1 ? running - 1 : running + 1;
+  replace(unwrap(find("MAX_RUNNING_MISSIONS")), String(otherRunning));
+
   Object.assign(changes, {
+    MAX_RUNNING_MISSIONS: otherRunning,
     MAX_POINTS_PER_GIFT: otherMax,
     DEFAULT_POINTS_PER_GIFT: otherFirst,
     EGG_CRACK_RATIO: otherRatio,

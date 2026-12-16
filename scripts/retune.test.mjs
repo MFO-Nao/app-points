@@ -11,6 +11,8 @@ const game = ({
   max = "50",
   first = "10",
   crack = "2 / 3",
+  durations = "30, 60",
+  running = "3",
 } = {}) => `
 export const STAGES = [${stages
   .split(", ")
@@ -23,6 +25,8 @@ export const ACCESSORIES = [${accessories
 export const EGG_CRACK_RATIO = ${crack};
 export const MAX_POINTS_PER_GIFT = ${max};
 export const DEFAULT_POINTS_PER_GIFT = ${first};
+export const MISSION_DURATIONS_MINUTES = [${durations}] as const;
+export const MAX_RUNNING_MISSIONS = ${running};
 `;
 
 describe("retune", () => {
@@ -72,6 +76,19 @@ describe("retune", () => {
     });
   });
 
+  it("picks other mission durations, in the same order, and another most of missions running", () => {
+    expect(retune(game({ durations: "30, 60, 1440", running: "3" })).changes).toMatchObject({
+      MISSION_DURATIONS_MINUTES: [30, 60, 1440].map(otherThreshold),
+      MAX_RUNNING_MISSIONS: 2,
+    });
+    expect(retune(game({ running: "1" })).changes.MAX_RUNNING_MISSIONS).toBe(2);
+    const { changes } = retune(GAME);
+    expect(changes.MISSION_DURATIONS_MINUTES.length).toBeGreaterThan(0);
+    for (const [i, value] of changes.MISSION_DURATIONS_MINUTES.entries()) {
+      if (i > 0) expect(value).toBeGreaterThan(changes.MISSION_DURATIONS_MINUTES[i - 1]);
+    }
+  });
+
   it("fails clearly when the file has another shape", () => {
     const cases = [
       [game().replace("export const STAGES", "export const LEVELS"), "STAGES not found"],
@@ -86,6 +103,12 @@ describe("retune", () => {
       ],
       [game({ stages: "" }).replace('{ id: "s0", threshold:  }', ""), "STAGES is empty"],
       [game().replace('{ id: "s1", threshold: 30 }', '{ id: "s1" }'), "STAGES[1] has no threshold"],
+      [game({ durations: "" }), "MISSION_DURATIONS_MINUTES must be a list"],
+      [
+        game({ durations: "30, 4" }),
+        "MISSION_DURATIONS_MINUTES[1] must be a whole number, 5 or more",
+      ],
+      [game({ running: "count" }), "MAX_RUNNING_MISSIONS must be a plain number"],
     ];
     for (const [source, message] of cases) {
       expect(() => retune(source), message).toThrow(RetuneError);

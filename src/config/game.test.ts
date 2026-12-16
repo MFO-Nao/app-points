@@ -5,6 +5,8 @@ import {
   DEFAULT_POINTS_PER_GIFT,
   EGG_CRACK_RATIO,
   MAX_POINTS_PER_GIFT,
+  MAX_RUNNING_MISSIONS,
+  MISSION_DURATIONS_MINUTES,
   PALETTES,
   PAST_CATEGORIES,
   SLOTS,
@@ -96,5 +98,20 @@ describe("game config", () => {
 
   it("lets a point be undone for 5 minutes", () => {
     expect(UNDO_WINDOW_MINUTES).toBe(5);
+  });
+
+  it("offers mission durations in whole minutes, shortest first", () => {
+    expect(MISSION_DURATIONS_MINUTES.length).toBeGreaterThan(0);
+    for (let i = 0; i < MISSION_DURATIONS_MINUTES.length; i++) {
+      const minutes = MISSION_DURATIONS_MINUTES[i];
+      expect(Number.isInteger(minutes)).toBe(true);
+      expect(minutes).toBeGreaterThan(0);
+      if (i > 0) expect(minutes).toBeGreaterThan(MISSION_DURATIONS_MINUTES[i - 1]);
+    }
+  });
+
+  it("lets a child have at least one mission running", () => {
+    expect(Number.isInteger(MAX_RUNNING_MISSIONS)).toBe(true);
+    expect(MAX_RUNNING_MISSIONS).toBeGreaterThan(0);
   });
 });

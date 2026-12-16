@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import {
+  canLaunchMission,
+  durationLabel,
+  isRunning,
+  remainingRatio,
+  remainingText,
+  runningCountText,
+  runningMissions,
+} from "./mission";
+
+const NOW = new Date("2026-12-16T10:00:00.000Z");
+const at = (minutes: number, seconds = 0) =>
+  new Date(NOW.getTime() + minutes * 60_000 + seconds * 1000);
+
+describe("isRunning", () => {
+  it("runs until its end, not a millisecond more", () => {
+    expect(isRunning({ endsAt: at(1) }, NOW)).toBe(true);
+    expect(isRunning({ endsAt: NOW }, NOW)).toBe(false);
+    expect(isRunning({ endsAt: at(-1) }, NOW)).toBe(false);
+  });
+});
+
+describe("remainingText", () => {
+  it.each([
+    [at(2 * 24 * 60 + 5 * 60), "encore 2 j 5 h"],
+    [at(3 * 24 * 60), "encore 3 j"],
+    // A day minus a second is still a day, rounded up.
+    [at(24 * 60, -1), "encore 1 j"],
+    [at(3 * 60 + 12), "encore 3 h 12"],
+    [at(3 * 60 + 5), "encore 3 h 05"],
+    [at(2 * 60), "encore 2 h"],
+    [at(59), "encore 59 min"],
+    [at(8), "encore 8 min"],
+    [at(0, 1), "encore 1 min"],
+    [NOW, "encore 0 min"],
+    [at(-5), "encore 0 min"],
+  ])("tells the time left until %s as « %s »", (endsAt, text) => {
+    expect(remainingText(endsAt, NOW)).toBe(text);
+  });
+});
+
+describe("remainingRatio", () => {
+  const times = { createdAt: at(-30), endsAt: at(30) };
+
+  it("goes from 1 at the start to 0 at the end", () => {
+    expect(remainingRatio(times, at(-30))).toBe(1);
+    expect(remainingRatio(times, NOW)).toBe(0.5);
+    expect(remainingRatio(times, at(30))).toBe(0);
+  });
+
+  it("stays between 0 and 1, whatever the clocks say", () => {
+    expect(remainingRatio(times, at(-60))).toBe(1);
+    expect(remainingRatio(times, at(60))).toBe(0);
+    expect(remainingRatio({ createdAt: NOW, endsAt: NOW }, NOW)).toBe(0);
+  });
+});
+
+describe("runningMissions", () => {
+  it("keeps the missions still running, the one ending first first", () => {
+    const missions = [
+      { id: "b", endsAt: at(60) },
+      { id: "over", endsAt: at(-1) },
+      { id: "c", endsAt: at(10) },
+      { id: "a", endsAt: at(60) },
+    ];
+    expect(runningMissions(missions, NOW).map(({ id }) => id)).toEqual(["c", "a", "b"]);
+  });
+});
+
+describe("canLaunchMission", () => {
+  it("allows missions up to the most a child can have", () => {
+    expect(canLaunchMission(0, 3)).toBe(true);
+    expect(canLaunchMission(2, 3)).toBe(true);
+    expect(canLaunchMission(3, 3)).toBe(false);
+  });
+});
+
+describe("durationLabel", () => {
+  it.each([
+    [1, "1 minute"],
+    [30, "30 minutes"],
+    [60, "1 heure"],
+    [180, "3 heures"],
+    [1440, "1 jour"],
+    [4320, "3 jours"],
+    [10080, "1 semaine"],
+    [20160, "2 semaines"],
+    [90, "1 h 30"],
+    [1081, "18 h 01"],
+  ])("names %i minutes « %s »", (minutes, label) => {
+    expect(durationLabel(minutes)).toBe(label);
+  });
+});
+
+describe("runningCountText", () => {
+  it("counts the missions running", () => {
+    expect(runningCountText(1)).toBe("1 mission en cours");
+    expect(runningCountText(3)).toBe("3 missions en cours");
+  });
+});
