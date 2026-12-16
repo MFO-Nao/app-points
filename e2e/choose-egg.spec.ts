@@ -86,7 +86,8 @@ for (const [index, species] of SPECIES.entries()) {
     expect(await behind()).toEqual([egg.id]);
     await dialog.click();
     await expect(dialog).toBeHidden();
-    expect(await behind()).toEqual([egg.id, baby.id]);
+    // The creature grows once the celebration is gone: on the next render, not at once.
+    await expect.poll(behind).toEqual([egg.id, baby.id]);
     await expect(image(baby)).toBeVisible();
 
     // It grows up as the same species, here and on the home page.
@@ -118,7 +119,7 @@ test("points that lead past the baby stage still show the hatching first", async
   await expect(grown.getByTestId("celebration-stage")).toHaveText(small.label);
   await grown.click();
   await expect(grown).toBeHidden();
-  expect(await behind()).toEqual([egg.id, small.id]);
+  await expect.poll(behind).toEqual([egg.id, small.id]);
 });
 
 test("the other phone shows the same species when the app comes back", async ({ page }) => {
