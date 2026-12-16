@@ -5,7 +5,7 @@
 
 ## Contexte
 
-La CI relançait jusqu'à deux fois un test e2e raté, ce qui masquait les tests instables. En faisant tourner la suite à répétition sans nouvel essai, trois causes sont apparues :
+La CI relançait jusqu'à deux fois un test e2e raté, ce qui masquait les tests instables. En faisant tourner la suite à répétition sans nouvel essai, quatre causes sont apparues :
 
 - **Attendre « le réseau au repos ».** `waitForLoadState("networkidle")` rend la main tout de suite si la page a déjà été au repos une fois. Un test pouvait donc changer les fausses données pendant la relecture que l'app fait une fois son canal Realtime ouvert : les enfants lus avant le changement, les points après. L'écran montrait alors « 0 pt » pour un enfant pas encore effacé.
 - **Un état passager tenu par un délai fixe.** Pour vérifier « Effacement… » ou « Envoi… », la fausse réponse attendait 0,5 à 1 s. Une machine chargée pouvait dessiner l'état trop tard, après la réponse.
