@@ -4,6 +4,7 @@ import type {
   LaunchFailure,
   Mission,
   MissionsChange,
+  RelaunchFailure,
 } from "@/data/missionsRepository";
 import type { PointEvent } from "@/data/pointsRepository";
 import { fail, ok, type Result } from "@/data/result";
@@ -43,6 +44,13 @@ function setup() {
     launchMission: vi.fn(async (): Promise<Result<Mission, LaunchFailure>> => ok(mission("new"))),
     completeMission: vi.fn(async (id: string): Promise<Result<PointEvent, CompleteFailure>> =>
       ok(reward(id)),
+    ),
+    relaunchMission: vi.fn(async (id: string): Promise<Result<Mission, RelaunchFailure>> =>
+      ok({
+        ...mission(id),
+        createdAt: "2026-12-16T12:00:00.000Z",
+        endsAt: "2026-12-16T13:00:00.000Z",
+      }),
     ),
     withdrawMission: vi.fn(async (): Promise<Result<void>> => ok(undefined)),
     watchMissions: vi.fn((_familyId: string, listener: (change: MissionsChange) => void) => {
@@ -205,6 +213,44 @@ describe("missionsStore", () => {
       const { store, repository, reads } = await loaded([mission("a")]);
       repository.completeMission.mockResolvedValueOnce(fail(reason));
       const result = store.complete("a");
+      await settle();
+      reads[1].resolve(ok([]));
+      expect(await result).toEqual(fail(reason));
+      expect(ids(store.getState())).toEqual([]);
+    },
+  );
+
+  it("starts a relaunched mission again at once", async () => {
+    const { store, repository } = await loaded([mission("a"), mission("b")]);
+    const result = await store.relaunch("a");
+    expect(result.ok).toBe(true);
+    expect(repository.relaunchMission).toHaveBeenCalledWith("a");
+    const state = store.getState();
+    expect(
+      state.status === "ready" && state.missions.map(({ id, endsAt }) => [id, endsAt]),
+    ).toEqual([
+      ["a", "2026-12-16T13:00:00.000Z"],
+      ["b", mission("b").endsAt],
+    ]);
+  });
+
+  it.each(["network", "too-many"] as const)(
+    "leaves a mission that could not be relaunched as it was (%s)",
+    async (reason) => {
+      const { store, repository, reads } = await loaded([mission("a")]);
+      repository.relaunchMission.mockResolvedValueOnce(fail(reason));
+      expect(await store.relaunch("a")).toEqual(fail(reason));
+      expect(store.getState()).toEqual({ status: "ready", missions: [mission("a")] });
+      expect(reads).toHaveLength(1);
+    },
+  );
+
+  it.each(["done", "gone", "running"] as const)(
+    "reads the missions again when the other phone was ahead (%s)",
+    async (reason) => {
+      const { store, repository, reads } = await loaded([mission("a")]);
+      repository.relaunchMission.mockResolvedValueOnce(fail(reason));
+      const result = store.relaunch("a");
       await settle();
       reads[1].resolve(ok([]));
       expect(await result).toEqual(fail(reason));

@@ -192,6 +192,24 @@ describe("missionsRepository.completeMission", () => {
   });
 });
 
+describe("missionsRepository.relaunchMission", () => {
+  it("names the mission only, and reads it back as started again", async () => {
+    const { client, repository } = fakeClient(ok(row));
+    expect(await repository.relaunchMission(MISSION_ID)).toEqual({ ok: true, value: mission });
+    expect(client.rpc).toHaveBeenCalledWith("relaunch_mission", { mission: MISSION_ID });
+  });
+
+  it.each([
+    ["mission_done", "done"],
+    ["mission_gone", "gone"],
+    ["mission_running", "running"],
+    ["too_many_missions", "too-many"],
+  ])("tells why the database refused (%s)", async (message, reason) => {
+    const { repository } = fakeClient(failed(400, message));
+    expect(await repository.relaunchMission(MISSION_ID)).toEqual({ ok: false, reason });
+  });
+});
+
 describe("missionsRepository.withdrawMission", () => {
   it("deletes the mission, even one already gone", async () => {
     const { client, builder, repository } = fakeClient(ok(null, 204));
@@ -249,6 +267,11 @@ describe("missionsRepository.watchMissions", () => {
       { event: "DELETE", schema: "public", table: "missions" },
       expect.any(Function),
     );
+    expect(realtime.channel.on).toHaveBeenCalledWith(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "missions", filter: `family_id=eq.${FAMILY}` },
+      expect.any(Function),
+    );
     // A mission is done, or running again, as points are given or undone.
     expect(realtime.channel.on).toHaveBeenCalledWith(
       "postgres_changes",
@@ -265,8 +288,8 @@ describe("missionsRepository.watchMissions", () => {
       { event: "DELETE", schema: "public", table: "point_events" },
       expect.any(Function),
     );
-    for (const index of [0, 1, 2, 3]) realtime.change(index);
-    expect(listener.mock.calls).toEqual([["changed"], ["changed"], ["changed"], ["changed"]]);
+    for (const index of [0, 1, 2, 3, 4]) realtime.change(index);
+    expect(listener.mock.calls).toEqual(Array.from({ length: 5 }, () => ["changed"]));
 
     stop();
     expect(realtime.client.removeChannel).toHaveBeenCalledWith(realtime.channel);

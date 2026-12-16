@@ -1,6 +1,6 @@
 "use client";
 
-import { remainingText } from "@/domain/mission";
+import { missionStatus, remainingText } from "@/domain/mission";
 import type { TimedMission } from "./missionTimes";
 
 type OtherMissionsProps = {
@@ -15,7 +15,7 @@ export default function OtherMissions({ missions, now, onShow }: OtherMissionsPr
   if (missions.length === 0) return null;
   return (
     <ul aria-label="Autres missions" className="flex w-full flex-wrap justify-center gap-2">
-      {missions.map(({ id, mission, endsAt }) => (
+      {missions.map(({ id, mission, endsAt, done }) => (
         <li key={id}>
           <button
             type="button"
@@ -25,7 +25,11 @@ export default function OtherMissions({ missions, now, onShow }: OtherMissionsPr
             <span className="truncate">{mission.title}</span>
             <span aria-hidden="true">&nbsp;·&nbsp;</span>
             <span className="sr-only">, </span>
-            <span className="text-foreground/70 shrink-0">{remainingText(endsAt, now)}</span>
+            <span className="text-foreground/70 shrink-0">
+              {missionStatus({ endsAt, done }, now) === "expired"
+                ? "temps passé"
+                : remainingText(endsAt, now)}
+            </span>
           </button>
         </li>
       ))}

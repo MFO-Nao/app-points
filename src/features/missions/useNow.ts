@@ -5,8 +5,14 @@ import { useEffect, useState } from "react";
 /** How often the time left is read again: it is told to the minute. */
 export const NOW_TICK_MS = 10_000;
 
-/** The current time, read again every few seconds, so a countdown moves on its own. */
-export function useNow(): Date {
+/** A little after an end, so the end has surely passed when the time is read. */
+const AFTER_END_MS = 50;
+
+/**
+ * The current time, read again every few seconds, so a countdown moves on its own, and right after
+ * `nextChange` (the next mission's end), so every phone shows a mission over at the same moment.
+ */
+export function useNow(nextChange: Date | null = null): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), NOW_TICK_MS);
@@ -20,5 +26,14 @@ export function useNow(): Date {
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
+  const next = nextChange?.getTime();
+  useEffect(() => {
+    if (next === undefined) return;
+    const timer = setTimeout(
+      () => setNow(new Date()),
+      Math.max(0, next - Date.now()) + AFTER_END_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [next]);
   return now;
 }

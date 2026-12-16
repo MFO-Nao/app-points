@@ -1,8 +1,15 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type AnimationEvent,
+  type CSSProperties,
+} from "react";
 import { pointsText } from "@/components/ui/pointsText";
-import { remainingRatio, remainingText } from "@/domain/mission";
+import { missionStatus, remainingRatio, remainingText } from "@/domain/mission";
 import type { TimedMission } from "./missionTimes";
 import styles from "./mission-bubble.module.css";
 
@@ -11,10 +18,13 @@ type MissionBubbleProps = {
   now: Date;
   /** The creature's color, for the ring of time. */
   color: string;
-  /** The mission is being saved as done, or withdrawn: its buttons wait. */
+  /** The mission is being saved as done, relaunched, closed or withdrawn: its buttons wait. */
   busy: boolean;
-  /** Why the mission could not be done or withdrawn, or null. */
+  /** Why the mission could not be done, relaunched, closed or withdrawn, or null. */
   error: string | null;
+  /** The child has room for one more mission running: an expired one may be relaunched. */
+  canRelaunch: boolean;
+  onRelaunch: () => void;
   /** The mission was just done: the bubble bursts into confetti, then calls `onBurstEnd`. */
   bursting: boolean;
   onComplete: () => void;
@@ -42,14 +52,17 @@ const RADIUS = 28;
 /**
  * The creature thinks of a mission: what to do, the points it promises and the time left, with a
  * ring around the bubble that empties as time goes by. The child touches « Mission accomplie »; a
- * parent can withdraw it, after confirming.
+ * parent can withdraw it, after confirming. Once the time is over, the bubble deflates gently and
+ * says so: no point moves, and a parent relaunches the mission or closes it.
  */
 export default function MissionBubble({
-  mission: { mission, createdAt, endsAt },
+  mission: { mission, createdAt, endsAt, done },
   now,
   color,
   busy,
   error,
+  canRelaunch,
+  onRelaunch,
   bursting,
   onComplete,
   onWithdraw,
@@ -58,8 +71,11 @@ export default function MissionBubble({
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const fullId = useId();
   const ratio = remainingRatio({ createdAt, endsAt }, now);
-  const remaining = remainingText(endsAt, now);
+  // While it bursts, a mission just done keeps telling its time, as it was.
+  const expired = !bursting && missionStatus({ endsAt, done }, now) === "expired";
+  const remaining = expired ? "Le temps est passé" : remainingText(endsAt, now);
 
   // The ring is drawn at the bubble's real size, so its corners stay round whatever the text.
   useLayoutEffect(() => {
@@ -104,8 +120,9 @@ export default function MissionBubble({
       <div
         ref={box}
         data-bursting={bursting || undefined}
+        data-expired={expired || undefined}
         onAnimationEnd={endBurst}
-        className={`relative flex w-full flex-col items-center gap-1 rounded-[28px] bg-white px-5 pt-4 pb-3 text-center ${bursting ? styles.burst : ""}`}
+        className={`relative flex w-full flex-col items-center gap-1 rounded-[28px] bg-white px-5 pt-4 pb-3 text-center ${styles.bubble} ${bursting ? styles.burst : ""} ${expired ? styles.deflated : ""}`}
       >
         {size && (
           <svg
@@ -124,21 +141,24 @@ export default function MissionBubble({
               strokeWidth={RING}
               className="stroke-foreground/10"
             />
-            <rect
-              data-testid="mission-ring"
-              data-ratio={ratio.toFixed(3)}
-              x={RING / 2}
-              y={RING / 2}
-              width={size.width - RING}
-              height={size.height - RING}
-              rx={RADIUS - RING / 2}
-              fill="none"
-              stroke={color}
-              strokeWidth={RING}
-              strokeLinecap="round"
-              pathLength={1}
-              strokeDasharray={`${ratio} 1`}
-            />
+            {/* Over, the ring is empty: a round cap would still draw a dot. */}
+            {ratio > 0 && (
+              <rect
+                data-testid="mission-ring"
+                data-ratio={ratio.toFixed(3)}
+                x={RING / 2}
+                y={RING / 2}
+                width={size.width - RING}
+                height={size.height - RING}
+                rx={RADIUS - RING / 2}
+                fill="none"
+                stroke={color}
+                strokeWidth={RING}
+                strokeLinecap="round"
+                pathLength={1}
+                strokeDasharray={`${ratio} 1`}
+              />
+            )}
           </svg>
         )}
         <p className="text-xl font-extrabold [overflow-wrap:anywhere]">{mission.title}</p>
@@ -153,7 +173,33 @@ export default function MissionBubble({
           inert={bursting}
           className={`flex w-full flex-col items-center ${bursting ? "invisible" : ""}`}
         >
-          {confirming ? (
+          {expired ? (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                aria-disabled={!canRelaunch || undefined}
+                aria-describedby={canRelaunch ? undefined : fullId}
+                onClick={canRelaunch ? onRelaunch : undefined}
+                className="mt-2 min-h-14 w-full rounded-2xl border-2 border-current text-lg font-extrabold active:scale-[0.98] disabled:opacity-60 aria-disabled:opacity-50 aria-disabled:active:scale-100"
+              >
+                {busy ? "Un instant…" : "Relancer"}
+              </button>
+              {!canRelaunch && (
+                <p id={fullId} className="text-foreground/70 pt-1 text-sm">
+                  Assez de missions en cours : attends qu&apos;une se termine pour relancer.
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onWithdraw}
+                className="text-foreground/70 min-h-11 px-3 text-sm font-bold underline underline-offset-4 disabled:opacity-60"
+              >
+                Fermer
+              </button>
+            </>
+          ) : confirming ? (
             <div className="flex w-full flex-col items-center gap-2 pt-1">
               <p className="font-bold">Retirer cette mission ? Aucun point ne bouge.</p>
               <div className="flex gap-3">

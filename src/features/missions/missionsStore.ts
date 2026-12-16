@@ -1,6 +1,7 @@
 import type {
   CompleteFailure,
   LaunchFailure,
+  RelaunchFailure,
   Mission,
   MissionsChange,
   MissionsRepository,
@@ -34,14 +35,21 @@ export type MissionsSync = Observable<MissionsState> & {
    * done, over or withdrawn on the other phone, the missions are read again.
    */
   complete(id: string): Promise<Result<PointEvent, CompleteFailure>>;
-  /** Withdraws a mission; once done, it has left the missions. */
+  /** Starts an expired mission again; when the other phone was ahead, the missions are read again. */
+  relaunch(id: string): Promise<Result<Mission, RelaunchFailure>>;
+  /** Withdraws (or closes) a mission; once done, it has left the missions. */
   withdraw(id: string): Promise<Result<void>>;
 };
 
 type Options = {
   repository: Pick<
     MissionsRepository,
-    "listMissions" | "launchMission" | "completeMission" | "withdrawMission" | "watchMissions"
+    | "listMissions"
+    | "launchMission"
+    | "completeMission"
+    | "relaunchMission"
+    | "withdrawMission"
+    | "watchMissions"
   >;
   clock?: Clock;
 };
@@ -118,6 +126,17 @@ export function createMissionsStore({ repository, clock = realClock }: Options):
         );
       } else if (result.reason !== "network" && result.reason !== "unknown") {
         // This phone was behind: the other one did it, withdrew it, or its time is over.
+        await load(true);
+      }
+      return result;
+    },
+    async relaunch(id) {
+      const result = await repository.relaunchMission(id);
+      if (result.ok) {
+        const started = result.value;
+        update((missions) => missions.map((mission) => (mission.id === id ? started : mission)));
+      } else if (["done", "gone", "running"].includes(result.reason)) {
+        // This phone was behind: the other one did, closed or relaunched it.
         await load(true);
       }
       return result;

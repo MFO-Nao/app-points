@@ -3,16 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX_RUNNING_MISSIONS } from "@/config/game";
 import type { NewMission } from "@/data/missionsRepository";
-import { canLaunchMission } from "@/domain/mission";
+import { canLaunchMission, isRunning, nextEnd } from "@/domain/mission";
 import { usePoints } from "@/features/points/PointsContext";
 import { playSound } from "@/features/sound/soundPlayer";
 import { missionsOf, useMissions } from "./MissionsContext";
 import {
   MISSION_COMPLETE_MESSAGES,
   MISSION_LAUNCH_MESSAGES,
+  MISSION_RELAUNCH_MESSAGES,
+  MISSION_CLOSE_MESSAGES,
   MISSION_WITHDRAW_MESSAGES,
 } from "./missionsMessages";
-import { runningOf, type TimedMission } from "./missionTimes";
+import { timed, visibleOf, type TimedMission } from "./missionTimes";
 import { useNow } from "./useNow";
 
 /** Longer than the burst of the bubble (mission-bubble.module.css), which normally ends it. */
@@ -23,7 +25,8 @@ export type Burst = { mission: TimedMission; totalBefore: number };
 
 /**
  * A child's missions as their creature shows them: the one in the bubble (the next to end, unless
- * the parent chose another), the others, and what launching, completing or withdrawing one needs.
+ * the parent chose another; it stays there when its time is over), the others, and what launching,
+ * completing, relaunching, closing or withdrawing one needs.
  */
 export function useChildMissions(childId: string) {
   const {
@@ -31,16 +34,21 @@ export function useChildMissions(childId: string) {
     reload,
     launch: launchMission,
     complete: completeMission,
+    relaunch: relaunchMission,
     withdraw: withdrawMission,
   } = useMissions();
   const { earned } = usePoints();
-  const now = useNow();
-  const running = runningOf(missionsOf(state, childId), now);
+  const missions = missionsOf(state, childId).map(timed);
+  // Read again right at the next end, so a mission is over on screen when it is in the database.
+  const now = useNow(nextEnd(missions, new Date()));
+  const visible = visibleOf(missionsOf(state, childId), now);
+  const running = visible.filter((mission) => isRunning(mission, now));
   const [chosen, setChosen] = useState<string | null>(null);
   const [burst, setBurst] = useState<Burst | null>(null);
-  // A mission just done stays in the bubble while it bursts, then the next one takes its place.
-  const shown = burst?.mission ?? running.find(({ id }) => id === chosen) ?? running[0] ?? null;
-  const others = running.filter((mission) => mission.id !== shown?.id);
+  // The bubble shows the mission the parent chose, else the next to end; a mission over takes it
+  // only when none is running. A mission just done stays in the bubble while it bursts.
+  const shown = burst?.mission ?? visible.find(({ id }) => id === chosen) ?? visible[0] ?? null;
+  const others = visible.filter((mission) => mission.id !== shown?.id);
   const canLaunch =
     state.status === "ready" && canLaunchMission(running.length, MAX_RUNNING_MISSIONS);
   // The most missions are running: the button says why it does nothing.
@@ -52,6 +60,8 @@ export function useChildMissions(childId: string) {
   const [completing, setCompleting] = useState(false);
   // Tied to its mission: a message about a mission gone must not seem to speak of the next one.
   const [completeError, setCompleteError] = useState<{ id: string; text: string } | null>(null);
+  const [relaunching, setRelaunching] = useState(false);
+  const [relaunchError, setRelaunchError] = useState<{ id: string; text: string } | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
   // Set at once, unlike state: a quick double tap must not launch or reward a mission twice.
@@ -107,6 +117,22 @@ export function useChildMissions(childId: string) {
     playSound("success");
   }
 
+  async function relaunch(id: string) {
+    if (busy.current) return;
+    // The other parent may have launched one meanwhile.
+    if (!canLaunchMission(running.length, MAX_RUNNING_MISSIONS)) {
+      return setRelaunchError({ id, text: MISSION_RELAUNCH_MESSAGES["too-many"] });
+    }
+    busy.current = true;
+    setRelaunching(true);
+    setRelaunchError(null);
+    setWithdrawError(null);
+    const result = await relaunchMission(id);
+    busy.current = false;
+    setRelaunching(false);
+    if (!result.ok) setRelaunchError({ id, text: MISSION_RELAUNCH_MESSAGES[result.reason] });
+  }
+
   async function withdraw(id: string) {
     if (busy.current) return;
     busy.current = true;
@@ -116,7 +142,11 @@ export function useChildMissions(childId: string) {
     const result = await withdrawMission(id);
     busy.current = false;
     setWithdrawing(false);
-    if (!result.ok) setWithdrawError(MISSION_WITHDRAW_MESSAGES[result.reason]);
+    if (!result.ok) {
+      // Over, the mission is closed rather than withdrawn: the message says the word touched.
+      const over = visible.some((mission) => mission.id === id && !isRunning(mission, new Date()));
+      setWithdrawError((over ? MISSION_CLOSE_MESSAGES : MISSION_WITHDRAW_MESSAGES)[result.reason]);
+    }
   }
 
   return {
@@ -130,6 +160,7 @@ export function useChildMissions(childId: string) {
       setChosen(id);
       setWithdrawError(null);
       setCompleteError(null);
+      setRelaunchError(null);
     },
     canLaunch,
     full,
@@ -149,7 +180,7 @@ export function useChildMissions(childId: string) {
       error: completeError && completeError.id === shown?.id ? completeError.text : null,
       /** Why a mission that has left the bubble (done elsewhere, over, withdrawn) gave no point. */
       notice:
-        completeError && !running.some(({ id }) => id === completeError.id)
+        completeError && !visible.some(({ id }) => id === completeError.id)
           ? completeError.text
           : null,
       /** `totalBefore`: the child's total now, held on screen while the bubble bursts. */
@@ -158,6 +189,15 @@ export function useChildMissions(childId: string) {
       },
       /** The bubble has burst: the total may now rise, with the usual celebrations. */
       onBurstEnd: () => setBurst(null),
+    },
+    relaunching: {
+      busy: relaunching,
+      /** Relaunching is possible while the child has room for one more mission running. */
+      allowed: canLaunch,
+      error: relaunchError && relaunchError.id === shown?.id ? relaunchError.text : null,
+      onRelaunch: () => {
+        if (shown && !burst) void relaunch(shown.id);
+      },
     },
     withdrawal: {
       busy: withdrawing,

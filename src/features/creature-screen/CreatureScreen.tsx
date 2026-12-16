@@ -168,8 +168,12 @@ export default function CreatureScreen({ child }: { child: Child }) {
           mission={missions.shown}
           now={missions.now}
           color={palette?.body ?? "currentColor"}
-          busy={missions.withdrawal.busy || missions.completion.busy}
-          error={missions.withdrawal.error ?? missions.completion.error}
+          busy={missions.withdrawal.busy || missions.completion.busy || missions.relaunching.busy}
+          error={
+            missions.withdrawal.error ?? missions.completion.error ?? missions.relaunching.error
+          }
+          canRelaunch={missions.relaunching.allowed}
+          onRelaunch={missions.relaunching.onRelaunch}
           bursting={missions.burst !== null}
           onComplete={() => missions.completion.onComplete(total ?? 0)}
           onWithdraw={missions.withdrawal.onWithdraw}
