@@ -1,4 +1,4 @@
-# 0022 · CI en tâches parallèles, base de test copiée
+# 0022 · CI en tâches parallèles, base de test partagée et vidée
 
 - Statut : acceptée
 - Date : 2026-12-16
