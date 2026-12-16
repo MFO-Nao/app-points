@@ -22,7 +22,7 @@ La CI relançait jusqu'à deux fois un test e2e raté, ce qui masquait les tests
 - Les tests de la démo qui ne vérifient pas une animation coupent les animations (`reducedMotion`). Les tests longs par nature le déclarent (`test.slow()`), avec la raison en commentaire.
 - Playwright lance au plus 6 workers (la moitié des processeurs, comme par défaut, plafonnée). La CI, à 4 processeurs, en garde 2.
 - En CI, un test qui ne réussit qu'au nouvel essai fait échouer la tâche (`failOnFlakyTests`). Le rapport le liste toujours.
-- `check:config` teste toujours le build de production (`E2E_BUILD=1`) : le serveur de développement est trop lent pour la suite entière.
+- Playwright teste toujours le build de production : `npm run test:e2e` le construit d'abord, et `check:config` aussi. Le serveur de développement est trop lent pour la suite entière, et React y remonte les écrans en coulisse : un mot tapé dans « Remettre à zéro » y était parfois effacé juste après la saisie. `E2E_DEV=1` le garde possible pour essayer un test en codant.
 
 ## Conséquences
 

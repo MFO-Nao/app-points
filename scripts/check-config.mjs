@@ -59,9 +59,7 @@ function retune(source) {
 
 function run(command) {
   console.log(`\n> ${command}`);
-  // E2E_BUILD: Playwright serves the production build, never the development server.
-  const env = { ...process.env, E2E_BUILD: "1" };
-  const { status } = spawnSync(command, { stdio: "inherit", shell: true, env });
+  const { status } = spawnSync(command, { stdio: "inherit", shell: true });
   return status === 0;
 }
 
@@ -85,7 +83,7 @@ try {
     `${FILE} retuned for the check:`,
     JSON.stringify({ ...OTHER_VALUES, ...OTHER_SINGLE_VALUES }),
   );
-  // The development server is too slow for the whole suite on every worker: test the build.
+  // Playwright serves the production build: build it with the other values first.
   const steps = ["npm run typecheck", "npx vitest run", "npm run build", "npx playwright test"];
   ok = steps.every(run);
 } finally {

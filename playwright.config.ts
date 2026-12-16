@@ -3,9 +3,10 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3000;
 const isCI = !!process.env.CI;
-// The app as it is deployed: always in CI, and for check:config, which runs the whole suite at once,
-// too much for the development server.
-const production = isCI || process.env.E2E_BUILD === "1";
+// The app as it is deployed, built beforehand (npm run test:e2e builds it). The development server
+// is too slow for the whole suite at once, and remounts screens behind the tests' back: E2E_DEV=1
+// uses it all the same, to try one test while coding.
+const production = process.env.E2E_DEV !== "1";
 // Set PLAYWRIGHT_BASE_URL to test a deployed app (Vercel preview or production)
 // instead of starting a local server.
 const remoteBaseURL = process.env.PLAYWRIGHT_BASE_URL;
@@ -30,7 +31,6 @@ export default defineConfig({
   webServer: remoteBaseURL
     ? undefined
     : {
-        // The production build is made in an earlier step (npm run build).
         command: production ? "npm run start" : "npm run dev",
         url: `http://localhost:${PORT}`,
         // Never a development server left running, when the build is the one to test.
