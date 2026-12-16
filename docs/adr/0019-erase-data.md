@@ -19,6 +19,10 @@ Un parent veut pouvoir recommencer le jeu (US-24) et quitter l'app sans rien y l
 - **L'appel peut être répété sans danger** : une réponse perdue en route se redemande.
 - **L'autre téléphone** reçoit la suppression des points par Realtime. Il relit alors les enfants avant les totaux, pour ne pas montrer des créatures revenues à l'œuf. Il fait de même après une coupure et au retour au premier plan, où un message a pu être perdu. Si les enfants ne peuvent pas être relus, les totaux affichés restent et l'app réessaie toutes les 5 secondes. Si aucun enfant n'avait de points, il n'y a pas de message : ils disparaissent au retour de l'app au premier plan.
 
+## Écrans
+
+- « Remettre à zéro » : `/reglages/remise-a-zero` ; « Supprimer mon compte » : `/reglages/suppression-compte`. Composants dans `src/features/account/`.
+
 ## Conséquences
 
 - Une remise à zéro ou une suppression ne se rattrape pas.

@@ -24,6 +24,11 @@ Chaque enfant choisit la couleur de son œuf à sa création (US-09). Les deux p
 - **Valeur par défaut `dragon`**, pour les enfants déjà enregistrés et pour un téléphone qui n'a pas encore rechargé l'app. C'est la seule valeur de jeu écrite en SQL ; un test vérifie qu'elle existe dans `game.ts`.
 - La migration s'applique avant la mise en ligne de l'app : la version précédente ignore la colonne, la nouvelle en a besoin.
 
+## Mise à jour : l'accueil et le premier plan
+
+- **Une carte par enfant** sur l'accueil (`ChildCard`) : la créature habillée de sa tenue, son stade, la jauge et les points restants avant le prochain stade.
+- **La liste est relue au retour au premier plan**, pour voir un enfant ajouté sur l'autre téléphone (logique dans `childrenStore`, voir [0025](0025-sync-stores.md)).
+
 ## Conséquences
 
 - Un enfant ne se renomme pas et ne se supprime pas en V1 : à faire dans Supabase si besoin.
