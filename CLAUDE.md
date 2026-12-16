@@ -18,29 +18,29 @@ Spec V1 (doc partagé) et backlog (`docs/backlog.md`) : travailler **une user st
 
 ## Stack
 
-- Next.js 16 (App Router), TypeScript strict, Tailwind CSS. Lire `AGENTS.md` et `node_modules/next/dist/docs/` avant d'utiliser une API Next.js (conventions changées).
+- Next.js 16 (App Router), TypeScript strict, Tailwind CSS. Lire `AGENTS.md` et `node_modules/next/dist/docs/` avant toute API Next.js (conventions changées).
 - Créature en SVG paramétrique animée en CSS ; Framer Motion seulement si le CSS ne suffit pas (ADR 0004).
 - Supabase : Auth par code à 6 chiffres (**pas de lien magique** : une PWA iOS ne partage pas la session de Safari), Postgres avec RLS, Realtime.
-- Vercel (Hobby), déployé depuis `main` : https://app-points.vercel.app (projet `app-points`). CLI : `npx vercel@latest <commande> --global-config C:\dev\.vercel-global` (jeton hors dépôt).
+- Vercel (Hobby), depuis `main` : https://app-points.vercel.app (projet `app-points`). CLI : `npx vercel@latest <commande> --global-config C:\dev\.vercel-global` (jeton hors dépôt).
 - Budget : 0 €. Aucun service payant ni dépendance à abonnement.
 
 ## Commandes
 
 ```bash
-npm run dev           # serveur local
+npm run dev
 npm run lint          # ESLint
 npm run typecheck     # next typegen + tsc --noEmit
-npm run format        # Prettier (écriture) ; format:check pour vérifier
+npm run format        # Prettier ; format:check pour vérifier
 npm test              # Vitest, couverture 100 % sur src/domain et les stores
 npm run test:e2e      # build puis Playwright (WebKit, iPhone) ; E2E_DEV=1 : serveur local
-npm run build         # build de production
+npm run build
 npm run check:config  # types, tests et e2e avec d'autres valeurs de jeu
-npx supabase migration new <nom>   # nouvelle migration SQL
+npx supabase migration new <nom>
 ```
 
-Une story n'est terminée que si toutes ces commandes passent. La CI (`.github/workflows/ci.yml`) les lance sur chaque pull request et bloque la fusion sur `main` si l'une échoue.
+Une story n'est terminée que si lint, typecheck, test, test:e2e, build et check:config passent. La CI (`.github/workflows/ci.yml`) les lance sur chaque PR et bloque la fusion si l'une échoue.
 
-Hook pre-commit (Husky) : refuse un `game.ts` aux valeurs de test, formate, corrige, vérifie les types. Ne jamais le contourner (`--no-verify`).
+Hook pre-commit : refuse un `game.ts` aux valeurs de test, formate, vérifie les types. Jamais de `--no-verify`.
 
 ## Structure
 
@@ -49,10 +49,12 @@ Trois couches indépendantes, frontières vérifiées par ESLint (`no-restricted
 ```
 src/domain/      # DOMAINE : fonctions pures, tests à côté, couverture 100 %
 src/data/        # DONNÉES : seul accès à Supabase, Zod aux frontières, Result (ADR 0024)
-src/app/         # INTERFACE : routes ; features/ et components/ (creature/, ui/, brand/)
+src/app/         # INTERFACE : routes Next.js
+src/features/    #   par fonctionnalité (give-points/, history/…)
+src/components/  #   creature/, ui/ (boutons, feuilles, jauges), brand/
 src/config/      # game.ts (valeurs de jeu), theme.ts (miroir dans globals.css), security.ts
 e2e/  scripts/  supabase/migrations/ (RLS incluse)  supabase/tests/ (PGlite)
-docs/adr/        # décisions, index README.md ; docs/reference/ : maquettes de la créature
+docs/adr/        # décisions, index README.md ; docs/reference/ : maquettes
 public/          # vide : manifeste et icônes générés par code (ADR 0002)
 ```
 
@@ -84,7 +86,7 @@ Détail des fonctionnalités dans les ADR (index : `docs/adr/README.md`) : créa
 1. Commencer en mode plan : fichiers touchés et étapes, attendre validation.
 2. Avancer par petites étapes, lint et types vérifiés à chacune.
 3. Terminer en listant les critères d'acceptation et comment chacun est satisfait.
-4. Proposer un ADR pour toute décision de conception.
+4. Si une décision de conception apparaît, la proposer pour ajout (ADR, et une ligne ici).
 5. Avant de déclarer la story terminée, lancer le subagent `qa-us` ; s'il rend « À CORRIGER », corriger puis le relancer jusqu'à « VALIDÉE ». Transmettre son rapport tel quel, sans le résumer ni le contourner.
 6. Travailler sur une branche `story/US-xx-nom`, puis fusionner par pull request avec la CI au vert. Jamais de commit direct sur `main`.
 7. Tester l'aperçu Vercel de chaque pull request sur iPhone (Safari connecté à Vercel) et lancer les e2e contre lui (`PLAYWRIGHT_BASE_URL`). Après la fusion, vérifier la production.
