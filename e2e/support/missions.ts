@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { MISSION_CATEGORY } from "../../src/features/history/historyLabels";
 import type { FakePoints } from "./points";
 import { MISSION_DURATIONS_MINUTES } from "../../src/config/game";
 
@@ -130,7 +131,7 @@ export async function fakeSupabaseMissions(
     if (Date.parse(mission.ends_at) <= Date.now()) return route.fulfill(raised("mission_expired"));
     const event = points.add({
       child_id: mission.child_id,
-      category_id: "mission",
+      category_id: MISSION_CATEGORY,
       reason: mission.title,
       points: mission.points,
       mission_id: mission.id,

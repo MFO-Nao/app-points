@@ -50,7 +50,8 @@ export function useChildMissions(childId: string) {
   const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
-  const [completeError, setCompleteError] = useState<string | null>(null);
+  // Tied to its mission: a message about a mission gone must not seem to speak of the next one.
+  const [completeError, setCompleteError] = useState<{ id: string; text: string } | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
   // Set at once, unlike state: a quick double tap must not launch or reward a mission twice.
@@ -97,7 +98,9 @@ export function useChildMissions(childId: string) {
     busy.current = false;
     setCompleting(false);
     // No point was given: the mission stays (unless it is gone), with a message.
-    if (!result.ok) return setCompleteError(MISSION_COMPLETE_MESSAGES[result.reason]);
+    if (!result.ok) {
+      return setCompleteError({ id: mission.id, text: MISSION_COMPLETE_MESSAGES[result.reason] });
+    }
     // The burst first holds the total where it was; the points are counted at once all the same.
     setBurst({ mission, totalBefore });
     earned(result.value);
@@ -142,7 +145,13 @@ export function useChildMissions(childId: string) {
     },
     completion: {
       busy: completing,
-      error: completeError,
+      /** Why the mission in the bubble gave no point. */
+      error: completeError && completeError.id === shown?.id ? completeError.text : null,
+      /** Why a mission that has left the bubble (done elsewhere, over, withdrawn) gave no point. */
+      notice:
+        completeError && !running.some(({ id }) => id === completeError.id)
+          ? completeError.text
+          : null,
       /** `totalBefore`: the child's total now, held on screen while the bubble bursts. */
       onComplete(totalBefore: number) {
         if (shown && !burst) void complete(shown, totalBefore);

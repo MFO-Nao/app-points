@@ -210,9 +210,9 @@ export default function CreatureScreen({ child }: { child: Child }) {
         onToggle={(id) => void toggle(id)}
         error={wardrobeError}
       />
-      {!missions.shown && missions.completion.error && (
+      {missions.completion.notice && (
         <p role="alert" className="text-danger text-center font-bold">
-          {missions.completion.error}
+          {missions.completion.notice}
         </p>
       )}
       <div className="mt-auto flex w-full flex-col gap-3">

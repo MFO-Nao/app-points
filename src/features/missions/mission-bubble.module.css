@@ -23,7 +23,10 @@
   height: 9px;
 }
 
-/* A mission done: the bubble swells, then bursts and vanishes, while confetti fly out of it. */
+/*
+ * A mission done: the bubble swells, then bursts and vanishes, while confetti fly out of it. As long
+ * as the creature's dance (creature.module.css).
+ */
 .burst {
   animation: burst 0.8s ease-in forwards;
 }

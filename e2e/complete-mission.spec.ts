@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { MISSION_CATEGORY } from "../src/features/history/historyLabels";
 import { MAX_POINTS_PER_GIFT, MISSION_DURATIONS_MINUTES, STAGES } from "../src/config/game";
 import { shortPointsText } from "../src/components/ui/pointsText";
 import { listening, signInToChild } from "./support/auth";
@@ -99,7 +100,7 @@ test("a mission done on the other phone leaves this one, and its points come", a
   const [mission] = fake.missions.list;
   const reward = fake.points.add({
     child_id: LEA.id,
-    category_id: "mission",
+    category_id: MISSION_CATEGORY,
     reason: mission.title,
     points: mission.points,
     mission_id: mission.id,
@@ -125,4 +126,32 @@ test("a mission worth enough to hatch the egg is celebrated after its burst", as
   await done(page).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(total(page)).toHaveText(shortPointsText(points));
+});
+
+test("a mission the other phone already did leaves with its message, not on the next one", async ({
+  page,
+}) => {
+  const fake = await signInToChild(page, {
+    missions: [
+      { child_id: LEA.id, title: "Ranger ta chambre", duration_minutes: SHORTEST },
+      { child_id: LEA.id, title: "Lire un livre", duration_minutes: LONGEST },
+    ],
+  });
+  const [first] = fake.missions.list;
+  // Done on the other phone, which this one has not heard yet.
+  fake.points.add({
+    child_id: LEA.id,
+    category_id: MISSION_CATEGORY,
+    reason: first.title,
+    points: first.points,
+    mission_id: first.id,
+  });
+  await done(page).click();
+
+  await expect(bubble(page)).toContainText("Lire un livre");
+  await expect(bubble(page).getByRole("alert")).toHaveCount(0);
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Cette mission est déjà accomplie" }),
+  ).toHaveText("Cette mission est déjà accomplie : ses points sont donnés.");
+  expect(fake.points.events).toHaveLength(1);
 });
