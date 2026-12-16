@@ -13,9 +13,14 @@ export default defineConfig({
     environment: "node",
     coverage: {
       provider: "v8",
-      include: ["src/domain/**/*.{ts,tsx}"],
-      exclude: ["src/domain/**/*.test.{ts,tsx}"],
-      // The domain layer must stay fully covered.
+      include: [
+        "src/domain/**/*.{ts,tsx}",
+        // The synchronisation of the children and the points, taken out of React (US-33).
+        "src/features/**/*Store.ts",
+        "src/features/sync/observable.ts",
+      ],
+      exclude: ["**/*.test.{ts,tsx}"],
+      // The domain layer and the synchronisation must stay fully covered.
       thresholds: {
         lines: 100,
         functions: 100,
