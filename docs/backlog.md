@@ -527,6 +527,114 @@ Règles et données :
 
 Hors périmètre : limite du nombre de dons par jour, bloquer une adresse IP, changer le code d'une famille.
 
+## Itération 11 · Maintenabilité
+
+Issue de l'audit de dette technique du 2026-12-16. Aucune de ces stories ne change ce que voient les parents et les enfants : l'app, ses écrans et ses règles de jeu restent identiques, et tous les tests existants passent sans changer ce qu'ils vérifient. Aucune nouvelle dépendance.
+
+### US-30 Accélérer la CI
+
+En tant que développeur, je veux une CI deux fois plus rapide, afin de fusionner sans attendre 11 minutes à chaque pull request.
+
+Mesure de départ (CI de `main`, 2026-12-15) : environ 11 minutes en une seule tâche, dont 130 s de tests unitaires, 159 s de tests e2e et 266 s de `check:config`.
+
+Les tests de la base :
+
+- Les tests `supabase/tests` ne rejouent plus toutes les migrations pour chaque test. La base est construite une fois par fichier et par mode de droits, puis chaque test repart d'une copie fraîche (`dumpDataDir` / `loadDataDir` de PGlite).
+- Chaque test part toujours d'une base vierge : aucun test ne dépend d'un autre.
+- `npm test` passe sous 45 s sur la CI. Le délai de 30 s ajouté en US-28 (`hookTimeout`) redevient inutile et est retiré.
+
+La CI :
+
+- Les contrôles tournent dans des tâches parallèles : qualité (format, lint, types, build), tests unitaires, tests e2e, `check:config`.
+- La fusion reste bloquée si une seule tâche échoue. Les règles de protection de `main` sont mises à jour avec les nouveaux noms de tâches.
+- La CI d'une pull request dure moins de 6 minutes du début à la fin.
+
+Hors périmètre : changer d'outil de test, payer des machines plus rapides, réduire le nombre de tests.
+
+### US-31 Stabiliser les tests e2e
+
+En tant que développeur, je veux des tests e2e qui passent du premier coup, afin qu'un échec signale toujours un vrai problème.
+
+Constat : la CI relance deux fois un test raté, ce qui masque les tests instables. Ont été vus instables en décembre 2026 : `reset` (« a failure is explained… », « the screen starts afresh… »), `delete-account` (« nothing is deleted without the word »), `children` (« … offers to try again », « the home page offers to try again… »), `species-demo`, `sync` et `wardrobe`.
+
+- La cause de chaque test instable est trouvée et corrigée dans le test, ou dans l'app si c'est elle qui est en tort. Pas de délai d'attente fixe ajouté (`waitForTimeout`), pas de test supprimé ni désactivé.
+- La CI signale tout test qui n'a réussi qu'au nouvel essai : le rapport le liste, et la tâche échoue (`failOnFlakyTests`). Les nouveaux essais restent permis en local.
+- La suite complète passe 5 fois de suite sans aucun nouvel essai, en CI comme en local (`CI=1`, build de production).
+- `npm run check:config` lancé sans `CI=1` utilise lui aussi le build de production, car le serveur de développement est trop lent pour les 10 workers.
+
+Hors périmètre : nouveaux tests de fonctionnalités, changer de navigateur de test.
+
+### US-32 Unifier la couche données
+
+En tant que développeur, je veux que les dépôts de `src/data` gèrent les erreurs de la même façon, afin d'ajouter une requête sans recopier la gestion des pannes.
+
+Constat : chaque dépôt a son type de résultat (`FamilyResult`, `ChildrenResult`, `PointsResult`…) et sa fonction `failureOf`, et recopie le même `try … catch` (une vingtaine de fois). Chaque écran recopie aussi les messages « Pas de connexion » et « Un problème est survenu ».
+
+Le code :
+
+- Un seul type `Result<T, F>` et un seul assistant de requête dans `src/data`. Il gère l'erreur réseau (statut 0 ou exception), l'erreur serveur, et la traduction des messages levés par les fonctions SQL en échecs connus de l'écran.
+- Les messages « réseau » et « inconnu » sont écrits une seule fois. Les messages propres à un écran restent à côté de lui.
+- Un test vérifie que chaque message d'erreur attendu par un dépôt (`family_full`, `too_many_attempts`, `too_many_children`…) est bien levé par une migration de `supabase/migrations`, et l'inverse. Un message renommé d'un seul côté fait échouer le test.
+
+Code hérité retiré :
+
+- `legacyLocalPoints` : les points gardés sur le téléphone avant US-10 ont déjà été effacés des deux iPhones.
+- La traduction de `family_not_found`, que la base ne lève plus depuis la migration de l'US-29.
+- Les noms des catégories de la V1 restent, car l'historique des anciens points les affiche.
+
+Règles et données :
+
+- Les messages affichés et le comportement en cas de panne ne changent pas : les tests e2e existants le prouvent.
+- La couverture de `src/data` ne baisse pas.
+
+Hors périmètre : changer de client Supabase, générer les types de la base.
+
+### US-33 Sortir la synchronisation des composants
+
+En tant que développeur, je veux tester la synchronisation des enfants et des points sans navigateur, afin de pouvoir la modifier sans crainte.
+
+Constat : `PointsProvider` et `ChildrenProvider` contiennent la logique la plus délicate de l'app : l'ordre des lectures, les réponses périmées, les sauvegardes de tenue enchaînées, Realtime, le retour au premier plan, et les nouveaux essais après une panne. Elle n'est testée que par les tests e2e, et trois règles ESLint y sont désactivées (`set-state-in-effect`).
+
+- Cette logique part dans des modules TypeScript sans React (par exemple `createPointsStore`, `createChildrenStore`), qui reçoivent les dépôts et l'horloge en paramètres.
+- Les providers React ne font plus que relier ces modules à l'interface.
+- Des tests unitaires avec une horloge simulée couvrent chaque cas décrit dans les commentaires actuels :
+  - une réponse ancienne n'efface pas des points plus récents ;
+  - des changements en rafale entraînent une seule lecture ;
+  - après une remise à zéro sur l'autre téléphone, les enfants sont relus avant les totaux ;
+  - une lecture en arrière-plan qui échoue garde l'affichage ;
+  - les tenues sont enregistrées dans l'ordre des touches.
+- Ces modules sont couverts à 100 %, comme `src/domain`.
+- Les désactivations `set-state-in-effect` disparaissent, ou chacune restante est justifiée par un commentaire.
+
+Hors périmètre : bibliothèque de gestion d'état, changer le comportement de la synchronisation.
+
+### US-34 Rendre `check:config` autonome
+
+En tant que développeur, je veux que la vérification des valeurs de jeu se maintienne seule, afin d'ajouter un accessoire ou un stade sans toucher au script.
+
+Constat : `scripts/check-config.mjs` contient une liste de 16 seuils de remplacement, à mettre à jour à la main à chaque accessoire ajouté. Il réécrit `game.ts` sur place, à l'aide d'expressions régulières que l'US-26 a déjà cassées (`satisfies`). Et il laisse un build compilé avec les valeurs de test.
+
+- Les valeurs de remplacement sont calculées à partir de celles de `game.ts` : même nombre d'entrées, ordre gardé, toutes différentes des valeurs réelles. Ajouter ou retirer un accessoire ou un stade ne demande aucun changement du script.
+- Si le format de `game.ts` empêche le remplacement, le script échoue avec un message clair, avant de lancer les tests.
+- `game.ts` est remis en place même si le script est interrompu. Le hook pre-commit refuse un `game.ts` qui contient encore les valeurs de test.
+- À la fin, le build de production est refait avec les vraies valeurs, ou supprimé.
+- Le script garde la même preuve qu'aujourd'hui : types, tests unitaires et tests e2e passent avec d'autres valeurs.
+
+Hors périmètre : changer les vraies valeurs du jeu, rendre le jeu réglable sans nouveau déploiement.
+
+### US-35 Alléger CLAUDE.md
+
+En tant que développeur, je veux un CLAUDE.md court, afin que les règles importantes ne se perdent pas dans le détail des fonctionnalités.
+
+Constat : CLAUDE.md pèse 14 Ko et grossit à chaque story. Les paragraphes Créature, Enfants, Points… répètent les ADR, et risquent de les contredire avec le temps.
+
+- CLAUDE.md garde : le produit, les règles du jeu, la stack, les commandes, la structure, les conventions, le design et la façon de travailler.
+- Le détail de chaque fonctionnalité est remplacé par une ligne qui renvoie à son ADR. Une information présente seulement dans CLAUDE.md est d'abord ajoutée à l'ADR concerné.
+- CLAUDE.md fait moins de 7 Ko. Aucune règle n'est perdue, ce qui se vérifie en comparant les deux versions.
+- Un index des ADR (`docs/adr/README.md`) liste chaque décision en une ligne.
+
+Hors périmètre : réécrire les ADR, changer les règles.
+
 ## Référence : seuils
 
 | Seuil | Événement                 |
