@@ -27,7 +27,14 @@ Les parents veulent proposer à un enfant une action précise, avec un délai et
 - Une mission accomplie ne compte plus dans le plafond de 20 de la base.
 - À l'écran, la bulle éclate en confettis et la créature danse (l'œuf se balance) pendant que le total affiché attend la fin de l'éclatement. Les points sont pourtant comptés tout de suite dans le store des points, ce qui évite de les compter deux fois si Realtime les annonce entre-temps. Avec « Réduire les animations », la bulle s'efface simplement.
 
+### Laisser passer le temps (US-38)
+
+- Une mission a trois états, tous **dérivés** de son heure de fin et de ses points (`missionStatus` dans `src/domain/mission.ts`) : en cours, accomplie, passée. Aucune tâche planifiée : une mission passe même si aucun téléphone n'est ouvert, et la base refuse de l'accomplir dès son heure de fin, même depuis un téléphone en retard.
+- Chaque téléphone relit l'heure juste après la fin d'une mission (`useNow`), en plus de toutes les 10 secondes : les deux téléphones montrent la mission passée au même moment.
+- La bulle se dégonfle doucement et dit « Le temps est passé ». Aucun point ne bouge, et l'interface ne parle jamais d'échec. La mission passée garde sa bulle, sous la créature si une autre est en cours, jusqu'à ce qu'un parent la ferme ou la relance. Elle ne compte plus dans le maximum.
+- « Fermer » supprime la mission, comme « Retirer ». `relaunch_mission(id)` la relance : mêmes texte, points et durée, à partir de maintenant, au nom du parent qui relance. La fonction refuse une mission encore en cours (l'autre téléphone l'a relancée), accomplie ou fermée, et respecte le plafond de la base ; l'écran respecte le maximum du jeu. Une relance arrive sur l'autre téléphone par Realtime (`UPDATE` sur `missions`).
+
 ## Conséquences
 
 - Le temps restant est relu toutes les 10 secondes et au retour au premier plan (`useNow`).
-- Une mission vit tant que son enfant existe ; les missions terminées restent en base, la lecture se limite aux 100 dernières.
+- Une mission vit tant que son enfant existe ou qu'un parent ne la ferme pas ; les missions accomplies restent en base, la lecture se limite aux 100 qui finissent le plus tard.
