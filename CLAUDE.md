@@ -87,6 +87,6 @@ Détail des fonctionnalités dans les ADR (index : `docs/adr/README.md`) : créa
 2. Avancer par petites étapes, lint et types vérifiés à chacune.
 3. Terminer en listant les critères d'acceptation et comment chacun est satisfait.
 4. Si une décision de conception apparaît, la proposer pour ajout (ADR, et une ligne ici).
-5. Avant de déclarer la story terminée, lancer le subagent `qa-us` ; s'il rend « À CORRIGER », corriger puis le relancer jusqu'à « VALIDÉE ». Transmettre son rapport tel quel, sans le résumer ni le contourner.
+5. Avant de déclarer la story terminée, lancer le subagent `qa-us`, limité au périmètre de la story (la recette complète est faite avant lui et par la CI) ; s'il rend « À CORRIGER », corriger puis le relancer jusqu'à « VALIDÉE ». Transmettre son rapport tel quel, sans le résumer ni le contourner.
 6. Travailler sur une branche `story/US-xx-nom`, puis fusionner par pull request avec la CI au vert. Jamais de commit direct sur `main`.
 7. Tester l'aperçu Vercel de chaque pull request sur iPhone (Safari connecté à Vercel) et lancer les e2e contre lui (`PLAYWRIGHT_BASE_URL`). Après la fusion, vérifier la production.
