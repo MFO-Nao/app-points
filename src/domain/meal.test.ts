@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MEAL_FULL_MINUTES } from "@/config/game";
-import { fullUntil, isFull, lastMealAt } from "./meal";
+import { MAX_VISIBLE_POOPS, MEAL_FULL_MINUTES, POOP_DELAY_MINUTES } from "@/config/game";
+import { fullUntil, isFull, lastMealAt, nextPoopAt, poopAt, visiblePoops } from "./meal";
 
 const LEA = "lea";
 const TOM = "tom";
@@ -34,5 +34,46 @@ describe("isFull", () => {
 
   it("is hungry when it never ate", () => {
     expect(isFull(null, at(0), MEAL_FULL_MINUTES)).toBe(false);
+  });
+});
+
+const DELAY = POOP_DELAY_MINUTES;
+const meal = (id: string, minutes: number, cleaned = false, childId = LEA) => ({
+  id,
+  childId,
+  eatenAt: at(minutes),
+  cleaned,
+});
+const ids = (meals: { id: string }[]) => meals.map(({ id }) => id);
+
+describe("visiblePoops", () => {
+  it("shows a poop from the delay after the meal, not before", () => {
+    const meals = [meal("a", 0)];
+    expect(poopAt(at(0), DELAY)).toEqual(at(DELAY));
+    expect(visiblePoops(meals, LEA, at(DELAY - 1), DELAY, MAX_VISIBLE_POOPS)).toEqual([]);
+    expect(ids(visiblePoops(meals, LEA, at(DELAY), DELAY, MAX_VISIBLE_POOPS))).toEqual(["a"]);
+  });
+
+  it("hides a cleaned poop, and the poops of other children", () => {
+    const meals = [meal("a", 0, true), meal("b", 1, false, TOM), meal("c", 2)];
+    expect(ids(visiblePoops(meals, LEA, at(DELAY + 5), DELAY, MAX_VISIBLE_POOPS))).toEqual(["c"]);
+  });
+
+  it("shows the oldest poops first, the most at once", () => {
+    const meals = [meal("d", 30), meal("a", 0), meal("c", 20), meal("b", 10), meal("e", 40)];
+    const now = at(DELAY + 40);
+    expect(ids(visiblePoops(meals, LEA, now, DELAY, 2))).toEqual(["a", "b"]);
+    expect(visiblePoops(meals, LEA, now, DELAY, MAX_VISIBLE_POOPS)).toHaveLength(
+      Math.min(MAX_VISIBLE_POOPS, meals.length),
+    );
+  });
+});
+
+describe("nextPoopAt", () => {
+  it("is when the next poop on its way appears, or null", () => {
+    const meals = [meal("a", 0), meal("b", 30), meal("c", 10), meal("d", 20, true)];
+    expect(nextPoopAt(meals, LEA, at(DELAY), DELAY)).toEqual(at(DELAY + 10));
+    expect(nextPoopAt(meals, LEA, at(DELAY + 30), DELAY)).toBeNull();
+    expect(nextPoopAt([meal("e", 0, false, TOM)], LEA, at(0), DELAY)).toBeNull();
   });
 });
