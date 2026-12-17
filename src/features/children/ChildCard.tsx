@@ -7,19 +7,35 @@ import type { Child } from "@/data/childrenRepository";
 import { runningCountText } from "@/domain/mission";
 import { isAboutToHatch, progressFor } from "@/domain/progress";
 import { wornAccessories } from "@/domain/wardrobe";
+import { POOP } from "@/features/care/poopDrawing";
 
 type ChildCardProps = {
   child: Child;
   total: number;
   /** How many missions the child has running. */
   missions: number;
+  /** A poop waits by the creature, to be cleaned (US-40). */
+  poop?: boolean;
 };
 
+/** The little poop of the card: a reminder, never a reproach. */
+const POOP_ICON = (
+  <svg viewBox="0 0 60 56" aria-hidden="true" className="h-6 w-6" data-testid="poop-waiting">
+    <path
+      d={POOP.path}
+      fill={POOP.body}
+      stroke={POOP.dark}
+      strokeWidth="3"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 /**
- * A child at a glance on the home page: creature in its outfit, stage, gauge to the next one, and
- * the missions running.
+ * A child at a glance on the home page: creature in its outfit, stage, gauge to the next one, the
+ * missions running, and a little poop when one waits.
  */
-export default function ChildCard({ child, total, missions }: ChildCardProps) {
+export default function ChildCard({ child, total, missions, poop = false }: ChildCardProps) {
   const { stage, next, pointsToNext, ratio } = progressFor(total, STAGES);
   const palette = PALETTES.find((candidate) => candidate.id === child.color);
   const worn = wornAccessories(child.accessories, total, ACCESSORIES).map(({ id }) => id);
@@ -27,13 +43,16 @@ export default function ChildCard({ child, total, missions }: ChildCardProps) {
     ? `Encore ${shortPointsText(pointsToNext)} avant ${next.label}`
     : "Forme finale";
   const running = missions > 0 ? runningCountText(missions) : null;
+  // An egg has no poop.
+  const poopWaits = poop && stage.id !== "egg";
 
   return (
     <Link
       href={`/enfants/${child.id}`}
-      aria-label={`${child.firstName}, ${stage.label.toLowerCase()}, ${pointsText(total)}. ${remaining}${running ? `. ${running}` : ""}`}
-      className="flex min-h-11 flex-col items-center gap-1 rounded-3xl bg-white px-3 pt-3 pb-4 active:scale-[0.98]"
+      aria-label={`${child.firstName}, ${stage.label.toLowerCase()}, ${pointsText(total)}. ${remaining}${running ? `. ${running}` : ""}${poopWaits ? ". Un caca à nettoyer" : ""}`}
+      className="relative flex min-h-11 flex-col items-center gap-1 rounded-3xl bg-white px-3 pt-3 pb-4 active:scale-[0.98]"
     >
+      {poopWaits && <span className="absolute top-2 right-3">{POOP_ICON}</span>}
       <Creature
         stage={stage.id}
         species={child.species}

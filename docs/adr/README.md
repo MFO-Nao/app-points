@@ -31,4 +31,4 @@ Une note courte par décision structurante. Une décision remplacée reste list�
 | [0025](0025-sync-stores.md)             | Synchronisation des enfants et des points hors de React, testée avec une horloge simulée   |
 | [0026](0026-check-config-autonomous.md) | `check:config` calcule ses valeurs et remet toujours `game.ts` en place                    |
 | [0027](0027-missions.md)                | Missions : fin fixée par la base, état dérivé de l'heure, jamais de points retirés         |
-| [0028](0028-care.md)                    | Soins : repas fixés par la base, « repue » dérivé de l'heure, aucun point en jeu           |
+| [0028](0028-care.md)                    | Soins : repas et cacas dérivés de l'heure, nettoyage noté une fois, aucun point en jeu     |

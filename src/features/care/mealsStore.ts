@@ -1,4 +1,10 @@
-import type { FeedFailure, Meal, MealsChange, MealsRepository } from "@/data/mealsRepository";
+import type {
+  CleanFailure,
+  FeedFailure,
+  Meal,
+  MealsChange,
+  MealsRepository,
+} from "@/data/mealsRepository";
 import type { DataFailure, Result } from "@/data/result";
 import { observable, realClock, type Clock, type Observable } from "@/features/sync/observable";
 
@@ -24,10 +30,15 @@ export type MealsSync = Observable<MealsState> & {
    * still full (the other phone fed it first), the meals are read again.
    */
   feed(childId: string): Promise<Result<Meal, FeedFailure>>;
+  /**
+   * Cleans the poop of a meal; once saved, the meal is cleaned. When the database finds it cleaned
+   * already, or gone, the meals are read again.
+   */
+  clean(mealId: string): Promise<Result<Meal, CleanFailure>>;
 };
 
 type Options = {
-  repository: Pick<MealsRepository, "listMeals" | "feed" | "watchMeals">;
+  repository: Pick<MealsRepository, "listMeals" | "feed" | "cleanPoop" | "watchMeals">;
   clock?: Clock;
 };
 
@@ -50,6 +61,14 @@ export function createMealsStore({ repository, clock = realClock }: Options): Me
     // A background read that fails keeps the meals on screen: the next change will try again.
     store.set((current) =>
       silent && current.status === "ready" ? current : { status: "failed", reason: result.reason },
+    );
+  }
+
+  /** Changes the meals on screen, when they are there; a read on its way then shows nothing. */
+  function update(change: (meals: readonly Meal[]) => readonly Meal[]) {
+    latest++;
+    store.set((current) =>
+      current.status === "ready" ? { status: "ready", meals: change(current.meals) } : current,
     );
   }
 
@@ -80,18 +99,21 @@ export function createMealsStore({ repository, clock = realClock }: Options): Me
       const result = await repository.feed(childId);
       if (result.ok) {
         const saved = result.value;
-        latest++;
         // Realtime may have brought it already.
-        store.set((current) =>
-          current.status === "ready"
-            ? {
-                status: "ready",
-                meals: [saved, ...current.meals.filter(({ id }) => id !== saved.id)],
-              }
-            : current,
-        );
+        update((meals) => [saved, ...meals.filter(({ id }) => id !== saved.id)]);
       } else if (result.reason === "full") {
         // This phone was behind: the other one fed the creature first.
+        await load(true);
+      }
+      return result;
+    },
+    async clean(mealId) {
+      const result = await repository.cleanPoop(mealId);
+      if (result.ok) {
+        const cleaned = result.value;
+        update((meals) => meals.map((meal) => (meal.id === mealId ? cleaned : meal)));
+      } else if (result.reason === "cleaned" || result.reason === "gone") {
+        // This phone was behind: the other one cleaned it, or the child is gone.
         await load(true);
       }
       return result;

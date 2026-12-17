@@ -26,3 +26,50 @@ export function fullUntil(eatenAt: Date, fullMinutes: number): Date {
 export function isFull(lastMeal: Date | null, now: Date, fullMinutes: number): boolean {
   return lastMeal !== null && fullUntil(lastMeal, fullMinutes).getTime() > now.getTime();
 }
+
+/** A meal as the poops are read from it: when it was eaten, and whether its poop was cleaned. */
+export type DigestedMeal = { id: string; childId: string; eatenAt: Date; cleaned: boolean };
+
+/** When the poop of a meal eaten at `eatenAt` appears. */
+export function poopAt(eatenAt: Date, delayMinutes: number): Date {
+  return new Date(eatenAt.getTime() + delayMinutes * MINUTE_MS);
+}
+
+/**
+ * The poops a creature shows at `now` (US-40): one for each meal eaten at least `delayMinutes` ago
+ * and not cleaned yet, the oldest first, `max` at most. Read from the meals' times, never stored:
+ * a poop appears even when no phone is open.
+ */
+export function visiblePoops<M extends DigestedMeal>(
+  meals: readonly M[],
+  childId: string,
+  now: Date,
+  delayMinutes: number,
+  max: number,
+): M[] {
+  return meals
+    .filter(
+      (meal) =>
+        meal.childId === childId &&
+        !meal.cleaned &&
+        poopAt(meal.eatenAt, delayMinutes).getTime() <= now.getTime(),
+    )
+    .sort((a, b) => a.eatenAt.getTime() - b.eatenAt.getTime())
+    .slice(0, max);
+}
+
+/** When the next poop of the creature appears after `now`, or null if none is on its way. */
+export function nextPoopAt(
+  meals: readonly DigestedMeal[],
+  childId: string,
+  now: Date,
+  delayMinutes: number,
+): Date | null {
+  let next: Date | null = null;
+  for (const meal of meals) {
+    if (meal.childId !== childId || meal.cleaned) continue;
+    const at = poopAt(meal.eatenAt, delayMinutes);
+    if (at.getTime() > now.getTime() && (!next || at.getTime() < next.getTime())) next = at;
+  }
+  return next;
+}

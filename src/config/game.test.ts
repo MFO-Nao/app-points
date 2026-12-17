@@ -8,9 +8,11 @@ import {
   MAX_POINTS_PER_GIFT,
   MEAL_FULL_MINUTES,
   MAX_RUNNING_MISSIONS,
+  MAX_VISIBLE_POOPS,
   MISSION_DURATIONS_MINUTES,
   PALETTES,
   PAST_CATEGORIES,
+  POOP_DELAY_MINUTES,
   SLOTS,
   SPECIES,
   STAGES,
@@ -127,5 +129,16 @@ describe("game config", () => {
     expect(Number.isInteger(MEAL_FULL_MINUTES)).toBe(true);
     expect(MEAL_FULL_MINUTES).toBeGreaterThan(0);
     expect(MEAL_FULL_MINUTES).toBeLessThanOrEqual(24 * 60);
+  });
+
+  it("brings a poop some whole minutes after each meal", () => {
+    expect(Number.isInteger(POOP_DELAY_MINUTES)).toBe(true);
+    expect(POOP_DELAY_MINUTES).toBeGreaterThan(0);
+  });
+
+  it("shows at least one poop at once, and never more than fit around the creature", () => {
+    expect(Number.isInteger(MAX_VISIBLE_POOPS)).toBe(true);
+    expect(MAX_VISIBLE_POOPS).toBeGreaterThan(0);
+    expect(MAX_VISIBLE_POOPS).toBeLessThanOrEqual(4);
   });
 });

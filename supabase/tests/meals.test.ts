@@ -129,6 +129,7 @@ describe.each(GRANT_MODES)("meals on a Supabase project with %s default grants",
     for (const query of [
       "insert into meals (child_id) values ($1)",
       "update meals set eaten_at = now() - interval '1 day' where child_id = $1",
+      "update meals set cleaned_at = now() where child_id = $1",
       "delete from meals where child_id = $1",
     ]) {
       await expect(as(db, ALICE, (tx) => tx.query(query, [lea]))).rejects.toThrow(
@@ -144,6 +145,24 @@ describe.each(GRANT_MODES)("meals on a Supabase project with %s default grants",
     expect(await db.query("select child_id from meals")).toMatchObject({
       rows: [{ child_id: tom }],
     });
+  });
+
+  it("cleans a poop once, from either phone, never another family's", async () => {
+    await feed(ALICE, lea);
+    const meal = await db.query<{ id: string }>("select id from meals where child_id = $1", [lea]);
+    const clean = (userId: string | null) =>
+      as(db, userId, async (tx) => {
+        const { rows } = await tx.query<{ cleaned_now: boolean }>(
+          "select cleaned_at = now() as cleaned_now from public.clean_poop($1)",
+          [meal.rows[0].id],
+        );
+        return rows[0];
+      });
+    await expect(clean(CAROL)).rejects.toThrow(/meal_gone/);
+    await expect(clean(DAVE)).rejects.toThrow(/meal_gone/);
+    await expect(clean(null)).rejects.toThrow(/permission denied/);
+    expect(await clean(BOB)).toEqual({ cleaned_now: true });
+    await expect(clean(ALICE)).rejects.toThrow(/poop_cleaned/);
   });
 
   it("is published to Realtime", async () => {

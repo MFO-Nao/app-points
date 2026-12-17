@@ -156,3 +156,12 @@ export const MAX_RUNNING_MISSIONS = 3;
  * minute and a day (see the meals migration).
  */
 export const MEAL_FULL_MINUTES = 120;
+
+/**
+ * How long after each meal a little poop appears by the creature, in minutes (US-40). It is read
+ * from the meal's time, so it appears even when no phone is open.
+ */
+export const POOP_DELAY_MINUTES = 180;
+
+/** The most poops shown at once by a creature: they stand on either side of it, never over it. */
+export const MAX_VISIBLE_POOPS = 3;

@@ -33,7 +33,10 @@ export default function MealsProvider({ children }: { children: ReactNode }) {
     };
   }, [sync, family.id]);
 
-  const store = useMemo(() => ({ state, reload: sync.reload, feed: sync.feed }), [state, sync]);
+  const store = useMemo(
+    () => ({ state, reload: sync.reload, feed: sync.feed, clean: sync.clean }),
+    [state, sync],
+  );
 
   return <MealsContext value={store}>{children}</MealsContext>;
 }

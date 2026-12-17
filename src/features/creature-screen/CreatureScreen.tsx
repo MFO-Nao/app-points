@@ -23,8 +23,10 @@ import { isAboutToHatch, progressFor, stagesToCelebrate } from "@/domain/progres
 import { toggleAccessory, wornAccessories } from "@/domain/wardrobe";
 import { useChildren } from "@/features/children/ChildrenContext";
 import CareRow from "@/features/care/CareRow";
-import { ateText } from "@/features/care/careMessages";
+import { ateText, cleanedText } from "@/features/care/careMessages";
+import Poops from "@/features/care/Poops";
 import { useFeeding } from "@/features/care/useFeeding";
+import { usePoops } from "@/features/care/usePoops";
 import AccessoryCelebration from "@/features/celebration/AccessoryCelebration";
 import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
 import GivePointsSheet from "@/features/give-points/GivePointsSheet";
@@ -64,13 +66,20 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const creature = useRef<CreatureHandle>(null);
   // Set at once, unlike state: a quick double tap must not give the points twice.
   const sendingNow = useRef(false);
-  // What VoiceOver reads once the creature has eaten (a new key reads it again).
-  const [ate, setAte] = useState<{ key: string; text: string } | null>(null);
+  // What VoiceOver reads once the creature has eaten or a poop is cleaned (a new key reads it again).
+  const [said, setSaid] = useState<{ key: number; text: string } | null>(null);
+  const say = (text: string) => setSaid((last) => ({ key: (last?.key ?? 0) + 1, text }));
   const food = SPECIES.find(({ id }) => id === child.species)?.food;
-  const feeding = useFeeding(child.id, (meal) => {
+  const feeding = useFeeding(child.id, () => {
     if (food) creature.current?.eat(food);
     playSound("crunch");
-    setAte({ key: meal.id, text: ateText(child.firstName) });
+    say(ateText(child.firstName));
+  });
+  // A poop cleaned: the creature jumps with joy, with hearts.
+  const poops = usePoops(child.id, () => {
+    creature.current?.react();
+    playSound("bubbles");
+    say(cleanedText(child.firstName));
   });
 
   // The creature celebrates every rise of the total, whichever phone gave the points. While a
@@ -192,17 +201,28 @@ export default function CreatureScreen({ child }: { child: Child }) {
           onBurstEnd={missions.completion.onBurstEnd}
         />
       )}
-      <Creature
-        ref={creature}
-        stage={hatching ? EGG.id : stage.id}
-        species={child.species}
-        color={child.color}
-        accessories={worn}
-        cracked={hatching || isAboutToHatch(total ?? 0, STAGES, EGG_CRACK_RATIO)}
-        onTouch={() => playSound("tap")}
-        interactive
-        className="w-full max-w-xs"
-      />
+      <div className="relative w-full max-w-xs">
+        <Creature
+          ref={creature}
+          stage={hatching ? EGG.id : stage.id}
+          species={child.species}
+          color={child.color}
+          accessories={worn}
+          cracked={hatching || isAboutToHatch(total ?? 0, STAGES, EGG_CRACK_RATIO)}
+          onTouch={() => playSound("tap")}
+          interactive
+          className="w-full"
+        />
+        {/* An egg is never fed, so has no poop; a hatching shows none either. */}
+        {stage.id !== EGG.id && !hatching && (
+          <Poops poops={poops.poops} onClean={poops.clean} onGone={poops.gone} />
+        )}
+      </div>
+      {poops.error && (
+        <p role="alert" className="text-danger text-center font-bold">
+          {poops.error}
+        </p>
+      )}
       <OtherMissions missions={missions.others} now={missions.now} onShow={missions.show} />
       <section aria-label="Progression" className="flex w-full flex-col gap-2">
         <p className="flex items-baseline justify-between">
@@ -232,7 +252,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
         />
       )}
       <p role="status" className="sr-only">
-        {ate && <span key={ate.key}>{ate.text}</span>}
+        {said && <span key={said.key}>{said.text}</span>}
       </p>
       <Wardrobe
         childName={child.firstName}

@@ -6,6 +6,7 @@ import type { Meal } from "@/data/mealsRepository";
 import { fullUntil, isFull, lastMealAt } from "@/domain/meal";
 import { useNow } from "@/features/missions/useNow";
 import { FEED_MESSAGES } from "./careMessages";
+import { digestedMeals } from "./digested";
 import { useMeals } from "./MealsContext";
 
 /**
@@ -14,10 +15,7 @@ import { useMeals } from "./MealsContext";
  */
 export function useFeeding(childId: string, onEaten: (meal: Meal) => void) {
   const { state, reload, feed: feedChild } = useMeals();
-  const meals =
-    state.status === "ready"
-      ? state.meals.map(({ childId, eatenAt }) => ({ childId, eatenAt: new Date(eatenAt) }))
-      : [];
+  const meals = digestedMeals(state);
   const last = lastMealAt(meals, childId);
   // Read again right when the full time is over, so « Nourrir » comes back on every phone at once.
   const now = useNow(last && fullUntil(last, MEAL_FULL_MINUTES));

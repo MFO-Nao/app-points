@@ -49,7 +49,8 @@ function numberOf(node, name) {
 
 /**
  * game.ts with other values: every threshold of STAGES and ACCESSORIES, the most and the first
- * points of a gift, the egg crack ratio, the mission durations, the most missions running and how long a creature stays full. Throws a clear error when the file has another shape.
+ * points of a gift, the egg crack ratio, the mission durations, the most missions running, how long a creature stays full, when a poop
+ * appears and the most poops shown. Throws a clear error when the file has another shape.
  */
 export function retune(source, fileName = "game.ts") {
   const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);
@@ -156,7 +157,22 @@ export function retune(source, fileName = "game.ts") {
   const otherFull = otherThreshold(full);
   replace(unwrap(find("MEAL_FULL_MINUTES")), String(otherFull));
 
+  // When a poop appears: another number of minutes, at least 5 like the durations.
+  const poop = numberOf(find("POOP_DELAY_MINUTES"), "POOP_DELAY_MINUTES");
+  if (!Number.isInteger(poop) || poop < 5) {
+    throw new RetuneError("POOP_DELAY_MINUTES must be a whole number, 5 or more");
+  }
+  const otherPoop = otherThreshold(poop);
+  replace(unwrap(find("POOP_DELAY_MINUTES")), String(otherPoop));
+
+  // The most poops shown: one less, or one more when there is only one.
+  const poops = numberOf(find("MAX_VISIBLE_POOPS"), "MAX_VISIBLE_POOPS");
+  const otherPoops = poops > 1 ? poops - 1 : poops + 1;
+  replace(unwrap(find("MAX_VISIBLE_POOPS")), String(otherPoops));
+
   Object.assign(changes, {
+    POOP_DELAY_MINUTES: otherPoop,
+    MAX_VISIBLE_POOPS: otherPoops,
     MEAL_FULL_MINUTES: otherFull,
     MAX_RUNNING_MISSIONS: otherRunning,
     MAX_POINTS_PER_GIFT: otherMax,
