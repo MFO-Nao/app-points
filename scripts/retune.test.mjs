@@ -13,6 +13,7 @@ const game = ({
   crack = "2 / 3",
   durations = "30, 60",
   running = "3",
+  full = "120",
 } = {}) => `
 export const STAGES = [${stages
   .split(", ")
@@ -27,6 +28,7 @@ export const MAX_POINTS_PER_GIFT = ${max};
 export const DEFAULT_POINTS_PER_GIFT = ${first};
 export const MISSION_DURATIONS_MINUTES = [${durations}] as const;
 export const MAX_RUNNING_MISSIONS = ${running};
+export const MEAL_FULL_MINUTES = ${full};
 `;
 
 describe("retune", () => {
@@ -89,6 +91,13 @@ describe("retune", () => {
     }
   });
 
+  it("keeps a creature full for another number of minutes", () => {
+    expect(retune(game({ full: "120" })).changes.MEAL_FULL_MINUTES).toBe(otherThreshold(120));
+    expect(retune(GAME).changes.MEAL_FULL_MINUTES).not.toBe(
+      Number(/MEAL_FULL_MINUTES = (\d+)/.exec(GAME)[1]),
+    );
+  });
+
   it("fails clearly when the file has another shape", () => {
     const cases = [
       [game().replace("export const STAGES", "export const LEVELS"), "STAGES not found"],
@@ -109,6 +118,7 @@ describe("retune", () => {
         "MISSION_DURATIONS_MINUTES[1] must be a whole number, 5 or more",
       ],
       [game({ running: "count" }), "MAX_RUNNING_MISSIONS must be a plain number"],
+      [game({ full: "4" }), "MEAL_FULL_MINUTES must be a whole number, 5 or more"],
     ];
     for (const [source, message] of cases) {
       expect(() => retune(source), message).toThrow(RetuneError);
