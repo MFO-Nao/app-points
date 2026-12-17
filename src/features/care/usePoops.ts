@@ -73,8 +73,6 @@ export function usePoops(childId: string, onCleaned: () => void) {
 
   return {
     poops: shown,
-    /** How many poops wait to be cleaned, for VoiceOver and the home card. */
-    count: visible.length,
     error,
     clean: (id: string, slot: number) => void cleanPoop(id, slot),
     /** A poop has spun away. */

@@ -1,11 +1,10 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { POOP } from "./poopDrawing";
 import styles from "./poop.module.css";
 import type { ShownPoop } from "./usePoops";
 
-const BROWN = "#a06a43";
-const DARK_BROWN = "#6b4226";
 const SHADOW = "#888780";
 const STINK = "#8b8a82";
 const SPARK = "#fac775";
@@ -43,16 +42,16 @@ function PoopDrawing({ leaving, onGone }: { leaving: boolean; onGone: () => void
       >
         <ellipse cx="30" cy="52" rx="22" ry="3.5" fill={SHADOW} opacity="0.2" />
         <path
-          d="M8,50 C2,50 2,38 12,37 C8,30 16,24 22,26 C20,18 28,12 34,16 C33,8 42,6 44,14 C50,16 50,24 46,27 C54,28 56,38 50,40 C58,42 58,50 52,50Z"
-          fill={BROWN}
-          stroke={DARK_BROWN}
+          d={POOP.path}
+          fill={POOP.body}
+          stroke={POOP.dark}
           strokeWidth="2.4"
           strokeLinejoin="round"
         />
         <path
           d="M14,44 C22,46 38,46 48,44 M18,33 C26,35 36,35 44,33 M27,22 C31,23 36,23 40,21"
           fill="none"
-          stroke={DARK_BROWN}
+          stroke={POOP.dark}
           strokeWidth="2"
           strokeLinecap="round"
           opacity="0.55"

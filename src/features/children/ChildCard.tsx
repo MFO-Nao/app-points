@@ -7,6 +7,7 @@ import type { Child } from "@/data/childrenRepository";
 import { runningCountText } from "@/domain/mission";
 import { isAboutToHatch, progressFor } from "@/domain/progress";
 import { wornAccessories } from "@/domain/wardrobe";
+import { POOP } from "@/features/care/poopDrawing";
 
 type ChildCardProps = {
   child: Child;
@@ -21,9 +22,9 @@ type ChildCardProps = {
 const POOP_ICON = (
   <svg viewBox="0 0 60 56" aria-hidden="true" className="h-6 w-6" data-testid="poop-waiting">
     <path
-      d="M8,50 C2,50 2,38 12,37 C8,30 16,24 22,26 C20,18 28,12 34,16 C33,8 42,6 44,14 C50,16 50,24 46,27 C54,28 56,38 50,40 C58,42 58,50 52,50Z"
-      fill="#a06a43"
-      stroke="#6b4226"
+      d={POOP.path}
+      fill={POOP.body}
+      stroke={POOP.dark}
       strokeWidth="3"
       strokeLinejoin="round"
     />
