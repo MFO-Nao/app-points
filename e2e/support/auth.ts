@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { fakeSupabaseChildren, LEA, type FakeChild, type FakeChildren } from "./children";
 import { EXISTING_FAMILY, fakeSupabaseFamily, type FakeAccount, type FakeFamily } from "./family";
+import { fakeSupabaseMeals, type FakeMeal, type FakeMeals } from "./meals";
 import { fakeSupabaseMissions, type FakeMission, type FakeMissions } from "./missions";
 import { fakeSupabasePoints, type FakePointEvent, type FakePoints } from "./points";
 import { fakeSupabaseRealtime, type FakeRealtime } from "./realtime";
@@ -47,18 +48,20 @@ export type FakeAuth = {
   children: FakeChildren;
   points: FakePoints;
   missions: FakeMissions;
+  meals: FakeMeals;
   realtime: FakeRealtime;
 };
 
 /**
- * What the fake Supabase holds: the parent's family (null for none), its children, points and
- * missions.
+ * What the fake Supabase holds: the parent's family (null for none), its children, points,
+ * missions and meals.
  */
 export type FakeData = {
   family?: FakeFamily | null;
   children?: FakeChild[];
   points?: FakePointEvent[];
   missions?: FakeMission[];
+  meals?: FakeMeal[];
 };
 
 /**
@@ -73,6 +76,7 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
   const children = await fakeSupabaseChildren(page, data.children ?? [LEA]);
   const points = await fakeSupabasePoints(page, user.id, data.points);
   const missions = await fakeSupabaseMissions(page, points, data.missions);
+  const meals = await fakeSupabaseMeals(page, data.meals);
   const realtime = await fakeSupabaseRealtime(page);
   const fake: FakeAuth = {
     codeRequests: [],
@@ -81,6 +85,7 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
     children,
     points,
     missions,
+    meals,
     realtime,
   };
   await page.route("**/rest/v1/rpc/reset_family*", (route) => {
@@ -88,6 +93,7 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
     children.list.length = 0;
     points.events.length = 0;
     missions.list.length = 0;
+    meals.list.length = 0;
     return route.fulfill({ status: 204 });
   });
   await page.route("**/auth/v1/otp*", async (route) => {
@@ -138,7 +144,7 @@ export async function openChild(page: Page, firstName = LEA.first_name) {
 
 /**
  * Waits for the app to listen to Realtime, and for the reads it makes once its channels are joined:
- * the children, then the points, and the missions. A change made by the test in between could show
+ * the children, then the points, the missions and the meals. A change made by the test in between could show
  * a mix of both.
  */
 export async function listening(fake: FakeAuth) {
@@ -146,6 +152,8 @@ export async function listening(fake: FakeAuth) {
   await expect.poll(() => fake.points.lastRead > fake.realtime.joinedAt("point_events")).toBe(true);
   await expect.poll(() => fake.realtime.joined("missions")).toBeGreaterThan(0);
   await expect.poll(() => fake.missions.lastRead > fake.realtime.joinedAt("missions")).toBe(true);
+  await expect.poll(() => fake.realtime.joined("meals")).toBeGreaterThan(0);
+  await expect.poll(() => fake.meals.lastRead > fake.realtime.joinedAt("meals")).toBe(true);
 }
 
 /**

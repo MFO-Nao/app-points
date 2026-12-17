@@ -4,7 +4,9 @@ import {
   ACCESSORIES,
   DEFAULT_POINTS_PER_GIFT,
   EGG_CRACK_RATIO,
+  FOODS,
   MAX_POINTS_PER_GIFT,
+  MEAL_FULL_MINUTES,
   MAX_RUNNING_MISSIONS,
   MISSION_DURATIONS_MINUTES,
   PALETTES,
@@ -74,6 +76,12 @@ describe("game config", () => {
     }
   });
 
+  it("gives each species its own food", () => {
+    const foods = SPECIES.map(({ food }) => food);
+    expect(new Set(foods).size).toBe(SPECIES.length);
+    for (const food of foods) expect(FOODS.map(({ id }) => id)).toContain(food);
+  });
+
   it("caps a gift at a whole number of points", () => {
     expect(Number.isInteger(MAX_POINTS_PER_GIFT)).toBe(true);
     expect(MAX_POINTS_PER_GIFT).toBeGreaterThan(0);
@@ -113,5 +121,11 @@ describe("game config", () => {
   it("lets a child have at least one mission running", () => {
     expect(Number.isInteger(MAX_RUNNING_MISSIONS)).toBe(true);
     expect(MAX_RUNNING_MISSIONS).toBeGreaterThan(0);
+  });
+
+  it("keeps a creature full for whole minutes, within what the database accepts (a day)", () => {
+    expect(Number.isInteger(MEAL_FULL_MINUTES)).toBe(true);
+    expect(MEAL_FULL_MINUTES).toBeGreaterThan(0);
+    expect(MEAL_FULL_MINUTES).toBeLessThanOrEqual(24 * 60);
   });
 });

@@ -3,6 +3,7 @@
 import { useImperativeHandle, useRef, useState, type AnimationEvent, type Ref } from "react";
 import {
   ACCESSORIES,
+  type FoodId,
   PALETTES,
   SPECIES,
   STAGES,
@@ -12,7 +13,8 @@ import {
   type StageId,
 } from "@/config/game";
 import styles from "./creature.module.css";
-import { SHADOW_HALF_WIDTH } from "./drawing";
+import { INK, round, SHADOW_HALF_WIDTH } from "./drawing";
+import Food, { CRUMB } from "./parts/Food";
 import { SPECIES_DRAWINGS } from "./species";
 import { outfitOf } from "./species/outfit";
 
@@ -21,14 +23,31 @@ const HEART = "#d85a30";
 const HEART_PATH = "M0 3 C0 -2 -7 -2 -7 3 C-7 7 0 10 0 13 C0 10 7 7 7 3 C7 -2 0 -2 0 3Z";
 const HEARTS_PER_TAP = 3;
 
-type Reaction = { id: number; kind: "jump" | "wobble" | "dance" | "joy" };
+type Reaction = { id: number; kind: "jump" | "wobble" | "dance" | "joy" | "eat" };
 type Heart = { id: number; x: number; y: number; delay: number };
+type Meal = { id: number; food: FoodId };
+
+/** How far below the middle of the head the mouth is, in head heights: the same for every species. */
+const MOUTH_DROP = 0.65;
+/** Width of the food at the mouth, in head widths: the drawings of the foods are 60 units wide. */
+const FOOD_WIDTH = 0.85;
+const FOOD_DRAWING_WIDTH = 60;
+/** When the hearts fly, once the three bites are eaten (see .eat in creature.module.css). */
+const MEAL_HEARTS_DELAY_MS = 1700;
+/** Each crumb falls from the chin with a bite. */
+const CRUMBS = [
+  { x: -5, delay: 0.55 },
+  { x: 6, delay: 1 },
+  { x: -1, delay: 1.45 },
+];
+/** The « Miam ! » bubble, in the frame: its size, and the margin it keeps from the edge. */
+const BUBBLE = { width: 70, height: 30, margin: 6 };
 
 /**
- * Lets a screen make the creature react, for example when a point is given, or dance when a mission
- * is done (an egg wobbles with joy).
+ * Lets a screen make the creature react, for example when a point is given, dance when a mission
+ * is done (an egg wobbles with joy), or eat a food (US-39; an egg does not eat).
  */
-export type CreatureHandle = { react: () => void; dance: () => void };
+export type CreatureHandle = { react: () => void; dance: () => void; eat: (food: FoodId) => void };
 
 type CreatureProps = {
   stage: StageId;
@@ -61,6 +80,7 @@ export default function Creature({
 }: CreatureProps) {
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const [hearts, setHearts] = useState<Heart[]>([]);
+  const [meal, setMeal] = useState<Meal | null>(null);
   const nextId = useRef(0);
 
   const palette = PALETTES.find((candidate) => candidate.id === color);
@@ -91,6 +111,17 @@ export default function Creature({
       <Body palette={palette} stage={stage} outfit={outfitOf(accessories, heads[stage])} />
     );
 
+  /** Hearts flying from the creature, `after` ms from now. */
+  function addHearts(id: number, after = 0) {
+    const added = Array.from({ length: HEARTS_PER_TAP }, (_, index) => ({
+      id: id + index,
+      x: 110 + Math.random() * 60,
+      y: 110 + Math.random() * 30,
+      delay: after + index * 120,
+    }));
+    setHearts((current) => [...current, ...added]);
+  }
+
   function react(big = false) {
     const id = nextId.current;
     nextId.current += HEARTS_PER_TAP;
@@ -100,16 +131,26 @@ export default function Creature({
     // A new key remounts the reaction group, so a tap during an animation restarts it.
     if (!reducedMotion) setReaction({ id, kind });
     if (isEgg) return;
-    const added = Array.from({ length: HEARTS_PER_TAP }, (_, index) => ({
-      id: id + index,
-      x: 110 + Math.random() * 60,
-      y: 110 + Math.random() * 30,
-      delay: index * 120,
-    }));
-    setHearts((current) => [...current, ...added]);
+    addHearts(id);
   }
 
-  useImperativeHandle(ref, () => ({ react: () => react(), dance: () => react(true) }));
+  /** The food comes to the mouth, is eaten in three bites, then hearts fly and it says « Miam ! ». */
+  function eat(food: FoodId) {
+    if (isEgg) return;
+    const id = nextId.current;
+    nextId.current += HEARTS_PER_TAP;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reducedMotion) setReaction({ id, kind: "eat" });
+    // A new id remounts the meal, so a meal during another starts again.
+    setMeal({ id, food });
+    addHearts(id, MEAL_HEARTS_DELAY_MS);
+  }
+
+  useImperativeHandle(ref, () => ({
+    react: () => react(),
+    dance: () => react(true),
+    eat,
+  }));
 
   function endReaction(event: AnimationEvent<SVGGElement>) {
     if (event.target === event.currentTarget) setReaction(null);
@@ -118,6 +159,14 @@ export default function Creature({
   function removeHeart(id: number) {
     setHearts((current) => current.filter((heart) => heart.id !== id));
   }
+
+  const head = stage === "egg" ? null : heads[stage];
+  const mouth = head && { x: head.cx, y: head.cy + head.ry * MOUTH_DROP };
+  // The bubble stands by the head, inside the frame.
+  const bubble = head && {
+    x: Math.min(140 + (head.cx + head.rx) * scale, 280 - BUBBLE.width - BUBBLE.margin),
+    y: Math.max(226 + (head.cy - head.ry) * scale - BUBBLE.height, BUBBLE.margin),
+  };
 
   const svg = (
     <svg
@@ -151,7 +200,57 @@ export default function Creature({
             {drawing}
           </g>
         </g>
+        {meal && head && mouth && (
+          <g key={meal.id} data-part="meal" transform={`translate(${mouth.x} ${mouth.y})`}>
+            <ellipse data-part="open-mouth" rx="6" ry="5" fill={INK} className={styles.chew} />
+            <g transform={`scale(${round((head.rx * FOOD_WIDTH) / FOOD_DRAWING_WIDTH)})`}>
+              <g className={styles.food}>
+                <Food food={meal.food} />
+              </g>
+            </g>
+            {CRUMBS.map(({ x, delay }) => (
+              <circle
+                key={x}
+                data-part="crumb"
+                cx={x}
+                cy="10"
+                r="2.6"
+                fill={CRUMB[meal.food]}
+                className={styles.crumb}
+                style={{ animationDelay: `${delay}s` }}
+              />
+            ))}
+          </g>
+        )}
       </g>
+      {meal && bubble && (
+        <g
+          key={meal.id}
+          data-part="bubble"
+          transform={`translate(${Math.round(bubble.x)} ${Math.round(bubble.y)})`}
+        >
+          <g className={styles.bubble} onAnimationEnd={() => setMeal(null)}>
+            <rect
+              width={BUBBLE.width}
+              height={BUBBLE.height}
+              rx={BUBBLE.height / 2}
+              fill="#fff"
+              stroke={INK}
+              strokeWidth="2"
+            />
+            <text
+              x={BUBBLE.width / 2}
+              y={BUBBLE.height / 2 + 5}
+              textAnchor="middle"
+              fontSize="15"
+              fontWeight="800"
+              fill={INK}
+            >
+              Miam !
+            </text>
+          </g>
+        </g>
+      )}
       {hearts.map((heart) => (
         <g key={heart.id} transform={`translate(${heart.x} ${heart.y})`}>
           <path

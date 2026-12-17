@@ -14,7 +14,7 @@ export type Note = {
   volume: number;
 };
 
-export type SoundName = "tap" | "evolution" | "accessory" | "success";
+export type SoundName = "tap" | "evolution" | "accessory" | "success" | "crunch";
 
 export const SOUNDS: Record<SoundName, readonly Note[]> = {
   // The creature is touched: a little rising « pop ».
@@ -37,5 +37,12 @@ export const SOUNDS: Record<SoundName, readonly Note[]> = {
     { frequency: 1319, start: 0, duration: 0.3, wave: "sine", volume: 0.2 },
     { frequency: 1568, start: 0.1, duration: 0.35, wave: "sine", volume: 0.2 },
     { frequency: 2093, start: 0.2, duration: 0.5, wave: "sine", volume: 0.15 },
+  ],
+  // The creature eats (US-39): three soft crunches, one with each bite, then a happy little note.
+  crunch: [
+    { frequency: 220, glideTo: 140, start: 0.54, duration: 0.08, wave: "square", volume: 0.06 },
+    { frequency: 230, glideTo: 150, start: 0.99, duration: 0.08, wave: "square", volume: 0.06 },
+    { frequency: 240, glideTo: 160, start: 1.44, duration: 0.08, wave: "square", volume: 0.06 },
+    { frequency: 880, glideTo: 1175, start: 1.7, duration: 0.25, wave: "sine", volume: 0.2 },
   ],
 };

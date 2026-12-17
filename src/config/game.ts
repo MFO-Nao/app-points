@@ -64,17 +64,38 @@ export const ACCESSORIES = [
 export type AccessoryId = (typeof ACCESSORIES)[number]["id"];
 export type Accessory = (typeof ACCESSORIES)[number];
 
+/** What the creatures eat (US-39): each species has its own food, drawn in its colors. */
+export const FOODS = [
+  { id: "fish", label: "Poisson" },
+  { id: "berry", label: "Baie" },
+  { id: "pepper", label: "Piment doux" },
+] as const;
+
+export type FoodId = (typeof FOODS)[number]["id"];
+
 /**
  * Species a creature can be. Each one hides in its own kind of egg: before hatching, only `eggLabel`
  * may be shown or read aloud, so that the species stays a surprise. `reveal` announces it when the
- * egg hatches. Every species follows the same
+ * egg hatches. `food` is what it eats once hatched. Every species follows the same
  * rules: same points, same thresholds, same accessories.
  */
 export const SPECIES = [
-  { id: "feline", label: "Félin", eggLabel: "Œuf tigré", reveal: "C'est un félin !" },
-  { id: "dragon", label: "Dragon", eggLabel: "Œuf à écailles", reveal: "C'est un dragon !" },
-  { id: "fawn", label: "Faon", eggLabel: "Œuf tacheté", reveal: "C'est un faon !" },
-] as const;
+  {
+    id: "feline",
+    label: "Félin",
+    eggLabel: "Œuf tigré",
+    reveal: "C'est un félin !",
+    food: "fish",
+  },
+  {
+    id: "dragon",
+    label: "Dragon",
+    eggLabel: "Œuf à écailles",
+    reveal: "C'est un dragon !",
+    food: "pepper",
+  },
+  { id: "fawn", label: "Faon", eggLabel: "Œuf tacheté", reveal: "C'est un faon !", food: "berry" },
+] as const satisfies readonly (Record<string, string> & { food: FoodId })[];
 
 export type SpeciesId = (typeof SPECIES)[number]["id"];
 export type Species = (typeof SPECIES)[number];
@@ -128,3 +149,10 @@ export const MISSION_DURATIONS_MINUTES = [30, 60, 1440, 4320, 10080] as const;
 
 /** The most missions a child has running at once: enough for two or three, never a long list. */
 export const MAX_RUNNING_MISSIONS = 3;
+
+/**
+ * How long a creature stays full after a meal, in minutes (US-39): « Nourrir » waits until then.
+ * The database refuses a second meal meanwhile, with the value the app sends, kept between a
+ * minute and a day (see the meals migration).
+ */
+export const MEAL_FULL_MINUTES = 120;

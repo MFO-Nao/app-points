@@ -35,7 +35,8 @@
 .jump,
 .wobble,
 .dance,
-.joy {
+.joy,
+.eat {
   transform-box: view-box;
   transform-origin: 0 0;
 }
@@ -72,6 +73,38 @@
 
 .heart {
   animation: heart-rise 1s ease-out both;
+}
+
+/*
+ * A meal (US-39), all at the mouth: the food pops in front of it and goes in three bites (the mouth
+ * opens for each, the creature chews and a crumb falls from the chin), then the creature sways
+ * happily while hearts fly and it says « Miam ! ». The bubble's end closes the meal.
+ */
+.eat {
+  animation: munch 2.6s ease-in-out;
+}
+
+.food {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: food 1.8s ease-out both;
+}
+
+.chew {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: chew 1.8s ease-in-out both;
+}
+
+.crumb {
+  opacity: 0;
+  animation: crumb 0.6s ease-in both;
+}
+
+.bubble {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  animation: bubble 1.6s ease-out 1.6s both;
 }
 
 @keyframes breathe {
@@ -142,10 +175,15 @@
   }
 }
 
+/* Hidden until it starts: a heart may wait for its turn (the meal's come after the bites). */
 @keyframes heart-rise {
   0% {
-    opacity: 1;
+    opacity: 0;
     transform: translateY(0);
+  }
+  5% {
+    opacity: 1;
+    transform: translateY(-3px);
   }
   100% {
     opacity: 0;
@@ -153,8 +191,153 @@
   }
 }
 
+@keyframes munch {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+  21%,
+  38%,
+  55% {
+    transform: translateY(0) rotate(0deg) scale(1.04, 0.94);
+  }
+  29%,
+  46%,
+  63% {
+    transform: translateY(0) rotate(0deg) scale(0.98, 1.02);
+  }
+  76% {
+    transform: translateY(-6px) rotate(-5deg) scale(1, 1);
+  }
+  88% {
+    transform: translateY(0) rotate(5deg) scale(1, 1);
+  }
+}
+
+@keyframes food {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.4);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0) scale(1.1);
+  }
+  14%,
+  28% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  31%,
+  53% {
+    opacity: 1;
+    transform: translateY(0) scale(0.72);
+  }
+  56%,
+  78% {
+    opacity: 1;
+    transform: translateY(0) scale(0.45);
+  }
+  81%,
+  90% {
+    opacity: 1;
+    transform: translateY(0) scale(0.2);
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: translateY(0) scale(0);
+  }
+}
+
+@keyframes chew {
+  0%,
+  14%,
+  100% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  22%,
+  28%,
+  47%,
+  53%,
+  72%,
+  78% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  31%,
+  56%,
+  81% {
+    opacity: 1;
+    transform: scaleY(0.2);
+  }
+  90% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+}
+
+@keyframes crumb {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  5% {
+    opacity: 1;
+    transform: translateY(1px);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(18px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+@keyframes bubble {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  15%,
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes fade-out {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in-out {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+}
+
 @keyframes heart-fade {
   0% {
+    opacity: 0;
+  }
+  5% {
     opacity: 1;
   }
   100% {
@@ -169,8 +352,20 @@
   .jump,
   .wobble,
   .dance,
-  .joy {
+  .joy,
+  .eat,
+  .chew,
+  .crumb {
     animation: none;
+  }
+
+  /* The food only fades out, and the bubble fades in and out: its end still closes the meal. */
+  .food {
+    animation: fade-out 1.8s ease-in both;
+  }
+
+  .bubble {
+    animation: fade-in-out 1.6s ease-out 1.6s both;
   }
 
   .heart {
