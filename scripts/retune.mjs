@@ -170,7 +170,16 @@ export function retune(source, fileName = "game.ts") {
   const otherPoops = poops > 1 ? poops - 1 : poops + 1;
   replace(unwrap(find("MAX_VISIBLE_POOPS")), String(otherPoops));
 
+  // Points for a care: one more, within what the database gives (10 at most).
+  const care = numberOf(find("CARE_POINTS"), "CARE_POINTS");
+  if (!Number.isInteger(care) || care < 1 || care > 10) {
+    throw new RetuneError("CARE_POINTS must be a whole number from 1 to 10");
+  }
+  const otherCare = care < 10 ? care + 1 : care - 1;
+  replace(unwrap(find("CARE_POINTS")), String(otherCare));
+
   Object.assign(changes, {
+    CARE_POINTS: otherCare,
     POOP_DELAY_MINUTES: otherPoop,
     MAX_VISIBLE_POOPS: otherPoops,
     MEAL_FULL_MINUTES: otherFull,

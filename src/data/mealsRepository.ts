@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "./zod";
-import { MEAL_FULL_MINUTES } from "@/config/game";
+import { CARE_POINTS, MEAL_FULL_MINUTES } from "@/config/game";
 import { request, parse, type DataFailure, type Result } from "./result";
 import { getSupabase } from "./supabaseClient";
 
@@ -90,7 +90,11 @@ export function createMealsRepository(client: () => DataClient): MealsRepository
     return request(
       () =>
         client()
-          .rpc("feed", { child: childId, full_minutes: MEAL_FULL_MINUTES })
+          .rpc("feed", {
+            child: childId,
+            full_minutes: MEAL_FULL_MINUTES,
+            care_points: CARE_POINTS,
+          })
           .select(COLUMNS)
           .single(),
       (data) => parse(rowSchema, data),
@@ -100,7 +104,11 @@ export function createMealsRepository(client: () => DataClient): MealsRepository
 
   function cleanPoop(mealId: string): Promise<Result<Meal, CleanFailure>> {
     return request(
-      () => client().rpc("clean_poop", { meal: mealId }).select(COLUMNS).single(),
+      () =>
+        client()
+          .rpc("clean_poop", { meal: mealId, care_points: CARE_POINTS })
+          .select(COLUMNS)
+          .single(),
       (data) => parse(rowSchema, data),
       CLEAN_RAISED,
     );

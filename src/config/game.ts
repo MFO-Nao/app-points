@@ -163,5 +163,12 @@ export const MEAL_FULL_MINUTES = 120;
  */
 export const POOP_DELAY_MINUTES = 180;
 
+/**
+ * Points a child gets for a care (US-43): feeding the creature, or cleaning one of its poops. The
+ * database writes them with the care, and keeps them between 0 and 10 (see the care points
+ * migration). Going to bed gives none.
+ */
+export const CARE_POINTS = 1;
+
 /** The most poops shown at once by a creature: they stand on either side of it, never over it. */
 export const MAX_VISIBLE_POOPS = 3;
