@@ -6,6 +6,7 @@ import { theme } from "@/config/theme";
 import { ACCESSORIES, EGG_CRACK_RATIO, PALETTES, STAGES } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
 import { runningCountText } from "@/domain/mission";
+import { giftGauge } from "@/domain/giftGauge";
 import { isAboutToHatch, progressFor } from "@/domain/progress";
 import { wornAccessories } from "@/domain/wardrobe";
 import { POOP } from "@/features/care/poopDrawing";
@@ -58,7 +59,8 @@ export default function ChildCard({
   poop = false,
   asleep = false,
 }: ChildCardProps) {
-  const { stage, next, pointsToNext, ratio } = progressFor(total, STAGES);
+  const { stage, next, pointsToNext } = progressFor(total, STAGES);
+  const gauge = giftGauge(total, STAGES, ACCESSORIES);
   const palette = PALETTES.find((candidate) => candidate.id === child.color);
   const worn = wornAccessories(child.accessories, total, ACCESSORIES).map(({ id }) => id);
   const remaining = next
@@ -96,11 +98,14 @@ export default function ChildCard({
       </span>
       <span className="mt-1 w-full" aria-hidden="true">
         <ProgressGauge
-          ratio={ratio}
+          ratio={gauge.ratio}
           color={palette?.body ?? "currentColor"}
           label={next ? `Progression vers ${next.label}` : "Progression"}
           valueText={remaining}
           trackClassName="bg-foreground/10"
+          gifts={gauge.gifts}
+          palette={palette}
+          giftSize={22}
         />
       </span>
       <span className="text-foreground/70 text-center text-xs" data-testid="remaining">

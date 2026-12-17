@@ -6,6 +6,9 @@
 export const APP_NAME = "Éclo";
 export const APP_DESCRIPTION = "Fais grandir ta créature grâce à tes bons comportements.";
 
+/** The moon and the stars of the night, and the star out of an opened gift. */
+const STAR = "#fac775";
+
 export const theme = {
   background: "#fff8f0",
   foreground: "#3d3a4b",
@@ -13,6 +16,8 @@ export const theme = {
   danger: "#993c1d",
   /** Cards and round buttons laid on the background. */
   surface: "#ffffff",
+  /** The star out of an opened gift, on the gauge (US-42). */
+  star: STAR,
   /**
    * The creature's screen while it sleeps (US-41): a night blue, the text and the errors light on it
    * (contrast AA), and the cards a little lighter than the night.
@@ -23,7 +28,7 @@ export const theme = {
     danger: "#ffb4a0",
     surface: "#2c3360",
     /** The moon and the stars, on the night and on the « Dormir » button. */
-    star: "#fac775",
+    star: STAR,
   },
   icon: {
     egg: "#5dcaa5",
