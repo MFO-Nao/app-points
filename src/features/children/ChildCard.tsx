@@ -2,6 +2,7 @@ import Link from "next/link";
 import Creature from "@/components/creature/Creature";
 import { pointsText, shortPointsText } from "@/components/ui/pointsText";
 import ProgressGauge from "@/components/ui/ProgressGauge";
+import { theme } from "@/config/theme";
 import { ACCESSORIES, EGG_CRACK_RATIO, PALETTES, STAGES } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
 import { runningCountText } from "@/domain/mission";
@@ -16,7 +17,22 @@ type ChildCardProps = {
   missions: number;
   /** A poop waits by the creature, to be cleaned (US-40). */
   poop?: boolean;
+  /** The creature sleeps (US-41): a little moon. The home stays in day mode. */
+  asleep?: boolean;
 };
+
+/** The little moon of a creature asleep. */
+const MOON_ICON = (
+  <svg viewBox="0 0 32 32" aria-hidden="true" className="h-6 w-6" data-testid="asleep">
+    <path
+      d="M20,5 C13,6 9,11 9,17 C9,23 14,28 20,28 C23,28 25,27 27,25 C20,25 15,20 15,14 C15,10 17,7 20,5Z"
+      fill={theme.night.star}
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 /** The little poop of the card: a reminder, never a reproach. */
 const POOP_ICON = (
@@ -35,7 +51,13 @@ const POOP_ICON = (
  * A child at a glance on the home page: creature in its outfit, stage, gauge to the next one, the
  * missions running, and a little poop when one waits.
  */
-export default function ChildCard({ child, total, missions, poop = false }: ChildCardProps) {
+export default function ChildCard({
+  child,
+  total,
+  missions,
+  poop = false,
+  asleep = false,
+}: ChildCardProps) {
   const { stage, next, pointsToNext, ratio } = progressFor(total, STAGES);
   const palette = PALETTES.find((candidate) => candidate.id === child.color);
   const worn = wornAccessories(child.accessories, total, ACCESSORIES).map(({ id }) => id);
@@ -45,14 +67,21 @@ export default function ChildCard({ child, total, missions, poop = false }: Chil
   const running = missions > 0 ? runningCountText(missions) : null;
   // An egg has no poop.
   const poopWaits = poop && stage.id !== "egg";
+  // An egg never sleeps.
+  const sleeps = asleep && stage.id !== "egg";
 
   return (
     <Link
       href={`/enfants/${child.id}`}
-      aria-label={`${child.firstName}, ${stage.label.toLowerCase()}, ${pointsText(total)}. ${remaining}${running ? `. ${running}` : ""}${poopWaits ? ". Un caca à nettoyer" : ""}`}
-      className="relative flex min-h-11 flex-col items-center gap-1 rounded-3xl bg-white px-3 pt-3 pb-4 active:scale-[0.98]"
+      aria-label={`${child.firstName}, ${stage.label.toLowerCase()}, ${pointsText(total)}. ${remaining}${running ? `. ${running}` : ""}${poopWaits ? ". Un caca à nettoyer" : ""}${sleeps ? ". Dort" : ""}`}
+      className="bg-surface relative flex min-h-11 flex-col items-center gap-1 rounded-3xl px-3 pt-3 pb-4 active:scale-[0.98]"
     >
-      {poopWaits && <span className="absolute top-2 right-3">{POOP_ICON}</span>}
+      {(poopWaits || sleeps) && (
+        <span className="absolute top-2 right-3 flex gap-1">
+          {sleeps && MOON_ICON}
+          {poopWaits && POOP_ICON}
+        </span>
+      )}
       <Creature
         stage={stage.id}
         species={child.species}

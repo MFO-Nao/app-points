@@ -22,3 +22,19 @@ export const CLEAN_MESSAGES: Record<Exclude<CleanFailure, "cleaned" | "gone">, s
 
 /** What VoiceOver reads once a poop is cleaned. */
 export const cleanedText = (firstName: string) => `Tout propre ! ${firstName} est content.`;
+
+/** Why the creature could not go to bed, or wake up: it is back as it was, so the child can try again. */
+export const SLEEP_MESSAGES: Record<"network" | "unknown", { bed: string; wake: string }> = {
+  network: {
+    bed: "Pas de connexion : ta créature ne s'est pas couchée. Réessaie.",
+    wake: "Pas de connexion : ta créature ne s'est pas réveillée. Réessaie.",
+  },
+  unknown: {
+    bed: "Un problème est survenu : ta créature ne s'est pas couchée. Réessaie.",
+    wake: "Un problème est survenu : ta créature ne s'est pas réveillée. Réessaie.",
+  },
+};
+
+/** What VoiceOver reads once the creature has gone to bed, or woken up. */
+export const sleepText = (firstName: string, asleep: boolean) =>
+  asleep ? `Bonne nuit ! ${firstName} dort.` : `Bonjour ! ${firstName} se réveille.`;

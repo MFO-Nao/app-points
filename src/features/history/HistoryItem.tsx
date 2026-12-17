@@ -16,7 +16,7 @@ type HistoryItemProps = {
 export default function HistoryItem({ entry, now, undoable, undoing, onUndo }: HistoryItemProps) {
   const label = reasonLabel(entry);
   return (
-    <li className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 py-3">
+    <li className="bg-surface flex min-h-16 items-center gap-3 rounded-2xl px-4 py-3">
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="font-bold [overflow-wrap:anywhere]">{label}</span>
         <span className="text-foreground/70 text-sm">

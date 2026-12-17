@@ -13,7 +13,7 @@ type PointsSliderProps = {
 };
 
 const STEP =
-  "flex size-11 shrink-0 touch-manipulation select-none items-center justify-center rounded-full bg-white text-2xl font-extrabold active:scale-95 disabled:opacity-40 aria-disabled:opacity-40";
+  "flex size-11 shrink-0 touch-manipulation select-none items-center justify-center rounded-full bg-surface text-2xl font-extrabold active:scale-95 disabled:opacity-40 aria-disabled:opacity-40";
 
 /**
  * How many points to give: a slider to get there fast, from 1 to `max`, and a button on each side to

@@ -80,7 +80,7 @@ export default function LaunchMissionForm({ busy, error, onLaunch }: LaunchMissi
           {MISSION_DURATIONS_MINUTES.map((minutes) => (
             <label
               key={minutes}
-              className="has-checked:bg-foreground has-checked:text-background has-focus-visible:outline-foreground/40 flex min-h-11 items-center rounded-full bg-white px-4 font-bold has-focus-visible:outline-2"
+              className="has-checked:bg-foreground has-checked:text-background has-focus-visible:outline-foreground/40 bg-surface flex min-h-11 items-center rounded-full px-4 font-bold has-focus-visible:outline-2"
             >
               <input
                 type="radio"

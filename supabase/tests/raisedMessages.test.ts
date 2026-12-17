@@ -4,6 +4,7 @@ import { FAMILY_RAISED } from "@/data/familyRepository";
 import { MEALS_RAISED } from "@/data/mealsRepository";
 import { MISSIONS_RAISED } from "@/data/missionsRepository";
 import { GUARD_MESSAGES } from "@/data/result";
+import { SLEEPS_RAISED } from "@/data/sleepsRepository";
 import { createDatabase } from "./supabaseHarness";
 
 /**
@@ -35,11 +36,15 @@ beforeAll(async () => {
   raised = messages;
 });
 
+// Several repositories may translate the same message (child_gone): each is counted once.
 const translated = [
-  ...Object.keys(FAMILY_RAISED),
-  ...Object.keys(CHILDREN_RAISED),
-  ...Object.keys(MISSIONS_RAISED),
-  ...Object.keys(MEALS_RAISED),
+  ...new Set([
+    ...Object.keys(FAMILY_RAISED),
+    ...Object.keys(CHILDREN_RAISED),
+    ...Object.keys(MISSIONS_RAISED),
+    ...Object.keys(MEALS_RAISED),
+    ...Object.keys(SLEEPS_RAISED),
+  ]),
 ];
 
 describe("messages raised by the database", () => {

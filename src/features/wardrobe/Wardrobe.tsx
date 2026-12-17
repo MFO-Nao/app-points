@@ -52,7 +52,7 @@ export default function Wardrobe({ childName, total, worn, onToggle, error }: Wa
             aria-pressed={slot.id === openSlot}
             onClick={() => setOpened(slot.id)}
             className={`min-h-11 rounded-full font-bold active:scale-95 ${
-              slot.id === openSlot ? "bg-foreground text-background" : "bg-white"
+              slot.id === openSlot ? "bg-foreground text-background" : "bg-surface"
             }`}
           >
             {slot.label}
@@ -69,7 +69,7 @@ export default function Wardrobe({ childName, total, worn, onToggle, error }: Wa
               type="button"
               aria-pressed={worn.includes(id)}
               onClick={() => onToggle(id)}
-              className={`flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-4 bg-white px-0.5 py-2 text-center text-xs font-bold active:scale-95 ${worn.includes(id) ? "border-foreground" : "border-transparent"}`}
+              className={`bg-surface flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-4 px-0.5 py-2 text-center text-xs font-bold active:scale-95 ${worn.includes(id) ? "border-foreground" : "border-transparent"}`}
             >
               <AccessoryIcon id={id} decorative className="size-11" />
               {label}

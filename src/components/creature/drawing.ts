@@ -8,6 +8,9 @@ export const INK = "#2c2c2a";
 export const CHEEK = "#e5636b";
 export const WHITE = "#ffffff";
 
+/** The shadow on the ground. */
+export const SHADOW = "#888780";
+
 /** Half-width of the shadow on the ground, before the stage scale. */
 export const SHADOW_HALF_WIDTH = 52;
 

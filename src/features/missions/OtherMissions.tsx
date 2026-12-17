@@ -20,7 +20,7 @@ export default function OtherMissions({ missions, now, onShow }: OtherMissionsPr
           <button
             type="button"
             onClick={() => onShow(id)}
-            className="flex min-h-11 max-w-full items-center rounded-full bg-white px-4 text-sm font-bold active:scale-[0.98]"
+            className="bg-surface flex min-h-11 max-w-full items-center rounded-full px-4 text-sm font-bold active:scale-[0.98]"
           >
             <span className="truncate">{mission.title}</span>
             <span aria-hidden="true">&nbsp;·&nbsp;</span>

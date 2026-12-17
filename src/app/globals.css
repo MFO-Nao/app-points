@@ -5,12 +5,22 @@
   --background: #fff8f0;
   --foreground: #3d3a4b;
   --danger: #993c1d;
+  --surface: #ffffff;
+}
+
+/* The creature's screen while it sleeps (US-41). */
+:root[data-night] {
+  --background: #1e2340;
+  --foreground: #eef0ff;
+  --danger: #ffb4a0;
+  --surface: #2c3360;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-danger: var(--danger);
+  --color-surface: var(--surface);
   --font-sans: var(--font-nunito);
 }
 

@@ -8,7 +8,7 @@ export default function SettingsRow({ href, title, children }: SettingsRowProps)
   return (
     <Link
       href={href}
-      className="flex min-h-14 items-center justify-between gap-4 rounded-2xl bg-white px-4 py-2 active:scale-[0.98]"
+      className="bg-surface flex min-h-14 items-center justify-between gap-4 rounded-2xl px-4 py-2 active:scale-[0.98]"
     >
       <span className="flex flex-col">
         <span className="font-bold">{title}</span>
