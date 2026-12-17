@@ -59,13 +59,25 @@ describe("visiblePoops", () => {
     expect(ids(visiblePoops(meals, LEA, at(DELAY + 5), DELAY, MAX_VISIBLE_POOPS))).toEqual(["c"]);
   });
 
-  it("shows the oldest poops first, the most at once", () => {
+  it("keeps only the last poops that appeared, the oldest of them first", () => {
     const meals = [meal("d", 30), meal("a", 0), meal("c", 20), meal("b", 10), meal("e", 40)];
     const now = at(DELAY + 40);
-    expect(ids(visiblePoops(meals, LEA, now, DELAY, 2))).toEqual(["a", "b"]);
+    expect(ids(visiblePoops(meals, LEA, now, DELAY, 2))).toEqual(["d", "e"]);
     expect(visiblePoops(meals, LEA, now, DELAY, MAX_VISIBLE_POOPS)).toHaveLength(
       Math.min(MAX_VISIBLE_POOPS, meals.length),
     );
+    // A poop on its way does not push out those already there.
+    expect(ids(visiblePoops(meals, LEA, at(DELAY + 25), DELAY, 2))).toEqual(["b", "c"]);
+  });
+
+  it("is clean once the poops shown are cleaned: older ones never come back", () => {
+    const meals = [meal("a", 0), meal("b", 10), meal("c", 20, true), meal("d", 30, true)];
+    const now = at(DELAY + 30);
+    expect(visiblePoops(meals, LEA, now, DELAY, 2)).toEqual([]);
+    expect(ids(visiblePoops(meals, LEA, now, DELAY, 3))).toEqual(["b"]);
+    // A new poop moves the window on: the older one stays gone.
+    const later = [...meals, meal("e", 40)];
+    expect(ids(visiblePoops(later, LEA, at(DELAY + 40), DELAY, 3))).toEqual(["e"]);
   });
 });
 

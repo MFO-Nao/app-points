@@ -760,7 +760,7 @@ Hors périmètre : choisir l'aliment, gourmandises qui rapportent des points, fa
 En tant qu'enfant, je veux nettoyer les petits cacas de ma créature en les touchant, afin qu'elle soit contente.
 
 - 3 heures après chaque repas (valeur de jeu), un petit caca apparaît par terre, à côté de la créature, avec trois lignes d'odeur qui ondulent. Il n'a pas de visage. La créature, elle, reste souriante.
-- Au plus 3 cacas sont visibles à la fois (valeur de jeu) : ils se placent à gauche puis à droite de la créature, sans la cacher.
+- Au plus 3 cacas sont visibles à la fois (valeur de jeu) : ils se placent à gauche puis à droite de la créature, sans la cacher. Seuls les 3 derniers apparus comptent : nettoyer ceux qu'on voit suffit, les plus anciens ne reviennent pas.
 - Toucher un caca le nettoie : des étincelles, le caca disparaît en tournant, et la créature saute de joie avec des cœurs. Un son de bulles accompagne le nettoyage, si les sons sont activés.
 - Chaque caca est un bouton pour VoiceOver : « Nettoyer le caca ». Après, il annonce « Tout propre ! Léo est content. »
 - Un caca apparaît même si aucun téléphone n'est ouvert : sa présence se déduit de l'heure du repas, jamais d'une tâche planifiée.

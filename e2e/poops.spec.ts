@@ -63,7 +63,7 @@ test("a poop comes some time after a meal; touching it cleans it and the creatur
   await expect(page.getByTestId("total")).toHaveText(`${baby.threshold} pts`);
 });
 
-test("at most the maximum of poops show, left then right, and the next comes once one is cleaned", async ({
+test("at most the maximum of poops show, left then right, and cleaning them is enough", async ({
   page,
 }) => {
   const meals = Array.from({ length: MAX_VISIBLE_POOPS + 1 }, (_, i) =>
@@ -79,10 +79,14 @@ test("at most the maximum of poops show, left then right, and the next comes onc
     expect(Math.abs(middle - (frame.x + frame.width / 2))).toBeGreaterThan(frame.width / 4);
   }
 
-  await poops(page).first().click();
-  await expect.poll(() => fake.meals.cleaned).toEqual([fake.meals.list[0].id]);
-  // The one waiting takes the place left, once the cleaned one has gone.
-  await expect(poops(page)).toHaveCount(MAX_VISIBLE_POOPS);
+  // Cleaning the poops shown is enough: the older one waiting never comes in.
+  for (let left = MAX_VISIBLE_POOPS; left > 0; left--) {
+    await poops(page).first().click();
+    await expect(poops(page)).toHaveCount(left - 1);
+  }
+  expect(fake.meals.cleaned).toHaveLength(MAX_VISIBLE_POOPS);
+  // The oldest meal (eaten first) is the one left out.
+  expect(fake.meals.cleaned).not.toContain(fake.meals.list[0].id);
 });
 
 test("a poop cleaned on the other phone goes away here, and cannot be cleaned twice", async ({

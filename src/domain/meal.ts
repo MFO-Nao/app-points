@@ -37,8 +37,9 @@ export function poopAt(eatenAt: Date, delayMinutes: number): Date {
 
 /**
  * The poops a creature shows at `now` (US-40): one for each meal eaten at least `delayMinutes` ago
- * and not cleaned yet, the oldest first, `max` at most. Read from the meals' times, never stored:
- * a poop appears even when no phone is open.
+ * and not cleaned yet, the oldest first. Only the `max` last poops that appeared count: older ones are
+ * gone, cleaned or not, so cleaning those shown is always enough. Read from the meals' times, never
+ * stored: a poop appears even when no phone is open.
  */
 export function visiblePoops<M extends DigestedMeal>(
   meals: readonly M[],
@@ -50,12 +51,11 @@ export function visiblePoops<M extends DigestedMeal>(
   return meals
     .filter(
       (meal) =>
-        meal.childId === childId &&
-        !meal.cleaned &&
-        poopAt(meal.eatenAt, delayMinutes).getTime() <= now.getTime(),
+        meal.childId === childId && poopAt(meal.eatenAt, delayMinutes).getTime() <= now.getTime(),
     )
     .sort((a, b) => a.eatenAt.getTime() - b.eatenAt.getTime())
-    .slice(0, max);
+    .slice(-max)
+    .filter((meal) => !meal.cleaned);
 }
 
 /** When the next poop of the creature appears after `now`, or null if none is on its way. */
