@@ -13,12 +13,11 @@ import {
   type StageId,
 } from "@/config/game";
 import styles from "./creature.module.css";
-import { INK, round, SHADOW_HALF_WIDTH } from "./drawing";
+import { INK, round, SHADOW, SHADOW_HALF_WIDTH } from "./drawing";
 import Food, { CRUMB } from "./parts/Food";
 import { SPECIES_DRAWINGS } from "./species";
 import { outfitOf } from "./species/outfit";
 
-const SHADOW = "#888780";
 const HEART = "#d85a30";
 const HEART_PATH = "M0 3 C0 -2 -7 -2 -7 3 C-7 7 0 10 0 13 C0 10 7 7 7 3 C7 -2 0 -2 0 3Z";
 const HEARTS_PER_TAP = 3;
@@ -40,13 +39,6 @@ const CRUMBS = [
   { x: 6, delay: 1 },
   { x: -1, delay: 1.45 },
 ];
-/** Where the « z » rise from, in the frame, while the creature sleeps: above its head. */
-const ZZZ = [
-  { x: 0, y: 0, size: 13, delay: 0 },
-  { x: 11, y: -13, size: 17, delay: 0.8 },
-  { x: 25, y: -29, size: 23, delay: 1.6 },
-];
-const ZZZ_AT = { x: 146, y: 162 };
 /** The « Miam ! » bubble, in the frame: its size, and the margin it keeps from the edge. */
 const BUBBLE = { width: 70, height: 30, margin: 6 };
 
@@ -276,27 +268,6 @@ export default function Creature({
           </g>
         )}
       </g>
-      {sleeping && (
-        <g
-          data-part="zzz"
-          transform={`translate(${ZZZ_AT.x} ${ZZZ_AT.y})`}
-          fill="#eef0ff"
-          fontWeight="800"
-        >
-          {ZZZ.map(({ x, y, size, delay }) => (
-            <text
-              key={size}
-              x={x}
-              y={y}
-              fontSize={size}
-              className={styles.z}
-              style={{ animationDelay: `${delay}s` }}
-            >
-              z
-            </text>
-          ))}
-        </g>
-      )}
       {meal && bubble && (
         <g
           key={meal.id}

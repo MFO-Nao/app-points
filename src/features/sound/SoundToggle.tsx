@@ -12,7 +12,7 @@ export default function SoundToggle() {
       role="switch"
       aria-checked={on}
       onClick={() => soundSetting.set(!on)}
-      className="flex min-h-14 w-full items-center justify-between gap-4 rounded-2xl bg-white px-4 text-left"
+      className="bg-surface flex min-h-14 w-full items-center justify-between gap-4 rounded-2xl px-4 text-left"
     >
       <span className="flex flex-col">
         <span className="font-bold">Sons</span>

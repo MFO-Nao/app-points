@@ -2,6 +2,7 @@ import Link from "next/link";
 import Creature from "@/components/creature/Creature";
 import { pointsText, shortPointsText } from "@/components/ui/pointsText";
 import ProgressGauge from "@/components/ui/ProgressGauge";
+import { theme } from "@/config/theme";
 import { ACCESSORIES, EGG_CRACK_RATIO, PALETTES, STAGES } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
 import { runningCountText } from "@/domain/mission";
@@ -25,8 +26,8 @@ const MOON_ICON = (
   <svg viewBox="0 0 32 32" aria-hidden="true" className="h-6 w-6" data-testid="asleep">
     <path
       d="M20,5 C13,6 9,11 9,17 C9,23 14,28 20,28 C23,28 25,27 27,25 C20,25 15,20 15,14 C15,10 17,7 20,5Z"
-      fill="#fac775"
-      stroke="#3d3a4b"
+      fill={theme.night.star}
+      stroke="currentColor"
       strokeWidth="2.2"
       strokeLinejoin="round"
     />

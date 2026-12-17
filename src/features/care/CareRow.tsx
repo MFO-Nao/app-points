@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { theme } from "@/config/theme";
 import { FULL_HINT } from "./careMessages";
 
 /** The bowl of « Nourrir ». */
@@ -28,7 +29,7 @@ const MOON = (
   <svg viewBox="0 0 32 32" aria-hidden="true" className="h-7 w-7">
     <path
       d="M20,5 C13,6 9,11 9,17 C9,23 14,28 20,28 C23,28 25,27 27,25 C20,25 15,20 15,14 C15,10 17,7 20,5Z"
-      fill="#fac775"
+      fill={theme.night.star}
       stroke="currentColor"
       strokeWidth="2.2"
       strokeLinejoin="round"
@@ -45,7 +46,14 @@ const SUN = (
       strokeWidth="2.2"
       strokeLinecap="round"
     />
-    <circle cx="16" cy="16" r="6.5" fill="#fac775" stroke="currentColor" strokeWidth="2.2" />
+    <circle
+      cx="16"
+      cy="16"
+      r="6.5"
+      fill={theme.night.star}
+      stroke="currentColor"
+      strokeWidth="2.2"
+    />
   </svg>
 );
 

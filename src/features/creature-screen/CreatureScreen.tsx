@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
 import { PRIMARY } from "@/components/ui/formStyles";
 import { pointsText, shortPointsText } from "@/components/ui/pointsText";
@@ -126,10 +126,13 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const hatched = total !== null && progressFor(total, STAGES).stage.id !== EGG.id;
   const asleep = sleeping.asleep && hatched;
   const celebrating = celebrations.length > 0;
-  const { wake } = sleeping;
+  // Once per celebration: if waking up cannot be saved, it is not tried again and again.
+  const first = celebrations[0];
+  const celebrationKey = first ? `${first.rise}-${first.kind}-${first.id}` : null;
+  const wakeForCelebration = useEffectEvent(() => sleeping.wake());
   useEffect(() => {
-    if (celebrating) wake();
-  }, [celebrating, wake]);
+    if (celebrationKey) wakeForCelebration();
+  }, [celebrationKey]);
   useNight(asleep && !celebrating);
 
   // Wait for the saved points rather than flash an egg with 0 points.

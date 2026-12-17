@@ -1,6 +1,7 @@
+import { theme } from "@/config/theme";
 import styles from "./night.module.css";
 
-const STAR = "#fac775";
+const STAR = theme.night.star;
 /** Where the stars twinkle, in a 100 × 60 sky, and when. */
 const STARS = [
   { x: 8, y: 10, delay: 0 },

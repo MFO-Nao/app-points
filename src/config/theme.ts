@@ -22,6 +22,8 @@ export const theme = {
     foreground: "#eef0ff",
     danger: "#ffb4a0",
     surface: "#2c3360",
+    /** The moon and the stars, on the night and on the « Dormir » button. */
+    star: "#fac775",
   },
   icon: {
     egg: "#5dcaa5",

@@ -1,6 +1,8 @@
 import { useId, type ReactNode } from "react";
 import type { Palette, SpeciesId } from "@/config/game";
-import { ellipsePath, round } from "../drawing";
+import { theme } from "@/config/theme";
+import styles from "../creature.module.css";
+import { ellipsePath, round, SHADOW } from "../drawing";
 import type { Head } from "../species/types";
 import SoftShape from "./SoftShape";
 
@@ -30,6 +32,12 @@ const HEAD_HALF = 40;
 const SPINE = "M-6,3 Q-3,-4 0,-10 Q3,-4 6,3Z";
 const FIN = "M-8,5 Q-4,-3 -1,-13 Q5,-5 8,5Z";
 const FAWN_TAIL = "M0,-6 C10,-22 23,-29 29,-23 C26,-6 14,4 2,6Z";
+/** The « z » rising above the head, from its top right: where, how big, and when. */
+const ZZZ = [
+  { x: 0, y: 0, size: 13, delay: 0 },
+  { x: 11, y: -13, size: 17, delay: 0.8 },
+  { x: 25, y: -29, size: 23, delay: 1.6 },
+];
 
 const n = round;
 type Point = readonly [number, number];
@@ -249,7 +257,7 @@ export default function SleepingPose({ species, palette, shape, head, children }
         cy="2"
         rx={n((right - hx + HEAD_HALF) / 2 + 6)}
         ry="6.5"
-        fill="#888780"
+        fill={SHADOW}
         opacity="0.2"
       />
       {species === "dragon" && (
@@ -343,6 +351,26 @@ export default function SleepingPose({ species, palette, shape, head, children }
       </g>
       <g data-part="resting-head" transform={`translate(${n(hx - head.cx)} ${n(-chin - lift)})`}>
         {children}
+      </g>
+      {/* Little « z » rise and fade above the top right of the head. */}
+      <g
+        data-part="zzz"
+        transform={`translate(${n(hx + head.rx * 0.7)} ${n(-lift - head.ry * 2 - 8)})`}
+        fill={theme.night.foreground}
+        fontWeight="800"
+      >
+        {ZZZ.map(({ x, y, size, delay }) => (
+          <text
+            key={size}
+            x={x}
+            y={y}
+            fontSize={size}
+            className={styles.z}
+            style={{ animationDelay: `${delay}s` }}
+          >
+            z
+          </text>
+        ))}
       </g>
       <g data-part="paws">
         {([-1, 1] as const).map((side) => {
