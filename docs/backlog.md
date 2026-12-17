@@ -729,7 +729,7 @@ L'enfant s'occupe de sa créature au quotidien : il la nourrit, nettoie ses peti
 
 Règles de la fonctionnalité :
 
-- Les soins ne donnent ni ne retirent de points, et n'ont aucune jauge qui baisse. Une créature jamais nourrie, pas nettoyée ou jamais couchée ne devient ni triste, ni malade : elle attend, toujours souriante (même esprit que l'ADR 0027).
+- Les soins ne retirent jamais de points et n'ont aucune jauge qui baisse (depuis l'US-43, nourrir et nettoyer rapportent 1 point). Une créature jamais nourrie, pas nettoyée ou jamais couchée ne devient ni triste, ni malade : elle attend, toujours souriante (même esprit que l'ADR 0027).
 - L'œuf n'a aucun soin : ni « Nourrir », ni « Dormir », ni caca. La rangée de soins apparaît à l'éclosion.
 - Les délais (temps de digestion, repas suivant possible) et le nombre de cacas à l'écran sont des valeurs de jeu, dans `game.ts`.
 - Les soins se voient sur les deux téléphones : repas, cacas et sommeil sont enregistrés en base, avec RLS, et effacés par la remise à zéro et la suppression du dernier compte.
@@ -820,6 +820,31 @@ Qualité :
 - `npm run check:config` passe avec d'autres paliers.
 
 Hors périmètre : montrer l'accessoire avant de le gagner, choisir son cadeau, cadeaux réels.
+
+## Itération 15 · Des soins récompensés
+
+Prendre soin de sa créature rapporte un petit point : l'enfant est encouragé à la nourrir et à la nettoyer, sans que ces soins deviennent une corvée.
+
+### US-43 Un point pour chaque soin
+
+En tant qu'enfant, je veux gagner 1 point quand je nourris ma créature ou que je nettoie un caca, afin d'être récompensé quand je m'en occupe.
+
+- Nourrir la créature rapporte 1 point. Nettoyer un caca rapporte 1 point. Ce nombre est une valeur de jeu (`game.ts`), la même pour les deux soins.
+- Le point est donné en même temps que le soin, par la base, en une seule opération : un repas refusé (ventre plein) ou un caca déjà nettoyé ne rapporte rien, même si les deux téléphones touchent en même temps.
+- Pendant l'animation, un petit « +1 » s'envole au-dessus de la créature. Le total se met à jour, sur les deux téléphones.
+- Si le point fait franchir un palier, la célébration (nouvel accessoire, nouveau stade) s'affiche après l'animation du repas ou du nettoyage.
+- L'historique montre ces points : « A mangé » ou « A nettoyé un caca », avec le parent dont le téléphone a servi. Ils ne s'annulent pas : ni le repas ni le caca ne reviennent.
+- Dormir et se réveiller ne rapportent rien.
+- Les limites existantes tiennent le compte : un repas toutes les 2 heures au plus, un caca par repas, et seuls les 3 derniers cacas comptent.
+- VoiceOver ajoute « +1 point » à l'annonce : « Miam ! Léo a bien mangé. +1 point. »
+
+Qualité :
+
+- Les fonctions `feed` et `clean_poop` écrivent le repas ou le nettoyage et la ligne de points ensemble ; les tests de la base couvrent le point donné, le soin refusé sans point, et la valeur bornée.
+- Un test e2e nourrit, nettoie, voit le total monter de 2 et les deux lignes dans l'historique.
+- `npm run check:config` passe avec une autre valeur.
+
+Hors périmètre : points pour le sommeil, bonus de régularité, perte de points pour un soin oublié.
 
 ## Référence : seuils
 
