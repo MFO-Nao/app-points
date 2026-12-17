@@ -268,7 +268,12 @@ export default function CreatureScreen({ child }: { child: Child }) {
           ratio={gauge.ratio}
           color={palette?.body ?? "currentColor"}
           label={next ? `Progression vers ${next.label}` : "Progression"}
-          valueText={[giftLine, stageLine].filter(Boolean).join(", ")}
+          valueText={[giftLine, stageLine]
+            .filter(Boolean)
+            .map((line, index) =>
+              index === 0 ? line : line!.charAt(0).toLowerCase() + line!.slice(1),
+            )
+            .join(", ")}
           gifts={gauge.gifts}
           palette={palette}
         />

@@ -45,9 +45,14 @@ test("the gifts of the stage wait on the gauge, and the next one opens once reac
   expect(await states(page)).toEqual(expectedStates(before));
   expect(await states(page)).toContain("next");
   await expect(remaining(page)).toHaveText(lines(before).join(""));
-  await expect(page.getByRole("progressbar")).toHaveAttribute(
+  // VoiceOver reads where the gauge leads, then both lines, the second one in lower case.
+  const [nearest, ...others] = lines(before);
+  const gauge = page.getByRole("progressbar", {
+    name: `Progression vers ${progressFor(before, STAGES).next!.label}`,
+  });
+  await expect(gauge).toHaveAttribute(
     "aria-valuetext",
-    lines(before).join(", "),
+    [nearest, ...others.map((line) => line.charAt(0).toLowerCase() + line.slice(1))].join(", "),
   );
   // A parcel never tells which accessory it holds.
   await expect(page.locator("main:visible").getByRole("progressbar")).not.toContainText(
