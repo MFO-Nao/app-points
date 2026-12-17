@@ -725,12 +725,12 @@ Hors périmètre : liste complète des missions passées, statistiques de réuss
 
 ## Itération 13 · Prendre soin de sa créature
 
-L'enfant s'occupe de sa créature au quotidien : il la nourrit, nettoie ses petits cacas et la met au lit. Ces soins ne touchent jamais aux points : ils font vivre la créature entre deux bons comportements. Maquette : `docs/reference/soins-v1.html`.
+L'enfant s'occupe de sa créature au quotidien : il la nourrit, nettoie ses petits cacas et la met au lit. Ces soins ne touchent jamais aux points : ils font vivre la créature entre deux bons comportements. Maquette : `docs/reference/soins-v2.html`.
 
 Règles de la fonctionnalité :
 
 - Les soins ne donnent ni ne retirent de points, et n'ont aucune jauge qui baisse. Une créature jamais nourrie, pas nettoyée ou jamais couchée ne devient ni triste, ni malade : elle attend, toujours souriante (même esprit que l'ADR 0027).
-- L'œuf ne mange pas et ne fait pas de caca ; il peut dormir.
+- L'œuf n'a aucun soin : ni « Nourrir », ni « Dormir », ni caca. La rangée de soins apparaît à l'éclosion.
 - Les délais (temps de digestion, repas suivant possible) et le nombre de cacas à l'écran sont des valeurs de jeu, dans `game.ts`.
 - Les soins se voient sur les deux téléphones : repas, cacas et sommeil sont enregistrés en base, avec RLS, et effacés par la remise à zéro et la suppression du dernier compte.
 - Les animations n'utilisent que `transform` et `opacity`. Avec « Réduire les animations », elles deviennent de simples fondus.
@@ -741,10 +741,9 @@ Règles de la fonctionnalité :
 En tant qu'enfant, je veux donner à manger à ma créature et la voir se régaler, afin de m'en occuper.
 
 - Sous la créature, une rangée de soins propose « Nourrir » et « Dormir », en grosses touches rondes avec une icône et un mot.
-- Au toucher de « Nourrir », un aliment apparaît devant la créature : un poisson pour le félin, une baie pour le faon, un piment doux pour le dragon (aliments dans `game.ts`).
-- La créature le mange en trois bouchées : elle ouvre la bouche, l'aliment rapetisse à chaque bouchée, quelques miettes tombent. Puis elle se tapote le ventre, des cœurs s'envolent et une bulle dit « Miam ! ». Un son de croque accompagne les bouchées, si les sons sont activés.
+- Au toucher de « Nourrir », un aliment arrive à la bouche de la créature : un poisson pour le félin, une baie pour le faon, un piment doux pour le dragon (aliments dans `game.ts`).
+- Toute l'animation se joue à la bouche : la créature l'ouvre grand et croque l'aliment en trois bouchées ; il rapetisse à chaque bouchée et quelques miettes tombent du menton. Puis elle se tapote le ventre, des cœurs s'envolent et une bulle dit « Miam ! ». Un son de croque accompagne les bouchées, si les sons sont activés.
 - Ensuite, la créature est repue pendant 2 heures (valeur de jeu) : « Nourrir » reste visible mais grisé, avec « J'ai le ventre plein ! ». Toucher la créature pendant ce temps la fait sauter, comme d'habitude.
-- L'œuf n'a pas de bouton « Nourrir ». À la place, un petit texte dit « Je mangerai après l'éclosion ».
 - Le repas est enregistré : l'autre téléphone voit la créature repue, sans revoir l'animation.
 - VoiceOver annonce « Miam ! Léo a bien mangé. » et lit « Nourrir, indisponible : ventre plein » pendant la digestion.
 
@@ -781,13 +780,14 @@ Hors périmètre : maladie, mouches, nettoyage obligatoire, cacas sans repas.
 En tant qu'enfant, je veux mettre ma créature au lit et la réveiller quand je veux, afin de vivre la journée avec elle.
 
 - Le bouton « Dormir » (lune) met la créature au lit. L'écran de la créature passe en mode nuit : fond bleu nuit, étoiles qui scintillent doucement, une lune. Le texte reste lisible (contraste AA).
-- La créature se couche sur le ventre, la tête sur les pattes, les yeux fermés. Elle respire plus lentement et des « z » s'envolent. Chaque espèce et chaque stade a sa pose couchée ; l'œuf, lui, s'arrête d'osciller et des « z » s'envolent aussi.
+- La créature dort allongée sur le ventre, vue de face : on ne voit plus que sa tête, posée au sol au premier plan, les yeux fermés, et sa queue qui dépasse sur le côté. Le corps, caché derrière la tête, ne se voit pas. Elle respire plus lentement et des « z » s'envolent. Chaque espèce et chaque stade a sa pose ; les accessoires de la tête restent portés, ceux du cou sont cachés.
+- L'œuf ne dort pas : il n'a pas de bouton « Dormir ».
 - Le bouton devient « Réveiller » (soleil). Au toucher, l'écran repasse en jour, la créature s'étire, bâille et se relève. On passe du jour à la nuit autant qu'on veut, sans limite.
 - Pendant le sommeil, toucher la créature ne la réveille pas : elle sourit dans son sommeil et un cœur s'envole. « Nourrir » est masqué ; les cacas restent visibles et se nettoient.
 - Donner des points ou accomplir une mission reste possible la nuit. Une célébration (éclosion, nouveau stade, nouvel accessoire) réveille la créature avant de s'afficher.
 - Le sommeil est partagé : l'autre téléphone passe en mode nuit sur l'écran de cet enfant, sans recharger. L'accueil et les autres enfants restent en mode jour ; la carte de l'enfant montre une petite lune.
 - La barre d'état de l'iPhone suit le mode nuit sur l'écran de la créature.
-- VoiceOver lit « Léo dort » sur la créature, et l'espèce jamais avant l'éclosion.
+- VoiceOver lit « Léo dort » sur la créature.
 
 Qualité :
 
