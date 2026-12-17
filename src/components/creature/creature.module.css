@@ -32,17 +32,40 @@
  * point, not the bottom of the drawing's box, which also counts what is clipped (shadows, patterns).
  */
 .breathe,
+.sleep,
 .jump,
 .wobble,
 .dance,
 .joy,
-.eat {
+.eat,
+.wake {
   transform-box: view-box;
   transform-origin: 0 0;
 }
 
 .breathe {
   animation: breathe 2.4s ease-in-out infinite;
+}
+
+/* Asleep (US-41): a slower, deeper breath, and little « z » rising and fading above the head. */
+.sleep {
+  animation: breathe 4s ease-in-out infinite;
+}
+
+.z {
+  opacity: 0;
+  animation: z-rise 2.4s ease-out infinite;
+}
+
+/* Woken up: it stretches long and low, yawns, then stands up. */
+.wake {
+  animation: wake 1.2s ease-in-out;
+}
+
+.yawn {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: yawn 1.2s ease-in-out both;
 }
 
 .pupils {
@@ -114,6 +137,49 @@
   }
   50% {
     transform: scale(1.03, 0.97);
+  }
+}
+
+@keyframes z-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -14px);
+  }
+}
+
+@keyframes wake {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(1.12, 0.86);
+  }
+  55% {
+    transform: scale(0.94, 1.08);
+  }
+  75% {
+    transform: translateY(-6px) scale(1, 1);
+  }
+}
+
+@keyframes yawn {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  25%,
+  60% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
@@ -348,6 +414,8 @@
 /* iOS « Réduire les animations » : no movement, hearts only fade. */
 @media (prefers-reduced-motion: reduce) {
   .breathe,
+  .sleep,
+  .wake,
   .pupils,
   .jump,
   .wobble,
@@ -370,5 +438,11 @@
 
   .heart {
     animation: heart-fade 1s ease-out both;
+  }
+
+  /* The « z » stay still, half seen. */
+  .z {
+    animation: none;
+    opacity: 0.6;
   }
 }

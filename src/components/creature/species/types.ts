@@ -30,7 +30,13 @@ export type Outfit = {
   face: ReactNode;
 };
 
-export type BodyProps = { palette: Palette; stage: HatchedStageId; outfit: Outfit };
+export type BodyProps = {
+  palette: Palette;
+  stage: HatchedStageId;
+  outfit: Outfit;
+  /** Lying on its belly, eyes closed (US-41). The neck accessory is hidden. */
+  asleep?: boolean;
+};
 
 /** Everything needed to draw a species, from its egg to the adult. All drawings stand on the origin. */
 export type SpeciesDrawing = {

@@ -1,5 +1,7 @@
 import { ellipsePath, INK, round, SIDES } from "../../drawing";
 import Cheeks from "../../parts/Cheeks";
+import ClosedEyes from "../../parts/ClosedEyes";
+import SleepingPose, { type SleepShape } from "../../parts/SleepingPose";
 import SoftHead from "../../parts/SoftHead";
 import SoftShape from "../../parts/SoftShape";
 import SparklingEyes from "../../parts/SparklingEyes";
@@ -192,6 +194,54 @@ const headOf = ({ headY, headRx, headRy }: Shape): Head => ({
   eyes: { y: round(headY + headRy * 0.1), gap: headRx * 0.47 },
 });
 
+/** The dragon asleep (US-41): crests on its back, a crescent tail, fins at its tip once older. */
+const SLEEP: Record<HatchedStageId, SleepShape> = {
+  baby: {
+    len: 26,
+    h: 29,
+    thigh: 11,
+    paw: [8, 5],
+    tail: 34,
+    tailBase: 11,
+    marks: 2,
+    markSize: 0.7,
+    fins: 0,
+  },
+  small: {
+    len: 46,
+    h: 35,
+    thigh: 12.5,
+    paw: [9, 5.5],
+    tail: 48,
+    tailBase: 13,
+    marks: 3,
+    markSize: 0.85,
+    fins: 0,
+  },
+  big: {
+    len: 70,
+    h: 43,
+    thigh: 15,
+    paw: [10, 6],
+    tail: 66,
+    tailBase: 16,
+    marks: 4,
+    markSize: 1,
+    fins: 2,
+  },
+  adult: {
+    len: 94,
+    h: 51,
+    thigh: 18,
+    paw: [11, 6.5],
+    tail: 86,
+    tailBase: 19,
+    marks: 5,
+    markSize: 1.15,
+    fins: 3,
+  },
+};
+
 export const DRAGON_HEADS: Record<HatchedStageId, Head> = {
   baby: headOf(SHAPES.baby),
   small: headOf(SHAPES.small),
@@ -200,7 +250,7 @@ export const DRAGON_HEADS: Record<HatchedStageId, Head> = {
 };
 
 /** The dragon, standing, at each stage after the egg. */
-export default function DragonBody({ palette, stage, outfit }: BodyProps) {
+export default function DragonBody({ palette, stage, outfit, asleep = false }: BodyProps) {
   const shape = SHAPES[stage];
   const { headY, headRx, headRy, hip, thigh, foot, arm, eye, horns, crest, tailCrest } = shape;
   const { body, dark, light } = palette;
@@ -217,24 +267,13 @@ export default function DragonBody({ palette, stage, outfit }: BodyProps) {
       ))}
     </g>
   );
-  return (
-    <g data-part="creature">
-      {tailCrest && (
-        <g data-part="tail-crest">
-          {tailCrest.points.map(({ x, y, angle }) => (
-            <SoftShape
-              key={angle}
-              d={TAIL_POINT}
-              fill={dark}
-              palette={palette}
-              shade={0}
-              outlineWidth={1.5}
-              transform={`translate(${x} ${y}) rotate(${angle}) scale(${tailCrest.scale})`}
-            />
-          ))}
-        </g>
-      )}
-      <SoftShape part="tail" d={shape.tail} fill={body} palette={palette} />
+  const eyes = asleep ? (
+    <ClosedEyes {...DRAGON_HEADS[stage].eyes} rx={eye.rx} lashes={eye.lash > 0 ? 2 : 1} />
+  ) : (
+    <SparklingEyes palette={palette} {...DRAGON_HEADS[stage].eyes} {...eye} />
+  );
+  const behindHead = (
+    <>
       {!hornsOverHat && hornParts}
       <g data-part="ears">
         {SIDES.map((side) => {
@@ -254,6 +293,85 @@ export default function DragonBody({ palette, stage, outfit }: BodyProps) {
           );
         })}
       </g>
+    </>
+  );
+  const face = (
+    <>
+      <SoftHead palette={palette} cy={headY} rx={headRx} ry={headRy} />
+      {!outfit.hat && (
+        <SoftShape
+          part="crest"
+          d={crest.d}
+          fill={dark}
+          palette={palette}
+          shade={0}
+          outlineWidth={1.5}
+          transform={`translate(0 ${headY - headRy}) scale(${crest.scale})`}
+        />
+      )}
+      {eyes}
+      <Cheeks
+        x={round(headRx * 0.74)}
+        y={round(headY + headRy * 0.5)}
+        rx={round(headRx * 0.14)}
+        opacity={0.45}
+      />
+      <g data-part="mouth">
+        {SIDES.map((side) => (
+          <circle
+            key={side}
+            cx={2.6 * side}
+            cy={round(headY + headRy * 0.47)}
+            r="1.2"
+            fill={dark}
+          />
+        ))}
+        <path
+          d={`M-6,${mouthY} Q0,${mouthY + 2.5} 6,${mouthY} Q0,${mouthY + 10} -6,${mouthY}Z`}
+          fill={INK}
+          stroke={INK}
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+      </g>
+      {outfit.hat}
+      {hornsOverHat && hornParts}
+      {outfit.face}
+    </>
+  );
+  if (asleep)
+    return (
+      <g data-part="creature">
+        <SleepingPose
+          species="dragon"
+          palette={palette}
+          shape={SLEEP[stage]}
+          head={DRAGON_HEADS[stage]}
+        >
+          {behindHead}
+          {face}
+        </SleepingPose>
+      </g>
+    );
+  return (
+    <g data-part="creature">
+      {tailCrest && (
+        <g data-part="tail-crest">
+          {tailCrest.points.map(({ x, y, angle }) => (
+            <SoftShape
+              key={angle}
+              d={TAIL_POINT}
+              fill={dark}
+              palette={palette}
+              shade={0}
+              outlineWidth={1.5}
+              transform={`translate(${x} ${y}) rotate(${angle}) scale(${tailCrest.scale})`}
+            />
+          ))}
+        </g>
+      )}
+      <SoftShape part="tail" d={shape.tail} fill={body} palette={palette} />
+      {behindHead}
       <g data-part="feet">
         {SIDES.map((side) => {
           const x = (dx: number) => round((legX + dx) * side);
@@ -298,46 +416,7 @@ export default function DragonBody({ palette, stage, outfit }: BodyProps) {
         ))}
       </g>
       {outfit.neck}
-      <SoftHead palette={palette} cy={headY} rx={headRx} ry={headRy} />
-      {!outfit.hat && (
-        <SoftShape
-          part="crest"
-          d={crest.d}
-          fill={dark}
-          palette={palette}
-          shade={0}
-          outlineWidth={1.5}
-          transform={`translate(0 ${headY - headRy}) scale(${crest.scale})`}
-        />
-      )}
-      <SparklingEyes palette={palette} {...DRAGON_HEADS[stage].eyes} {...eye} />
-      <Cheeks
-        x={round(headRx * 0.74)}
-        y={round(headY + headRy * 0.5)}
-        rx={round(headRx * 0.14)}
-        opacity={0.45}
-      />
-      <g data-part="mouth">
-        {SIDES.map((side) => (
-          <circle
-            key={side}
-            cx={2.6 * side}
-            cy={round(headY + headRy * 0.47)}
-            r="1.2"
-            fill={dark}
-          />
-        ))}
-        <path
-          d={`M-6,${mouthY} Q0,${mouthY + 2.5} 6,${mouthY} Q0,${mouthY + 10} -6,${mouthY}Z`}
-          fill={INK}
-          stroke={INK}
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-      </g>
-      {outfit.hat}
-      {hornsOverHat && hornParts}
-      {outfit.face}
+      {face}
     </g>
   );
 }

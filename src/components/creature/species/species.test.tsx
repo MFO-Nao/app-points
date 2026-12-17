@@ -192,3 +192,73 @@ describe("species", () => {
     );
   });
 });
+
+describe.each(SPECIES)("$id asleep", (species) => {
+  const asleep = (stage: StageId, accessories: AccessoryId[] = []) =>
+    renderToStaticMarkup(
+      <Creature
+        species={species.id}
+        stage={stage}
+        color="mint"
+        accessories={accessories}
+        asleep="Léa"
+      />,
+    );
+  const count = (svg: string, part: string) => svg.split(`data-part="${part}"`).length - 1;
+  const hatched = STAGES.slice(1);
+
+  it.each(hatched)("lies on its belly at the $id stage, eyes closed, in the frame", (stage) => {
+    const svg = asleep(stage.id);
+    expect(svg).toContain('aria-label="Léa dort. Créature menthe');
+    for (const part of ["asleep", "resting-head", "closed-eyes", "paws", "hind-leg", "tail", "zzz"])
+      expect(hasPart(svg, part), part).toBe(true);
+    // Never standing: no open eyes, no standing body nor its frame shadow.
+    for (const part of ["pupils", "feet", "arms", "chest"])
+      expect(hasPart(svg, part), part).toBe(false);
+    expect(count(svg, "shadow")).toBe(1);
+    expect(svg).not.toMatch(/NaN|undefined/);
+    // Its long shadow (as long as the creature lying down) stays inside the 280 wide frame.
+    const scale = Number(/translate\(140 226\) scale\(([\d.]+)\)/.exec(svg)?.[1]);
+    const [cx, rx] = [
+      /data-part="shadow" cx="([-\d.]+)"/,
+      /data-part="shadow" cx="[-\d.]+" cy="2" rx="([\d.]+)"/,
+    ].map((pattern) => Number(pattern.exec(svg)?.[1]));
+    expect(140 + (cx - rx) * scale).toBeGreaterThanOrEqual(0);
+    expect(140 + (cx + rx) * scale).toBeLessThanOrEqual(280);
+  });
+
+  it("keeps its marks: crests and fins, spots, or a smooth back", () => {
+    const adult = asleep("adult");
+    expect(count(adult, "spines") > 0).toBe(species.id === "dragon");
+    expect(count(adult, "spot") > 0).toBe(species.id === "fawn");
+  });
+
+  it("grows its lying body with its stages", () => {
+    const widths = hatched.map((stage) =>
+      Number(/data-part="shadow" cx="[-\d.]+" cy="2" rx="([\d.]+)"/.exec(asleep(stage.id))?.[1]),
+    );
+    expect(widths).toEqual([...widths].sort((a, b) => a - b));
+    expect(new Set(widths).size).toBe(hatched.length);
+  });
+
+  it("keeps wearing what goes on its head and face, and hides what goes on its neck", () => {
+    const all = ACCESSORIES.map(({ id }) => id);
+    for (const stage of hatched) {
+      const worn = [...asleep(stage.id, all).matchAll(/data-accessory="([^"]+)"/g)].map(
+        (match) => match[1],
+      );
+      expect(worn.sort(), stage.id).toEqual(
+        ACCESSORIES.filter(({ slot }) => slot !== "neck")
+          .map(({ id }) => id)
+          .sort(),
+      );
+    }
+  });
+
+  it("never sleeps as an egg", () => {
+    const egg = asleep("egg");
+    expect(hasPart(egg, "asleep")).toBe(false);
+    expect(hasPart(egg, "zzz")).toBe(false);
+    expect(egg).not.toContain("dort");
+  });
+});

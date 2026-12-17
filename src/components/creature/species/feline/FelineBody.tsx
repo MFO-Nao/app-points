@@ -1,6 +1,8 @@
 import { ellipsePath, round, SIDES } from "../../drawing";
 import Cheeks from "../../parts/Cheeks";
 import Muzzle from "../../parts/Muzzle";
+import ClosedEyes from "../../parts/ClosedEyes";
+import SleepingPose, { type SleepShape } from "../../parts/SleepingPose";
 import SoftHead from "../../parts/SoftHead";
 import SoftShape from "../../parts/SoftShape";
 import SparklingEyes from "../../parts/SparklingEyes";
@@ -163,6 +165,14 @@ const headOf = ({ headY, headRx, headRy }: Shape): Head => ({
   eyes: { y: round(headY + headRy * 0.08), gap: headRx * 0.46 },
 });
 
+/** The feline asleep (US-41): a smooth back, a long thick tail curling at its tip. */
+const SLEEP: Record<HatchedStageId, SleepShape> = {
+  baby: { len: 26, h: 28, thigh: 10.5, paw: [9, 5.2], tail: 44, tailBase: 10 },
+  small: { len: 44, h: 33, thigh: 12, paw: [9.5, 5.5], tail: 58, tailBase: 11.5 },
+  big: { len: 66, h: 40, thigh: 14.5, paw: [10.5, 6], tail: 76, tailBase: 13 },
+  adult: { len: 88, h: 47, thigh: 17, paw: [11.5, 6.5], tail: 94, tailBase: 14.5 },
+};
+
 export const FELINE_HEADS: Record<HatchedStageId, Head> = {
   baby: headOf(SHAPES.baby),
   small: headOf(SHAPES.small),
@@ -171,11 +181,81 @@ export const FELINE_HEADS: Record<HatchedStageId, Head> = {
 };
 
 /** The feline, sitting, at each stage after the egg. */
-export default function FelineBody({ palette, stage, outfit }: BodyProps) {
+export default function FelineBody({ palette, stage, outfit, asleep = false }: BodyProps) {
   const shape = SHAPES[stage];
   const { headY, headRx, headRy, hip, haunch, leg, legWidth, eye, tuft, cheekFur } = shape;
   const { body, dark, light } = palette;
   const neckTop = round(headY + headRy * 0.55);
+  const eyes = asleep ? (
+    <ClosedEyes {...FELINE_HEADS[stage].eyes} rx={eye.rx} lashes={eye.lash > 0 ? 2 : 1} />
+  ) : (
+    <SparklingEyes palette={palette} {...FELINE_HEADS[stage].eyes} {...eye} />
+  );
+  const behindHead = (
+    <>
+      <g data-part="ears">
+        {SIDES.map((side) => (
+          <g key={side}>
+            <SoftShape d={earPath(shape, side)} fill={body} palette={palette} />
+            <path d={earPath(shape, side, 0.55, 0.82)} fill={light} />
+          </g>
+        ))}
+      </g>
+      {cheekFur && (
+        <g data-part="cheek-fur">
+          {SIDES.map((side) => (
+            <SoftShape
+              key={side}
+              d={cheekFurPath(shape, side, cheekFur)}
+              fill={body}
+              palette={palette}
+              shade={0}
+            />
+          ))}
+        </g>
+      )}
+    </>
+  );
+  const face = (
+    <>
+      <SoftHead palette={palette} cy={headY} rx={headRx} ry={headRy} />
+      {!outfit.hat && (
+        <SoftShape
+          part="tuft"
+          d={TUFT}
+          fill={dark}
+          palette={palette}
+          shade={0}
+          outlineWidth={1.5}
+          transform={`translate(0 ${headY - headRy}) scale(${tuft})`}
+        />
+      )}
+      {eyes}
+      <Cheeks
+        x={round(headRx * 0.72)}
+        y={round(headY + headRy * 0.48)}
+        rx={round(headRx * 0.14)}
+        opacity={0.45}
+      />
+      <Muzzle y={round(headY + headRy * 0.62)} width={5.5} />
+      {outfit.hat}
+      {outfit.face}
+    </>
+  );
+  if (asleep)
+    return (
+      <g data-part="creature">
+        <SleepingPose
+          species="feline"
+          palette={palette}
+          shape={SLEEP[stage]}
+          head={FELINE_HEADS[stage]}
+        >
+          {behindHead}
+          {face}
+        </SleepingPose>
+      </g>
+    );
   return (
     <g data-part="creature">
       <SoftShape part="tail" d={shape.tail} fill={body} palette={palette} shade={7} />
@@ -228,49 +308,8 @@ export default function FelineBody({ palette, stage, outfit }: BodyProps) {
       ))}
       <path data-part="chest" d={chestPath(shape, neckTop, stage !== "baby")} fill={light} />
       {outfit.neck}
-      <g data-part="ears">
-        {SIDES.map((side) => (
-          <g key={side}>
-            <SoftShape d={earPath(shape, side)} fill={body} palette={palette} />
-            <path d={earPath(shape, side, 0.55, 0.82)} fill={light} />
-          </g>
-        ))}
-      </g>
-      {cheekFur && (
-        <g data-part="cheek-fur">
-          {SIDES.map((side) => (
-            <SoftShape
-              key={side}
-              d={cheekFurPath(shape, side, cheekFur)}
-              fill={body}
-              palette={palette}
-              shade={0}
-            />
-          ))}
-        </g>
-      )}
-      <SoftHead palette={palette} cy={headY} rx={headRx} ry={headRy} />
-      {!outfit.hat && (
-        <SoftShape
-          part="tuft"
-          d={TUFT}
-          fill={dark}
-          palette={palette}
-          shade={0}
-          outlineWidth={1.5}
-          transform={`translate(0 ${headY - headRy}) scale(${tuft})`}
-        />
-      )}
-      <SparklingEyes palette={palette} {...FELINE_HEADS[stage].eyes} {...eye} />
-      <Cheeks
-        x={round(headRx * 0.72)}
-        y={round(headY + headRy * 0.48)}
-        rx={round(headRx * 0.14)}
-        opacity={0.45}
-      />
-      <Muzzle y={round(headY + headRy * 0.62)} width={5.5} />
-      {outfit.hat}
-      {outfit.face}
+      {behindHead}
+      {face}
     </g>
   );
 }

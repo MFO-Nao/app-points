@@ -23,7 +23,7 @@ const HEART = "#d85a30";
 const HEART_PATH = "M0 3 C0 -2 -7 -2 -7 3 C-7 7 0 10 0 13 C0 10 7 7 7 3 C7 -2 0 -2 0 3Z";
 const HEARTS_PER_TAP = 3;
 
-type Reaction = { id: number; kind: "jump" | "wobble" | "dance" | "joy" | "eat" };
+type Reaction = { id: number; kind: "jump" | "wobble" | "dance" | "joy" | "eat" | "wake" };
 type Heart = { id: number; x: number; y: number; delay: number };
 type Meal = { id: number; food: FoodId };
 
@@ -40,6 +40,13 @@ const CRUMBS = [
   { x: 6, delay: 1 },
   { x: -1, delay: 1.45 },
 ];
+/** Where the « z » rise from, in the frame, while the creature sleeps: above its head. */
+const ZZZ = [
+  { x: 0, y: 0, size: 13, delay: 0 },
+  { x: 11, y: -13, size: 17, delay: 0.8 },
+  { x: 25, y: -29, size: 23, delay: 1.6 },
+];
+const ZZZ_AT = { x: 146, y: 162 };
 /** The « Miam ! » bubble, in the frame: its size, and the margin it keeps from the edge. */
 const BUBBLE = { width: 70, height: 30, margin: 6 };
 
@@ -62,6 +69,11 @@ type CreatureProps = {
   onTouch?: () => void;
   /** When true, the creature is a button that jumps (or wobbles, as an egg) when touched. */
   interactive?: boolean;
+  /**
+   * The child's first name while their creature sleeps (US-41): it lies on its belly, eyes closed,
+   * breathing slowly. A touch makes it smile in its sleep, with a heart. An egg never sleeps.
+   */
+  asleep?: string | null;
   className?: string;
   ref?: Ref<CreatureHandle>;
 };
@@ -74,6 +86,7 @@ export default function Creature({
   accessories = [],
   cracked = false,
   interactive = false,
+  asleep = null,
   onTouch,
   className,
   ref,
@@ -94,6 +107,7 @@ export default function Creature({
   const scale = scales[stage];
 
   const isEgg = stage === "egg";
+  const sleeping = !isEgg && asleep !== null;
   const showsCrack = isEgg && cracked;
   // Before hatching, only the kind of egg is told: the species is a surprise.
   const speciesLabel = (isEgg ? speciesConfig.eggLabel : speciesConfig.label).toLowerCase();
@@ -108,12 +122,17 @@ export default function Creature({
     stage === "egg" ? (
       <Egg palette={palette} cracked={cracked} />
     ) : (
-      <Body palette={palette} stage={stage} outfit={outfitOf(accessories, heads[stage])} />
+      <Body
+        palette={palette}
+        stage={stage}
+        outfit={outfitOf(accessories, heads[stage])}
+        asleep={sleeping}
+      />
     );
 
   /** Hearts flying from the creature, `after` ms from now. */
-  function addHearts(id: number, after = 0) {
-    const added = Array.from({ length: HEARTS_PER_TAP }, (_, index) => ({
+  function addHearts(id: number, after = 0, count = HEARTS_PER_TAP) {
+    const added = Array.from({ length: count }, (_, index) => ({
       id: id + index,
       x: 110 + Math.random() * 60,
       y: 110 + Math.random() * 30,
@@ -126,6 +145,8 @@ export default function Creature({
     const id = nextId.current;
     nextId.current += HEARTS_PER_TAP;
     // With reduced motion there is no jump or wobble, so no animationend would clear it.
+    // Asleep, it does not wake: it smiles in its sleep, and a heart flies.
+    if (sleeping) return addHearts(id, 0, 1);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const kind = big ? (isEgg ? "joy" : "dance") : isEgg ? "wobble" : "jump";
     // A new key remounts the reaction group, so a tap during an animation restarts it.
@@ -144,6 +165,22 @@ export default function Creature({
     // A new id remounts the meal, so a meal during another starts again.
     setMeal({ id, food });
     addHearts(id, MEAL_HEARTS_DELAY_MS);
+  }
+
+  // Woken up, it stretches, yawns and gets up. Adjusting state while rendering, as React
+  // recommends for values derived from props.
+  const [wasAsleep, setWasAsleep] = useState(sleeping);
+  // Wake-ups get negative ids, never those of the hearts.
+  const [wakes, setWakes] = useState(0);
+  if (wasAsleep !== sleeping) {
+    setWasAsleep(sleeping);
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!sleeping && !reducedMotion) {
+      setWakes(wakes + 1);
+      setReaction({ id: -(wakes + 1), kind: "wake" });
+    }
   }
 
   useImperativeHandle(ref, () => ({
@@ -172,23 +209,27 @@ export default function Creature({
     <svg
       viewBox="0 0 280 260"
       role="img"
-      aria-label={`Créature ${palette.label.toLowerCase()}, stade ${stageLabel.toLowerCase()}, ${speciesLabel}${showsCrack ? ", œuf qui va bientôt éclore" : ""}${wornLabel}`}
+      aria-label={`${sleeping ? `${asleep} dort. ` : ""}Créature ${palette.label.toLowerCase()}, stade ${stageLabel.toLowerCase()}, ${speciesLabel}${showsCrack ? ", œuf qui va bientôt éclore" : ""}${wornLabel}`}
       data-stage={stage}
       data-color={color}
       data-species={species}
+      data-asleep={sleeping || undefined}
       // The species stand tall: a jump may go a little over the top of the frame.
       overflow="visible"
       className={interactive ? styles.svg : className}
     >
-      <ellipse
-        data-part="shadow"
-        cx="140"
-        cy="228"
-        rx={Math.round(SHADOW_HALF_WIDTH * scale)}
-        ry="6"
-        fill={SHADOW}
-        opacity="0.2"
-      />
+      {/* Lying down, the creature draws its own long shadow. */}
+      {!sleeping && (
+        <ellipse
+          data-part="shadow"
+          cx="140"
+          cy="228"
+          rx={Math.round(SHADOW_HALF_WIDTH * scale)}
+          ry="6"
+          fill={SHADOW}
+          opacity="0.2"
+        />
+      )}
       <g transform={`translate(140 226) scale(${scale})`}>
         <g
           key={reaction?.id ?? "rest"}
@@ -196,9 +237,21 @@ export default function Creature({
           className={reaction ? styles[reaction.kind] : undefined}
           onAnimationEnd={endReaction}
         >
-          <g data-part="breathing" className={styles.breathe}>
+          <g data-part="breathing" className={sleeping ? styles.sleep : styles.breathe}>
             {drawing}
           </g>
+          {/* Woken up, it yawns as it stretches. */}
+          {reaction?.kind === "wake" && mouth && (
+            <ellipse
+              data-part="yawn"
+              cx={mouth.x}
+              cy={mouth.y}
+              rx="7"
+              ry="7"
+              fill={INK}
+              className={styles.yawn}
+            />
+          )}
         </g>
         {meal && head && mouth && (
           <g key={meal.id} data-part="meal" transform={`translate(${mouth.x} ${mouth.y})`}>
@@ -223,6 +276,27 @@ export default function Creature({
           </g>
         )}
       </g>
+      {sleeping && (
+        <g
+          data-part="zzz"
+          transform={`translate(${ZZZ_AT.x} ${ZZZ_AT.y})`}
+          fill="#eef0ff"
+          fontWeight="800"
+        >
+          {ZZZ.map(({ x, y, size, delay }) => (
+            <text
+              key={size}
+              x={x}
+              y={y}
+              fontSize={size}
+              className={styles.z}
+              style={{ animationDelay: `${delay}s` }}
+            >
+              z
+            </text>
+          ))}
+        </g>
+      )}
       {meal && bubble && (
         <g
           key={meal.id}

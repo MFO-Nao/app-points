@@ -1,6 +1,8 @@
 import { ellipsePath, round, SIDES } from "../../drawing";
 import Cheeks from "../../parts/Cheeks";
 import Muzzle from "../../parts/Muzzle";
+import ClosedEyes from "../../parts/ClosedEyes";
+import SleepingPose, { type SleepShape } from "../../parts/SleepingPose";
 import SoftHead from "../../parts/SoftHead";
 import SoftShape from "../../parts/SoftShape";
 import SparklingEyes from "../../parts/SparklingEyes";
@@ -236,6 +238,14 @@ function headOf(shape: Shape): Head {
   };
 }
 
+/** The fawn asleep (US-41): folded legs with their hooves, pale spots, a little tail up. */
+const SLEEP: Record<HatchedStageId, SleepShape> = {
+  baby: { len: 30, h: 30, thigh: 11, paw: [8.5, 5], tail: 0.75, marks: 3 },
+  small: { len: 48, h: 35, thigh: 13, paw: [9, 5.3], tail: 0.85, marks: 4 },
+  big: { len: 70, h: 43, thigh: 15.5, paw: [9.5, 5.6], tail: 0.95, marks: 5 },
+  adult: { len: 92, h: 51, thigh: 18, paw: [10, 6], tail: 1.05, marks: 6 },
+};
+
 export const FAWN_HEADS: Record<HatchedStageId, Head> = {
   baby: headOf(SHAPES.baby),
   small: headOf(SHAPES.small),
@@ -244,7 +254,7 @@ export const FAWN_HEADS: Record<HatchedStageId, Head> = {
 };
 
 /** The fawn, on four legs, at each stage after the egg. */
-export default function FawnBody({ palette, stage, outfit }: BodyProps) {
+export default function FawnBody({ palette, stage, outfit, asleep = false }: BodyProps) {
   const shape = SHAPES[stage];
   const { legWidth, headRx, headRy, spotSize, antler } = shape;
   const { body, dark, light } = palette;
@@ -274,28 +284,19 @@ export default function FawnBody({ palette, stage, outfit }: BodyProps) {
       ))}
     </g>
   );
-  return (
-    <g data-part="creature">
-      <SoftShape part="tail" d={tailPath(shape)} fill={light} palette={palette} />
-      <g data-part="feet">
-        {[frontLeg + legWidth * 2.1, hindLeg - legWidth * 2.4].map((x) => {
-          const d = farLegPath(x, belly - 4, legWidth * 0.85);
-          return (
-            <SoftShape key={x} d={`${d}Z`} outline={d} fill={body} palette={palette} shade={0}>
-              {/* The far legs are in the shade. */}
-              <path d={`${d}Z`} fill={dark} opacity="0.2" />
-              <rect x={round(x - 20)} y={hoof} width="40" height="30" fill={dark} />
-            </SoftShape>
-          );
-        })}
-      </g>
-      <SoftShape part="body" d={bodyPath(shape)} fill={body} palette={palette} shade={4}>
-        {shape.bib && <path data-part="chest" d={bibPath(shape)} fill={light} />}
-        <path data-part="spots" d={spots} fill={light} />
-        <rect x="-200" y={hoof} width="400" height="40" fill={dark} />
-      </SoftShape>
+  const eyes = asleep ? (
+    <ClosedEyes
+      cx={headX}
+      {...FAWN_HEADS[stage].eyes}
+      rx={shape.eye.rx}
+      lashes={(shape.eye.lash ?? 0) > 0 ? 2 : 1}
+    />
+  ) : (
+    <SparklingEyes palette={palette} cx={headX} {...FAWN_HEADS[stage].eyes} {...shape.eye} />
+  );
+  const behindHead = (
+    <>
       {!antlersOverHat && antlers}
-      {outfit.neck}
       <g data-part="ears">
         {SIDES.map((side) => {
           const { ear, inside } = earPaths(shape, side);
@@ -307,6 +308,10 @@ export default function FawnBody({ palette, stage, outfit }: BodyProps) {
           );
         })}
       </g>
+    </>
+  );
+  const face = (
+    <>
       <SoftHead palette={palette} cx={headX} cy={headY} rx={headRx} ry={headRy}>
         {FOREHEAD_SPOTS.map(([dx, k]) => (
           <ellipse
@@ -330,7 +335,7 @@ export default function FawnBody({ palette, stage, outfit }: BodyProps) {
           transform={`translate(${headX} ${headY - headRy}) scale(${shape.tuft})`}
         />
       )}
-      <SparklingEyes palette={palette} cx={headX} {...FAWN_HEADS[stage].eyes} {...shape.eye} />
+      {eyes}
       <Cheeks
         cx={headX}
         x={round(headRx * 0.74)}
@@ -342,6 +347,45 @@ export default function FawnBody({ palette, stage, outfit }: BodyProps) {
       {outfit.hat}
       {antlersOverHat && antlers}
       {outfit.face}
+    </>
+  );
+  if (asleep)
+    return (
+      <g data-part="creature">
+        <SleepingPose
+          species="fawn"
+          palette={palette}
+          shape={SLEEP[stage]}
+          head={FAWN_HEADS[stage]}
+        >
+          {behindHead}
+          {face}
+        </SleepingPose>
+      </g>
+    );
+  return (
+    <g data-part="creature">
+      <SoftShape part="tail" d={tailPath(shape)} fill={light} palette={palette} />
+      <g data-part="feet">
+        {[frontLeg + legWidth * 2.1, hindLeg - legWidth * 2.4].map((x) => {
+          const d = farLegPath(x, belly - 4, legWidth * 0.85);
+          return (
+            <SoftShape key={x} d={`${d}Z`} outline={d} fill={body} palette={palette} shade={0}>
+              {/* The far legs are in the shade. */}
+              <path d={`${d}Z`} fill={dark} opacity="0.2" />
+              <rect x={round(x - 20)} y={hoof} width="40" height="30" fill={dark} />
+            </SoftShape>
+          );
+        })}
+      </g>
+      <SoftShape part="body" d={bodyPath(shape)} fill={body} palette={palette} shade={4}>
+        {shape.bib && <path data-part="chest" d={bibPath(shape)} fill={light} />}
+        <path data-part="spots" d={spots} fill={light} />
+        <rect x="-200" y={hoof} width="400" height="40" fill={dark} />
+      </SoftShape>
+      {outfit.neck}
+      {behindHead}
+      {face}
     </g>
   );
 }
