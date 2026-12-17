@@ -11,6 +11,7 @@ import {
   type AccessoryId,
   EGG_CRACK_RATIO,
   PALETTES,
+  SPECIES,
   type StageId,
   STAGES,
 } from "@/config/game";
@@ -21,6 +22,9 @@ import { runningCountText } from "@/domain/mission";
 import { isAboutToHatch, progressFor, stagesToCelebrate } from "@/domain/progress";
 import { toggleAccessory, wornAccessories } from "@/domain/wardrobe";
 import { useChildren } from "@/features/children/ChildrenContext";
+import CareRow from "@/features/care/CareRow";
+import { ateText } from "@/features/care/careMessages";
+import { useFeeding } from "@/features/care/useFeeding";
 import AccessoryCelebration from "@/features/celebration/AccessoryCelebration";
 import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
 import GivePointsSheet from "@/features/give-points/GivePointsSheet";
@@ -60,6 +64,14 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const creature = useRef<CreatureHandle>(null);
   // Set at once, unlike state: a quick double tap must not give the points twice.
   const sendingNow = useRef(false);
+  // What VoiceOver reads once the creature has eaten (a new key reads it again).
+  const [ate, setAte] = useState<{ key: string; text: string } | null>(null);
+  const food = SPECIES.find(({ id }) => id === child.species)?.food;
+  const feeding = useFeeding(child.id, (meal) => {
+    if (food) creature.current?.eat(food);
+    playSound("crunch");
+    setAte({ key: meal.id, text: ateText(child.firstName) });
+  });
 
   // The creature celebrates every rise of the total, whichever phone gave the points. While a
   // mission's bubble bursts, the total waits: its points come once the confetti have flown.
@@ -207,6 +219,20 @@ export default function CreatureScreen({ child }: { child: Child }) {
         />
         <p className="text-foreground/70">{remaining}</p>
       </section>
+      {/* An egg needs no care: the row comes once it has hatched (and its hatching is shown). */}
+      {stage.id !== EGG.id && !hatching && (
+        <CareRow
+          failed={feeding.failed}
+          onReload={feeding.reload}
+          full={feeding.full}
+          busy={feeding.busy}
+          error={feeding.error}
+          onFeed={feeding.feed}
+        />
+      )}
+      <p role="status" className="sr-only">
+        {ate && <span key={ate.key}>{ate.text}</span>}
+      </p>
       <Wardrobe
         childName={child.firstName}
         total={total ?? 0}
