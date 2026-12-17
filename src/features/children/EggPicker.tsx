@@ -32,7 +32,7 @@ export default function EggPicker({
               aria-checked={checked}
               aria-label={eggLabel}
               onClick={() => onChange(id)}
-              className={`relative min-h-11 rounded-3xl border-4 bg-white p-1 active:scale-95 ${
+              className={`bg-surface relative min-h-11 rounded-3xl border-4 p-1 active:scale-95 ${
                 checked ? "border-foreground" : "border-white"
               }`}
             >

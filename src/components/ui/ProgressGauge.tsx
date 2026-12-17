@@ -17,7 +17,7 @@ export default function ProgressGauge({
   color,
   label,
   valueText,
-  trackClassName = "bg-white",
+  trackClassName = "bg-surface",
 }: ProgressGaugeProps) {
   const clamped = Math.min(1, Math.max(0, ratio));
   return (

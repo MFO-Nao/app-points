@@ -8,6 +8,8 @@ import { APP_NAME } from "@/config/theme";
 import { visiblePoops } from "@/domain/meal";
 import { digestedMeals } from "@/features/care/digested";
 import { useMeals } from "@/features/care/MealsContext";
+import { useSleeps } from "@/features/care/SleepsContext";
+import { asleepOf } from "@/features/care/sleepsStore";
 import { missionsOf, useMissions } from "@/features/missions/MissionsContext";
 import { runningOf } from "@/features/missions/missionTimes";
 import { useNow } from "@/features/missions/useNow";
@@ -24,6 +26,7 @@ export default function ChildrenScreen() {
   const missions = useMissions();
   // The meals tell which creatures have a poop waiting: none while they are read.
   const meals = digestedMeals(useMeals().state);
+  const sleeps = useSleeps().state;
   const now = useNow();
 
   if (state.status === "loading" || points.state.status === "loading") {
@@ -71,6 +74,7 @@ export default function ChildrenScreen() {
                   child={child}
                   total={totalOf(totals, child.id)}
                   missions={runningOf(missionsOf(missions.state, child.id), now).length}
+                  asleep={asleepOf(sleeps, child.id)}
                   poop={
                     visiblePoops(meals, child.id, now, POOP_DELAY_MINUTES, MAX_VISIBLE_POOPS)
                       .length > 0

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import AuthGate from "@/features/auth/AuthGate";
 import MealsProvider from "@/features/care/MealsProvider";
+import SleepsProvider from "@/features/care/SleepsProvider";
 import ChildrenProvider from "@/features/children/ChildrenProvider";
 import FamilyGate from "@/features/family/FamilyGate";
 import MissionsProvider from "@/features/missions/MissionsProvider";
@@ -20,8 +21,10 @@ export default function FamilyLayout({ children }: { children: ReactNode }) {
           <PointsProvider>
             <MissionsProvider>
               <MealsProvider>
-                <SoundUnlocker />
-                {children}
+                <SleepsProvider>
+                  <SoundUnlocker />
+                  {children}
+                </SleepsProvider>
               </MealsProvider>
             </MissionsProvider>
           </PointsProvider>

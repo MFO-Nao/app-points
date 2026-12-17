@@ -1,6 +1,6 @@
 // App identity and interface colours (not game values: the per-child
 // creature palettes belong in src/config/game.ts).
-// Keep `background`, `foreground` and `danger` in sync with src/app/globals.css,
+// Keep `background`, `foreground`, `danger`, `surface` and `night` in sync with src/app/globals.css,
 // which cannot import TypeScript.
 
 export const APP_NAME = "Éclo";
@@ -11,6 +11,18 @@ export const theme = {
   foreground: "#3d3a4b",
   /** Error messages. */
   danger: "#993c1d",
+  /** Cards and round buttons laid on the background. */
+  surface: "#ffffff",
+  /**
+   * The creature's screen while it sleeps (US-41): a night blue, the text and the errors light on it
+   * (contrast AA), and the cards a little lighter than the night.
+   */
+  night: {
+    background: "#1e2340",
+    foreground: "#eef0ff",
+    danger: "#ffb4a0",
+    surface: "#2c3360",
+  },
   icon: {
     egg: "#5dcaa5",
     eggSpot: "#0f6e56",

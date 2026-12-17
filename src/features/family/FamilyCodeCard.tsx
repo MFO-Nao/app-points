@@ -22,7 +22,7 @@ export default function FamilyCodeCard({ code }: { code: string }) {
   }
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-3xl bg-white px-6 py-5">
+    <div className="bg-surface flex flex-col items-center gap-3 rounded-3xl px-6 py-5">
       <p className="text-foreground/70 font-bold">Code de la famille</p>
       <p
         className="font-mono text-4xl font-extrabold tracking-[0.3em]"

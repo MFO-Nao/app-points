@@ -14,7 +14,8 @@ export type Note = {
   volume: number;
 };
 
-export type SoundName = "tap" | "evolution" | "accessory" | "success" | "crunch" | "bubbles";
+export type SoundName =
+  "tap" | "evolution" | "accessory" | "success" | "crunch" | "bubbles" | "night" | "morning";
 
 export const SOUNDS: Record<SoundName, readonly Note[]> = {
   // The creature is touched: a little rising « pop ».
@@ -51,5 +52,18 @@ export const SOUNDS: Record<SoundName, readonly Note[]> = {
     { frequency: 780, glideTo: 1170, start: 0.1, duration: 0.09, wave: "sine", volume: 0.18 },
     { frequency: 920, glideTo: 1380, start: 0.2, duration: 0.09, wave: "sine", volume: 0.18 },
     { frequency: 1100, glideTo: 1650, start: 0.3, duration: 0.12, wave: "sine", volume: 0.15 },
+  ],
+  // Going to bed (US-41): a soft lullaby going down.
+  night: [
+    { frequency: 784, start: 0, duration: 0.35, wave: "sine", volume: 0.14 },
+    { frequency: 659, start: 0.35, duration: 0.35, wave: "sine", volume: 0.13 },
+    { frequency: 523, start: 0.7, duration: 0.6, wave: "sine", volume: 0.12 },
+  ],
+  // Waking up (US-41): a bright little call going up.
+  morning: [
+    { frequency: 523, start: 0, duration: 0.14, wave: "triangle", volume: 0.16 },
+    { frequency: 659, start: 0.14, duration: 0.14, wave: "triangle", volume: 0.16 },
+    { frequency: 784, start: 0.28, duration: 0.14, wave: "triangle", volume: 0.16 },
+    { frequency: 1047, start: 0.42, duration: 0.3, wave: "triangle", volume: 0.14 },
   ],
 };

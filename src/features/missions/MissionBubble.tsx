@@ -122,7 +122,7 @@ export default function MissionBubble({
         data-bursting={bursting || undefined}
         data-expired={expired || undefined}
         onAnimationEnd={endBurst}
-        className={`relative flex w-full flex-col items-center gap-1 rounded-[28px] bg-white px-5 pt-4 pb-3 text-center ${styles.bubble} ${bursting ? styles.burst : ""} ${expired ? styles.deflated : ""}`}
+        className={`bg-surface relative flex w-full flex-col items-center gap-1 rounded-[28px] px-5 pt-4 pb-3 text-center ${styles.bubble} ${bursting ? styles.burst : ""} ${expired ? styles.deflated : ""}`}
       >
         {size && (
           <svg

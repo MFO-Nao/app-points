@@ -23,10 +23,13 @@ import { isAboutToHatch, progressFor, stagesToCelebrate } from "@/domain/progres
 import { toggleAccessory, wornAccessories } from "@/domain/wardrobe";
 import { useChildren } from "@/features/children/ChildrenContext";
 import CareRow from "@/features/care/CareRow";
-import { ateText, cleanedText } from "@/features/care/careMessages";
+import { ateText, cleanedText, sleepText } from "@/features/care/careMessages";
+import NightSky from "@/features/care/NightSky";
 import Poops from "@/features/care/Poops";
 import { useFeeding } from "@/features/care/useFeeding";
+import { useNight } from "@/features/care/useNight";
 import { usePoops } from "@/features/care/usePoops";
+import { useSleeping } from "@/features/care/useSleeping";
 import AccessoryCelebration from "@/features/celebration/AccessoryCelebration";
 import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
 import GivePointsSheet from "@/features/give-points/GivePointsSheet";
@@ -75,6 +78,11 @@ export default function CreatureScreen({ child }: { child: Child }) {
     playSound("crunch");
     say(ateText(child.firstName));
   });
+  // Going to bed, or waking up (US-41): the screen turns to night, or to day, at once.
+  const sleeping = useSleeping(child.id, (asleep) => {
+    playSound(asleep ? "night" : "morning");
+    say(sleepText(child.firstName, asleep));
+  });
   // A poop cleaned: the creature jumps with joy, with hearts.
   const poops = usePoops(child.id, () => {
     creature.current?.react();
@@ -113,6 +121,16 @@ export default function CreatureScreen({ child }: { child: Child }) {
   useEffect(() => {
     if (bursting) creature.current?.dance();
   }, [bursting]);
+
+  // A celebration wakes the creature up before it shows. An egg never sleeps.
+  const hatched = total !== null && progressFor(total, STAGES).stage.id !== EGG.id;
+  const asleep = sleeping.asleep && hatched;
+  const celebrating = celebrations.length > 0;
+  const { wake } = sleeping;
+  useEffect(() => {
+    if (celebrating) wake();
+  }, [celebrating, wake]);
+  useNight(asleep && !celebrating);
 
   // Wait for the saved points rather than flash an egg with 0 points.
   if (state.status === "loading") return <main className="flex-1" aria-busy="true" />;
@@ -166,7 +184,11 @@ export default function CreatureScreen({ child }: { child: Child }) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-6 px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <main
+      data-night={asleep || undefined}
+      className="relative isolate mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-6 px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+    >
+      {asleep && <NightSky />}
       <header className="flex w-full items-center gap-2">
         <Link
           href="/"
@@ -209,6 +231,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
           color={child.color}
           accessories={worn}
           cracked={hatching || isAboutToHatch(total ?? 0, STAGES, EGG_CRACK_RATIO)}
+          asleep={asleep && !hatching ? child.firstName : null}
           onTouch={() => playSound("tap")}
           interactive
           className="w-full"
@@ -249,6 +272,10 @@ export default function CreatureScreen({ child }: { child: Child }) {
           busy={feeding.busy}
           error={feeding.error}
           onFeed={feeding.feed}
+          asleep={asleep}
+          sleepReady={sleeping.ready}
+          sleepError={sleeping.error}
+          onSleep={sleeping.toggle}
         />
       )}
       <p role="status" className="sr-only">
