@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { CHILDREN_RAISED } from "@/data/childrenRepository";
 import { FAMILY_RAISED } from "@/data/familyRepository";
+import { MEALS_RAISED } from "@/data/mealsRepository";
 import { MISSIONS_RAISED } from "@/data/missionsRepository";
 import { GUARD_MESSAGES } from "@/data/result";
 import { createDatabase } from "./supabaseHarness";
@@ -38,6 +39,7 @@ const translated = [
   ...Object.keys(FAMILY_RAISED),
   ...Object.keys(CHILDREN_RAISED),
   ...Object.keys(MISSIONS_RAISED),
+  ...Object.keys(MEALS_RAISED),
 ];
 
 describe("messages raised by the database", () => {
