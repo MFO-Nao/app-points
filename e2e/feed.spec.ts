@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { MEAL_FULL_MINUTES, SPECIES, STAGES } from "../src/config/game";
+import { CARE_POINTS, MEAL_FULL_MINUTES, SPECIES, STAGES } from "../src/config/game";
+import { pointsText } from "../src/components/ui/pointsText";
 import { SOUNDS } from "../src/features/sound/sounds";
 import { watch } from "./support/animations";
 import { fakeAudio } from "./support/audio";
@@ -52,10 +53,14 @@ for (const { id: species, food } of SPECIES) {
     const meal = creature(page).locator('[data-part="meal"]');
     await expect(meal.locator(`[data-food="${food}"]`)).toBeAttached();
     await expect(creature(page).locator('[data-part="bubble"]')).toContainText("Miam !");
-    await expect(page.getByRole("status")).toHaveText(`Miam ! ${LEA.first_name} a bien mangé.`);
+    await expect(page.getByRole("status")).toHaveText(
+      `Miam ! ${LEA.first_name} a bien mangé. +${pointsText(CARE_POINTS)}.`,
+    );
     await expect.poll(() => started("munch")).toBe(1);
     await expect.poll(audio.played).toEqual(SOUNDS.crunch.map((note) => note.frequency));
-    expect(fake.meals.fed).toEqual([{ child: LEA.id, full_minutes: MEAL_FULL_MINUTES }]);
+    expect(fake.meals.fed).toEqual([
+      { child: LEA.id, full_minutes: MEAL_FULL_MINUTES, care_points: CARE_POINTS },
+    ]);
     await expectFull(page);
     // The meal is over once the bubble has gone.
     await expect(meal).toHaveCount(0, { timeout: 5000 });

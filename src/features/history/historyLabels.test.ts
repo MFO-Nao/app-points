@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PAST_CATEGORIES } from "@/config/game";
-import { givenAtLabel, reasonLabel } from "./historyLabels";
+import { givenAtLabel, isUndoableKind, reasonLabel } from "./historyLabels";
 
 describe("reasonLabel", () => {
   it("is what the parent wrote", () => {
@@ -18,6 +18,19 @@ describe("reasonLabel", () => {
       expect(reasonLabel({ reason: null, categoryId: id })).toBe(label);
     }
     expect(reasonLabel({ reason: null, categoryId: "dishes" })).toBe("Autre");
+  });
+});
+
+describe("care points (US-43)", () => {
+  it("tells a meal and a poop cleaned, and never lets them be undone", () => {
+    expect(reasonLabel({ reason: null, categoryId: "meal" })).toBe("A mangé");
+    expect(reasonLabel({ reason: null, categoryId: "poop" })).toBe("A nettoyé un caca");
+    expect(isUndoableKind({ categoryId: "meal" })).toBe(false);
+    expect(isUndoableKind({ categoryId: "poop" })).toBe(false);
+    expect(isUndoableKind({ categoryId: "free" })).toBe(true);
+    expect(isUndoableKind({ categoryId: "mission" })).toBe(true);
+    // An object's own keys only: « toString » is not a care.
+    expect(isUndoableKind({ categoryId: "toString" })).toBe(true);
   });
 });
 

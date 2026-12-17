@@ -1,3 +1,4 @@
+import { pointsText } from "@/components/ui/pointsText";
 import type { CleanFailure, FeedFailure } from "@/data/mealsRepository";
 
 /** Why the creature could not eat: no meal was recorded, so the child can try again. */
@@ -11,8 +12,9 @@ export const FEED_MESSAGES: Record<FeedFailure, string> = {
 /** What the full creature says under « Nourrir ». */
 export const FULL_HINT = FEED_MESSAGES.full;
 
-/** What VoiceOver reads once the creature has eaten. */
-export const ateText = (firstName: string) => `Miam ! ${firstName} a bien mangé.`;
+/** What VoiceOver reads once the creature has eaten, with the points it brought (US-43). */
+export const ateText = (firstName: string, points: number) =>
+  `Miam ! ${firstName} a bien mangé. +${pointsText(points)}.`;
 
 /** Why a poop could not be cleaned: it is still there, so the child can try again. */
 export const CLEAN_MESSAGES: Record<Exclude<CleanFailure, "cleaned" | "gone">, string> = {
@@ -21,7 +23,8 @@ export const CLEAN_MESSAGES: Record<Exclude<CleanFailure, "cleaned" | "gone">, s
 };
 
 /** What VoiceOver reads once a poop is cleaned. */
-export const cleanedText = (firstName: string) => `Tout propre ! ${firstName} est content.`;
+export const cleanedText = (firstName: string, points: number) =>
+  `Tout propre ! ${firstName} est content. +${pointsText(points)}.`;
 
 /** Why the creature could not go to bed, or wake up: it is back as it was, so the child can try again. */
 export const SLEEP_MESSAGES: Record<"network" | "unknown", { bed: string; wake: string }> = {

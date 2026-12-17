@@ -15,8 +15,8 @@ export type PointsStore = {
   reload(): void;
   /** Records points for a child, and why; once saved, the child's total includes them. */
   give(childId: string, gift: Gift): Promise<Result<PointEvent>>;
-  /** Counts points saved here by another way (a mission done) in the child's total. */
-  earned(event: PointEvent): void;
+  /** Counts points saved here by another way (a mission done, a care) in the child's total. */
+  earned(event: Pick<PointEvent, "childId" | "points">): void;
   /** Undoes a point given by mistake; once done, the totals are read again. */
   undo(id: string): Promise<Result<void, UndoFailure>>;
 };

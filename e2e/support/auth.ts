@@ -79,7 +79,10 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
   const children = await fakeSupabaseChildren(page, data.children ?? [LEA]);
   const points = await fakeSupabasePoints(page, user.id, data.points);
   const missions = await fakeSupabaseMissions(page, points, data.missions);
-  const meals = await fakeSupabaseMeals(page, data.meals);
+  // Like the database (US-43): a meal or a poop cleaned gives its points with it.
+  const meals = await fakeSupabaseMeals(page, data.meals, (child_id, category_id, earned) =>
+    points.add({ child_id, category_id, points: earned }),
+  );
   const sleeps = await fakeSupabaseSleeps(page, data.sleeps);
   const realtime = await fakeSupabaseRealtime(page);
   const fake: FakeAuth = {

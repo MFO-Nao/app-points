@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { MAX_VISIBLE_POOPS, POOP_DELAY_MINUTES, STAGES } from "../src/config/game";
+import { CARE_POINTS, MAX_VISIBLE_POOPS, POOP_DELAY_MINUTES, STAGES } from "../src/config/game";
+import { pointsText } from "../src/components/ui/pointsText";
 import { SOUNDS } from "../src/features/sound/sounds";
 import { watch } from "./support/animations";
 import { fakeAudio } from "./support/audio";
@@ -52,15 +53,18 @@ test("a poop comes some time after a meal; touching it cleans it and the creatur
   const before = (await audio.played()).length;
   const started = await watch(creature(page));
   await poops(page).click();
-  await expect(page.getByRole("status")).toHaveText(`Tout propre ! ${LEA.first_name} est content.`);
+  await expect(page.getByRole("status")).toHaveText(
+    `Tout propre ! ${LEA.first_name} est content. +${pointsText(CARE_POINTS)}.`,
+  );
   await expect.poll(() => started("jump")).toBe(1);
   await expect
     .poll(async () => (await audio.played()).slice(before))
     .toEqual(SOUNDS.bubbles.map((note) => note.frequency));
   expect(fake.meals.cleaned).toEqual([fake.meals.list[0].id]);
   await expect(page.locator('[data-part="poop"]')).toHaveCount(0, { timeout: 5000 });
-  // Cleaning gives no point.
-  await expect(page.getByTestId("total")).toHaveText(`${baby.threshold} pts`);
+  // The meal and the cleaning each gave their point (US-43).
+  expect(fake.meals.cleanPoints).toEqual([CARE_POINTS]);
+  await expect(page.getByTestId("total")).toHaveText(`${baby.threshold + 2 * CARE_POINTS} pts`);
 });
 
 test("at most the maximum of poops show, left then right, and cleaning them is enough", async ({

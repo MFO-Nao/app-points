@@ -30,7 +30,7 @@ export type PointsSync = Observable<PointsState> & {
   /** Records points for a child, and why; once saved, the child's total includes them. */
   give(childId: string, gift: Gift): Promise<Result<PointEvent>>;
   /** Counts points saved here by another way (a mission done) in the child's total. */
-  earned(event: PointEvent): void;
+  earned(event: Pick<PointEvent, "childId" | "points">): void;
   /** Undoes a point given by mistake; once done, the totals are read again. */
   undo(id: string): Promise<Result<void, UndoFailure>>;
 };
@@ -94,7 +94,7 @@ export function createPointsStore({
   }
 
   /** Counts points just saved here, in a child's total. */
-  function earned({ childId, points }: PointEvent) {
+  function earned({ childId, points }: Pick<PointEvent, "childId" | "points">) {
     // Reads already on their way may not include these points: their answers are ignored.
     latest++;
     store.set((current) =>

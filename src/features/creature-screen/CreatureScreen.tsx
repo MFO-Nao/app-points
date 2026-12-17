@@ -10,6 +10,7 @@ import {
   ACCESSORIES,
   type AccessoryId,
   EGG_CRACK_RATIO,
+  CARE_POINTS,
   PALETTES,
   SPECIES,
   type StageId,
@@ -23,6 +24,7 @@ import { giftGauge } from "@/domain/giftGauge";
 import { isAboutToHatch, progressFor, stagesToCelebrate } from "@/domain/progress";
 import { toggleAccessory, wornAccessories } from "@/domain/wardrobe";
 import { useChildren } from "@/features/children/ChildrenContext";
+import CarePoints from "@/features/care/CarePoints";
 import CareRow from "@/features/care/CareRow";
 import { ateText, cleanedText, sleepText } from "@/features/care/careMessages";
 import NightSky from "@/features/care/NightSky";
@@ -54,11 +56,20 @@ type Celebration = { rise: number } & (
 const [EGG, BABY] = STAGES;
 
 /**
+ * How long the total waits after a care (US-43), so its point and any celebration come once the
+ * care is over: the meal's sway (`munch` in creature.module.css), a poop's spin (poop.module.css).
+ */
+const CARE_HOLD_MS = { meal: 2600, poop: 800 } as const;
+
+/** A care's point, rising over the creature while the total waits for it. */
+type CareHold = { key: number; totalBefore: number; points: number; ms: number };
+
+/**
  * A child's creature, its missions, its progress towards the next stage, and the « Donner des
  * points » and « Lancer une mission » sheets.
  */
 export default function CreatureScreen({ child }: { child: Child }) {
-  const { state, reload, give: givePoints } = usePoints();
+  const { state, reload, give: givePoints, earned } = usePoints();
   const { dress } = useChildren();
   const missions = useChildMissions(child.id);
   const [wardrobeError, setWardrobeError] = useState<string | null>(null);
@@ -74,27 +85,53 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const [said, setSaid] = useState<{ key: number; text: string } | null>(null);
   const say = (text: string) => setSaid((last) => ({ key: (last?.key ?? 0) + 1, text }));
   const food = SPECIES.find(({ id }) => id === child.species)?.food;
+  const saved = state.status === "ready" ? totalOf(state.totals, child.id) : null;
+  // A care's point (US-43), saved with the care: counted at once, shown once the care is over.
+  const [careHold, setCareHold] = useState<CareHold | null>(null);
+  function rewardCare(care: keyof typeof CARE_HOLD_MS) {
+    // A care during another keeps the total where it was before the first.
+    setCareHold((hold) => ({
+      key: (hold?.key ?? 0) + 1,
+      totalBefore: hold?.totalBefore ?? saved ?? 0,
+      points: (hold?.points ?? 0) + CARE_POINTS,
+      ms: CARE_HOLD_MS[care],
+    }));
+    earned({ childId: child.id, points: CARE_POINTS });
+  }
+  useEffect(() => {
+    if (!careHold) return;
+    const timer = setTimeout(() => setCareHold(null), careHold.ms);
+    return () => clearTimeout(timer);
+  }, [careHold]);
   const feeding = useFeeding(child.id, () => {
     if (food) creature.current?.eat(food);
     playSound("crunch");
-    say(ateText(child.firstName));
+    say(ateText(child.firstName, CARE_POINTS));
+    rewardCare("meal");
   });
   // Going to bed, or waking up (US-41): the screen turns to night, or to day, at once.
   const sleeping = useSleeping(child.id, (asleep) => {
     playSound(asleep ? "night" : "morning");
     say(sleepText(child.firstName, asleep));
   });
-  // A poop cleaned: the creature jumps with joy, with hearts.
+  // A poop cleaned: once it has spun away, its point makes the creature jump with joy, with hearts.
   const poops = usePoops(child.id, () => {
-    creature.current?.react();
     playSound("bubbles");
-    say(cleanedText(child.firstName));
+    say(cleanedText(child.firstName, CARE_POINTS));
+    rewardCare("poop");
   });
 
   // The creature celebrates every rise of the total, whichever phone gave the points. While a
-  // mission's bubble bursts, the total waits: its points come once the confetti have flown.
-  const saved = state.status === "ready" ? totalOf(state.totals, child.id) : null;
-  const total = missions.burst && saved !== null ? missions.burst.totalBefore : saved;
+  // mission's bubble bursts, the total waits: its points come once the confetti have flown. So it
+  // does during a care, until the care is over.
+  const total =
+    saved === null
+      ? null
+      : missions.burst
+        ? missions.burst.totalBefore
+        : careHold
+          ? careHold.totalBefore
+          : saved;
   const [seen, setSeen] = useState(total);
   const [reactions, setReactions] = useState(0);
   if (total !== seen) {
@@ -250,6 +287,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
         {stage.id !== EGG.id && !hatching && (
           <Poops poops={poops.poops} onClean={poops.clean} onGone={poops.gone} />
         )}
+        {careHold && <CarePoints key={careHold.key} points={careHold.points} />}
       </div>
       {poops.error && (
         <p role="alert" className="text-danger text-center font-bold">
