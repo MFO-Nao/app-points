@@ -723,6 +723,79 @@ Qualité :
 
 Hors périmètre : liste complète des missions passées, statistiques de réussite, rappels ou notifications.
 
+## Itération 13 · Prendre soin de sa créature
+
+L'enfant s'occupe de sa créature au quotidien : il la nourrit, nettoie ses petits cacas et la met au lit. Ces soins ne touchent jamais aux points : ils font vivre la créature entre deux bons comportements. Maquette : `docs/reference/soins-v1.html`.
+
+Règles de la fonctionnalité :
+
+- Les soins ne donnent ni ne retirent de points, et n'ont aucune jauge qui baisse. Une créature jamais nourrie, pas nettoyée ou jamais couchée ne devient ni triste, ni malade : elle attend, toujours souriante (même esprit que l'ADR 0027).
+- L'œuf ne mange pas et ne fait pas de caca ; il peut dormir.
+- Les délais (temps de digestion, repas suivant possible) et le nombre de cacas à l'écran sont des valeurs de jeu, dans `game.ts`.
+- Les soins se voient sur les deux téléphones : repas, cacas et sommeil sont enregistrés en base, avec RLS, et effacés par la remise à zéro et la suppression du dernier compte.
+- Les animations n'utilisent que `transform` et `opacity`. Avec « Réduire les animations », elles deviennent de simples fondus.
+- Un nouvel ADR décrit les soins, et CLAUDE.md y renvoie en une ligne.
+
+### US-39 Nourrir sa créature
+
+En tant qu'enfant, je veux donner à manger à ma créature et la voir se régaler, afin de m'en occuper.
+
+- Sous la créature, une rangée de soins propose « Nourrir » et « Dormir », en grosses touches rondes avec une icône et un mot.
+- Au toucher de « Nourrir », un aliment apparaît devant la créature : un poisson pour le félin, une baie pour le faon, un piment doux pour le dragon (aliments dans `game.ts`).
+- La créature le mange en trois bouchées : elle ouvre la bouche, l'aliment rapetisse à chaque bouchée, quelques miettes tombent. Puis elle se tapote le ventre, des cœurs s'envolent et une bulle dit « Miam ! ». Un son de croque accompagne les bouchées, si les sons sont activés.
+- Ensuite, la créature est repue pendant 2 heures (valeur de jeu) : « Nourrir » reste visible mais grisé, avec « J'ai le ventre plein ! ». Toucher la créature pendant ce temps la fait sauter, comme d'habitude.
+- L'œuf n'a pas de bouton « Nourrir ». À la place, un petit texte dit « Je mangerai après l'éclosion ».
+- Le repas est enregistré : l'autre téléphone voit la créature repue, sans revoir l'animation.
+- VoiceOver annonce « Miam ! Léo a bien mangé. » et lit « Nourrir, indisponible : ventre plein » pendant la digestion.
+
+Qualité :
+
+- Une fonction pure de `src/domain` dit si la créature a faim, à partir de l'heure du dernier repas ; ses tests couvrent les limites.
+- Un test e2e nourrit la créature, voit « Nourrir » grisé sur un second téléphone, puis avance l'horloge et le voit redevenir disponible.
+- `npm run check:config` passe avec une autre durée de digestion.
+
+Hors périmètre : choisir l'aliment, gourmandises qui rapportent des points, faim qui augmente avec le temps.
+
+### US-40 Nettoyer les cacas
+
+En tant qu'enfant, je veux nettoyer les petits cacas de ma créature en les touchant, afin qu'elle soit contente.
+
+- 3 heures après chaque repas (valeur de jeu), un petit caca apparaît par terre, à côté de la créature, avec trois lignes d'odeur qui ondulent. Il n'a pas de visage. La créature, elle, reste souriante.
+- Au plus 3 cacas sont visibles à la fois (valeur de jeu) : ils se placent à gauche puis à droite de la créature, sans la cacher.
+- Toucher un caca le nettoie : des étincelles, le caca disparaît en tournant, et la créature saute de joie avec des cœurs. Un son de bulles accompagne le nettoyage, si les sons sont activés.
+- Chaque caca est un bouton pour VoiceOver : « Nettoyer le caca ». Après, il annonce « Tout propre ! Léo est content. »
+- Un caca apparaît même si aucun téléphone n'est ouvert : sa présence se déduit de l'heure du repas, jamais d'une tâche planifiée.
+- Un caca nettoyé disparaît sur l'autre téléphone sans recharger, et ne peut pas être nettoyé deux fois.
+- Laisser un caca n'a aucune conséquence : ni points, ni humeur, ni message de reproche.
+- Sur l'accueil, la carte de l'enfant montre une petite icône quand un caca attend.
+
+Qualité :
+
+- Une fonction pure de `src/domain` donne les cacas visibles à partir des repas, de l'heure et du maximum ; ses tests couvrent l'heure d'apparition et le maximum.
+- Un test e2e nourrit, avance l'horloge, voit le caca, le nettoie, puis vérifie qu'il a disparu sur un second téléphone.
+
+Hors périmètre : maladie, mouches, nettoyage obligatoire, cacas sans repas.
+
+### US-41 Faire dormir sa créature
+
+En tant qu'enfant, je veux mettre ma créature au lit et la réveiller quand je veux, afin de vivre la journée avec elle.
+
+- Le bouton « Dormir » (lune) met la créature au lit. L'écran de la créature passe en mode nuit : fond bleu nuit, étoiles qui scintillent doucement, une lune. Le texte reste lisible (contraste AA).
+- La créature se couche sur le ventre, la tête sur les pattes, les yeux fermés. Elle respire plus lentement et des « z » s'envolent. Chaque espèce et chaque stade a sa pose couchée ; l'œuf, lui, s'arrête d'osciller et des « z » s'envolent aussi.
+- Le bouton devient « Réveiller » (soleil). Au toucher, l'écran repasse en jour, la créature s'étire, bâille et se relève. On passe du jour à la nuit autant qu'on veut, sans limite.
+- Pendant le sommeil, toucher la créature ne la réveille pas : elle sourit dans son sommeil et un cœur s'envole. « Nourrir » est masqué ; les cacas restent visibles et se nettoient.
+- Donner des points ou accomplir une mission reste possible la nuit. Une célébration (éclosion, nouveau stade, nouvel accessoire) réveille la créature avant de s'afficher.
+- Le sommeil est partagé : l'autre téléphone passe en mode nuit sur l'écran de cet enfant, sans recharger. L'accueil et les autres enfants restent en mode jour ; la carte de l'enfant montre une petite lune.
+- La barre d'état de l'iPhone suit le mode nuit sur l'écran de la créature.
+- VoiceOver lit « Léo dort » sur la créature, et l'espèce jamais avant l'éclosion.
+
+Qualité :
+
+- Des tests du composant vérifient la pose couchée de chaque espèce et de chaque stade, dans le cadre, avec les accessoires portés.
+- Un test e2e couche la créature, voit le mode nuit sur un second téléphone, puis la réveille.
+
+Hors périmètre : coucher automatique à une heure donnée, réveil programmé, mode nuit de toute l'app.
+
 ## Référence : seuils
 
 | Seuil | Événement                 |
