@@ -1,11 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
-import type { FeedFailure, Meal, MealsChange } from "@/data/mealsRepository";
+import type { CleanFailure, FeedFailure, Meal, MealsChange } from "@/data/mealsRepository";
 import { fail, ok, type Result } from "@/data/result";
 import { deferred, fakeClock, settle } from "@/features/sync/testing";
 import { createMealsStore, REFRESH_DELAY_MS } from "./mealsStore";
 
 const LEA = "lea";
-const meal = (id: string): Meal => ({ id, childId: LEA, eatenAt: "2026-12-17T10:00:00.000Z" });
+const meal = (id: string): Meal => ({
+  id,
+  childId: LEA,
+  eatenAt: "2026-12-17T10:00:00.000Z",
+  cleanedAt: null,
+});
+const CLEANED_AT = "2026-12-17T13:00:00.000Z";
 
 function setup() {
   const reads: ReturnType<typeof deferred<Result<Meal[]>>>[] = [];
@@ -18,6 +24,9 @@ function setup() {
       return answer.promise;
     }),
     feed: vi.fn(async (): Promise<Result<Meal, FeedFailure>> => ok(meal("new"))),
+    cleanPoop: vi.fn(async (id: string): Promise<Result<Meal, CleanFailure>> =>
+      ok({ ...meal(id), cleanedAt: CLEANED_AT }),
+    ),
     watchMeals: vi.fn((_familyId: string, listener: (change: MealsChange) => void) => {
       onChange = listener;
       return stopWatching;
@@ -148,5 +157,39 @@ describe("mealsStore", () => {
     expect(await store.feed(LEA)).toEqual(fail("network"));
     expect(reads).toHaveLength(1);
     expect(ids(store.getState())).toEqual(["a"]);
+  });
+
+  it("marks a poop cleaned at once, once saved", async () => {
+    const { store, repository } = await loaded([meal("a"), meal("b")]);
+    expect(await store.clean("a")).toEqual(ok({ ...meal("a"), cleanedAt: CLEANED_AT }));
+    expect(repository.cleanPoop).toHaveBeenCalledWith("a");
+    const state = store.getState();
+    expect(state.status === "ready" && state.meals.map(({ cleanedAt }) => cleanedAt)).toEqual([
+      CLEANED_AT,
+      null,
+    ]);
+  });
+
+  it.each(["cleaned", "gone"] as const)(
+    "reads the meals again when the poop was %s on the other phone",
+    async (reason) => {
+      const { store, repository, reads } = await loaded([meal("a")]);
+      repository.cleanPoop.mockResolvedValueOnce(fail(reason));
+      const cleaning = store.clean("a");
+      await settle();
+      reads[1].resolve(ok([{ ...meal("a"), cleanedAt: CLEANED_AT }]));
+      expect(await cleaning).toEqual(fail(reason));
+      const state = store.getState();
+      expect(state.status === "ready" && state.meals[0].cleanedAt).toBe(CLEANED_AT);
+    },
+  );
+
+  it("keeps a poop that could not be cleaned", async () => {
+    const { store, repository, reads } = await loaded([meal("a")]);
+    repository.cleanPoop.mockResolvedValueOnce(fail("network"));
+    expect(await store.clean("a")).toEqual(fail("network"));
+    expect(reads).toHaveLength(1);
+    const state = store.getState();
+    expect(state.status === "ready" && state.meals[0].cleanedAt).toBeNull();
   });
 });

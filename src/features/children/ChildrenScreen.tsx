@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { PRIMARY, SECONDARY } from "@/components/ui/formStyles";
 import SettingsLink from "@/components/ui/SettingsLink";
+import { MAX_VISIBLE_POOPS, POOP_DELAY_MINUTES } from "@/config/game";
 import { APP_NAME } from "@/config/theme";
+import { visiblePoops } from "@/domain/meal";
+import { digestedMeals } from "@/features/care/digested";
+import { useMeals } from "@/features/care/MealsContext";
 import { missionsOf, useMissions } from "@/features/missions/MissionsContext";
 import { runningOf } from "@/features/missions/missionTimes";
 import { useNow } from "@/features/missions/useNow";
@@ -18,6 +22,8 @@ export default function ChildrenScreen() {
   const points = usePoints();
   // Missions are a bonus on the cards: while they are read, or if they cannot be, none show.
   const missions = useMissions();
+  // The meals tell which creatures have a poop waiting: none while they are read.
+  const meals = digestedMeals(useMeals().state);
   const now = useNow();
 
   if (state.status === "loading" || points.state.status === "loading") {
@@ -65,6 +71,10 @@ export default function ChildrenScreen() {
                   child={child}
                   total={totalOf(totals, child.id)}
                   missions={runningOf(missionsOf(missions.state, child.id), now).length}
+                  poop={
+                    visiblePoops(meals, child.id, now, POOP_DELAY_MINUTES, MAX_VISIBLE_POOPS)
+                      .length > 0
+                  }
                 />
               </li>
             ))}

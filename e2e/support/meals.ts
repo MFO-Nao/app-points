@@ -1,9 +1,14 @@
 import type { Page } from "@playwright/test";
 
-/** Fake Supabase data API for the creatures' meals (US-39): list, and feed(). */
+/** Fake Supabase data API for the creatures' meals: list, feed() (US-39) and clean_poop() (US-40). */
 
 /** A meal in the fake database; all but the child get defaults. */
-export type FakeMeal = { id?: string; child_id: string; eaten_at?: string };
+export type FakeMeal = {
+  id?: string;
+  child_id: string;
+  eaten_at?: string;
+  cleaned_at?: string | null;
+};
 
 type Row = Required<FakeMeal>;
 
@@ -12,6 +17,8 @@ export type FakeMeals = {
   list: Row[];
   /** The children the app asked feed() for, in order, with the full time it sent. */
   fed: { child: string; full_minutes: number }[];
+  /** The meals whose poop the app asked clean_poop() to clean, in order. */
+  cleaned: string[];
   /** When the app last read the meals (performance.now()), 0 before it does. */
   lastRead: number;
   /** Adds a meal as if given on the other phone; returns the stored row. */
@@ -30,6 +37,7 @@ export async function fakeSupabaseMeals(page: Page, start: FakeMeal[] = []): Pro
   const fake: FakeMeals = {
     list: [],
     fed: [],
+    cleaned: [],
     lastRead: 0,
     now: () => Date.now() + shifted,
     shift(ms) {
@@ -40,6 +48,7 @@ export async function fakeSupabaseMeals(page: Page, start: FakeMeal[] = []): Pro
       const row: Row = {
         id: meal.id ?? mealId(2000 + created),
         eaten_at: new Date(fake.now()).toISOString(),
+        cleaned_at: null,
         ...meal,
       };
       fake.list.push(row);
@@ -70,6 +79,18 @@ export async function fakeSupabaseMeals(page: Page, start: FakeMeal[] = []): Pro
       });
     }
     return route.fulfill({ json: fake.add({ child_id: child }) });
+  });
+  // Like clean_poop(): cleans the poop of a meal of the family, once.
+  await page.route("**/rest/v1/rpc/clean_poop*", (route) => {
+    const { meal: id } = route.request().postDataJSON();
+    fake.cleaned.push(id);
+    const meal = fake.list.find((row) => row.id === id);
+    const raised = (message: string) =>
+      route.fulfill({ status: 400, json: { code: "P0001", message, details: null, hint: null } });
+    if (!meal) return raised("meal_gone");
+    if (meal.cleaned_at) return raised("poop_cleaned");
+    meal.cleaned_at = new Date(fake.now()).toISOString();
+    return route.fulfill({ json: meal });
   });
   return fake;
 }
