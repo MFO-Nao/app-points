@@ -1,0 +1,31 @@
+/* The next gift on the gauge wiggles now and then, like a parcel about to be opened (US-42). */
+.next {
+  transform-origin: 50% 90%;
+  animation: wiggle 2.4s ease-in-out infinite;
+}
+
+@keyframes wiggle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  76% {
+    transform: translateY(-2px) rotate(-10deg);
+  }
+  82% {
+    transform: translateY(-2px) rotate(9deg);
+  }
+  88% {
+    transform: rotate(-5deg);
+  }
+  94% {
+    transform: rotate(3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .next {
+    animation: none;
+  }
+}

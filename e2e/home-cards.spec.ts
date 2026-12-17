@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { giftGauge } from "../src/domain/giftGauge";
 import { ACCESSORIES, STAGES } from "../src/config/game";
 import { signIn } from "./support/auth";
 import { cardName, type FakeChild } from "./support/children";
@@ -69,9 +70,10 @@ test("each card shows the creature in its outfit, the stage, the gauge and what 
 
   const cleo = list.getByRole("link", { name: /^Cléo,/ });
   await expect(cleo.getByTestId("remaining")).toHaveText("Forme finale");
+  // A grown creature's gauge leads to its last gift (US-42), instead of staying full.
   await expect(cleo.getByRole("progressbar", { includeHidden: true })).toHaveAttribute(
     "aria-valuenow",
-    "100",
+    String(Math.round(giftGauge(adult.threshold, STAGES, ACCESSORIES).ratio * 100)),
   );
 
   await ben.click();

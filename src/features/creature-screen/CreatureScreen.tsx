@@ -19,6 +19,7 @@ import type { Child } from "@/data/childrenRepository";
 import type { Gift } from "@/data/pointsRepository";
 import { accessoriesCrossed } from "@/domain/accessories";
 import { runningCountText } from "@/domain/mission";
+import { giftGauge } from "@/domain/giftGauge";
 import { isAboutToHatch, progressFor, stagesToCelebrate } from "@/domain/progress";
 import { toggleAccessory, wornAccessories } from "@/domain/wardrobe";
 import { useChildren } from "@/features/children/ChildrenContext";
@@ -150,16 +151,22 @@ export default function CreatureScreen({ child }: { child: Child }) {
     );
   }
 
-  const { stage, next, pointsToNext, ratio } = progressFor(total ?? 0, STAGES);
+  const { stage, next, pointsToNext } = progressFor(total ?? 0, STAGES);
+  const gauge = giftGauge(total ?? 0, STAGES, ACCESSORIES);
   const palette = PALETTES.find((candidate) => candidate.id === child.color);
   const worn = wornAccessories(child.accessories, total ?? 0, ACCESSORIES).map(({ id }) => id);
   const celebration = celebrations[0];
   // The egg stays on screen until its hatching has been shown: the baby is a surprise.
   const hatching = celebrations.some(({ kind, id }) => kind === "stage" && id === BABY.id);
   const closeCelebration = () => setCelebrations((queue) => queue.slice(1));
-  const remaining = next
+  // The nearest first: the next gift of the stage, then the next stage, or every gift earned.
+  const giftLine =
+    gauge.pointsToGift === null ? null : `Encore ${pointsText(gauge.pointsToGift)} avant un cadeau`;
+  const stageLine = next
     ? `Encore ${pointsText(pointsToNext)} avant ${next.label}`
-    : "Forme finale atteinte";
+    : giftLine
+      ? null
+      : "Tous les cadeaux sont gagnés !";
 
   function openSheet() {
     setError(null);
@@ -258,12 +265,19 @@ export default function CreatureScreen({ child }: { child: Child }) {
           </span>
         </p>
         <ProgressGauge
-          ratio={ratio}
+          ratio={gauge.ratio}
           color={palette?.body ?? "currentColor"}
           label={next ? `Progression vers ${next.label}` : "Progression"}
-          valueText={remaining}
+          valueText={[giftLine, stageLine].filter(Boolean).join(", ")}
+          gifts={gauge.gifts}
+          palette={palette}
         />
-        <p className="text-foreground/70">{remaining}</p>
+        <p className="mt-2 flex flex-col" data-testid="remaining">
+          {giftLine && <span className="font-extrabold">{giftLine}</span>}
+          {stageLine && (
+            <span className={next ? "text-foreground/70" : "font-extrabold"}>{stageLine}</span>
+          )}
+        </p>
       </section>
       {/* An egg needs no care: the row comes once it has hatched (and its hatching is shown). */}
       {stage.id !== EGG.id && !hatching && (
