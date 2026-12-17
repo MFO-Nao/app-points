@@ -31,15 +31,16 @@ function fakeClient(response: Response | Error) {
   return { client, builder, repository: createMealsRepository(() => client as never) };
 }
 
-const row = { id: MEAL_ID, child_id: LEA, eaten_at: "2026-12-17T10:00:00.000Z" };
-const meal = { id: MEAL_ID, childId: LEA, eatenAt: row.eaten_at };
+const row = { id: MEAL_ID, child_id: LEA, eaten_at: "2026-12-17T10:00:00.000Z", cleaned_at: null };
+const meal = { id: MEAL_ID, childId: LEA, eatenAt: row.eaten_at, cleanedAt: null };
+const COLUMNS = "id, child_id, eaten_at, cleaned_at";
 
 describe("mealsRepository.listMeals", () => {
   it("reads the family's latest meals, the latest first", async () => {
     const { client, builder, repository } = fakeClient(ok([row]));
     expect(await repository.listMeals()).toEqual({ ok: true, value: [meal] });
     expect(client.from).toHaveBeenCalledWith("meals");
-    expect(builder.select).toHaveBeenCalledWith("id, child_id, eaten_at");
+    expect(builder.select).toHaveBeenCalledWith(COLUMNS);
     expect(builder.order).toHaveBeenCalledWith("eaten_at", { ascending: false });
     expect(builder.limit).toHaveBeenCalledWith(100);
   });
@@ -69,7 +70,7 @@ describe("mealsRepository.feed", () => {
       child: LEA,
       full_minutes: MEAL_FULL_MINUTES,
     });
-    expect(builder.select).toHaveBeenCalledWith("id, child_id, eaten_at");
+    expect(builder.select).toHaveBeenCalledWith(COLUMNS);
   });
 
   it.each([
@@ -78,6 +79,30 @@ describe("mealsRepository.feed", () => {
     ["boom", "unknown"],
   ])("tells the database's « %s » as « %s »", async (message, reason) => {
     expect(await fakeClient(failed(400, message)).repository.feed(LEA)).toEqual({
+      ok: false,
+      reason,
+    });
+  });
+});
+
+describe("mealsRepository.cleanPoop", () => {
+  it("cleans the poop of a meal, and returns the meal cleaned", async () => {
+    const cleaned = { ...row, cleaned_at: "2026-12-17T13:00:00.000Z" };
+    const { client, builder, repository } = fakeClient(ok(cleaned));
+    expect(await repository.cleanPoop(MEAL_ID)).toEqual({
+      ok: true,
+      value: { ...meal, cleanedAt: cleaned.cleaned_at },
+    });
+    expect(client.rpc).toHaveBeenCalledWith("clean_poop", { meal: MEAL_ID });
+    expect(builder.select).toHaveBeenCalledWith(COLUMNS);
+  });
+
+  it.each([
+    ["poop_cleaned", "cleaned"],
+    ["meal_gone", "gone"],
+    ["boom", "unknown"],
+  ])("tells the database's « %s » as « %s »", async (message, reason) => {
+    expect(await fakeClient(failed(400, message)).repository.cleanPoop(MEAL_ID)).toEqual({
       ok: false,
       reason,
     });
@@ -108,7 +133,7 @@ describe("mealsRepository.watchMeals", () => {
     };
   }
 
-  it("listens to the family's new meals, and stops when asked", () => {
+  it("listens to the family's meals given and cleaned, and stops when asked", () => {
     const realtime = fakeRealtime();
     const listener = vi.fn();
     const stop = realtime.repository.watchMeals(FAMILY, listener);
@@ -119,7 +144,14 @@ describe("mealsRepository.watchMeals", () => {
       { event: "INSERT", schema: "public", table: "meals", filter: `family_id=eq.${FAMILY}` },
       expect.any(Function),
     );
+    expect(realtime.channel.on).toHaveBeenCalledWith(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "meals", filter: `family_id=eq.${FAMILY}` },
+      expect.any(Function),
+    );
     realtime.change(0);
+    realtime.change(1);
+    expect(listener).toHaveBeenCalledTimes(2);
     expect(listener).toHaveBeenLastCalledWith("changed");
     stop();
     expect(realtime.client.removeChannel).toHaveBeenCalledWith(realtime.channel);
