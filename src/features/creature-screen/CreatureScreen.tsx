@@ -222,6 +222,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
       {/* An egg needs no care: the row comes once it has hatched (and its hatching is shown). */}
       {stage.id !== EGG.id && !hatching && (
         <CareRow
+          ready={feeding.ready}
           failed={feeding.failed}
           onReload={feeding.reload}
           full={feeding.full}

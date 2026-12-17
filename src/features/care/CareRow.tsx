@@ -58,6 +58,8 @@ function CareButton({
 }
 
 type Props = {
+  /** The meals are read: until then, « Nourrir » waits, busy. */
+  ready: boolean;
   /** The meals could not be read: the row offers to read them again. */
   failed: boolean;
   onReload: () => void;
@@ -71,7 +73,7 @@ type Props = {
  * The creature's care (US-39): « Nourrir » feeds it, then waits, greyed, while it is full. Shown
  * once the egg has hatched: an egg needs no care.
  */
-export default function CareRow({ failed, onReload, full, busy, error, onFeed }: Props) {
+export default function CareRow({ ready, failed, onReload, full, busy, error, onFeed }: Props) {
   return (
     <section aria-label="Soins" className="flex w-full flex-col items-center gap-2">
       <div className="flex justify-center gap-3">
@@ -80,7 +82,7 @@ export default function CareRow({ failed, onReload, full, busy, error, onFeed }:
           label="Nourrir"
           name={full ? "Nourrir, indisponible : ventre plein" : undefined}
           unavailable={full}
-          busy={busy}
+          busy={busy || (!ready && !failed)}
           onPress={onFeed}
         />
       </div>

@@ -9,7 +9,7 @@ export const FEED_MESSAGES: Record<FeedFailure, string> = {
 };
 
 /** What the full creature says under « Nourrir ». */
-export const FULL_HINT = "J'ai le ventre plein !";
+export const FULL_HINT = FEED_MESSAGES.full;
 
 /** What VoiceOver reads once the creature has eaten. */
 export const ateText = (firstName: string) => `Miam ! ${firstName} a bien mangé.`;
