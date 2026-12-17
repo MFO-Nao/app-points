@@ -62,7 +62,7 @@ const [EGG, BABY] = STAGES;
 const CARE_HOLD_MS = { meal: 2600, poop: 800 } as const;
 
 /** A care's point, rising over the creature while the total waits for it. */
-type CareHold = { key: number; totalBefore: number; points: number; ms: number };
+type CareHold = { key: number; totalBefore: number; points: number; until: number };
 
 /**
  * A child's creature, its missions, its progress towards the next stage, and the « Donner des
@@ -89,18 +89,19 @@ export default function CreatureScreen({ child }: { child: Child }) {
   // A care's point (US-43), saved with the care: counted at once, shown once the care is over.
   const [careHold, setCareHold] = useState<CareHold | null>(null);
   function rewardCare(care: keyof typeof CARE_HOLD_MS) {
-    // A care during another keeps the total where it was before the first.
+    // A care during another keeps the total where it was before the first, until both are over.
+    const end = Date.now() + CARE_HOLD_MS[care];
     setCareHold((hold) => ({
       key: (hold?.key ?? 0) + 1,
       totalBefore: hold?.totalBefore ?? saved ?? 0,
       points: (hold?.points ?? 0) + CARE_POINTS,
-      ms: CARE_HOLD_MS[care],
+      until: Math.max(hold?.until ?? 0, end),
     }));
     earned({ childId: child.id, points: CARE_POINTS });
   }
   useEffect(() => {
     if (!careHold) return;
-    const timer = setTimeout(() => setCareHold(null), careHold.ms);
+    const timer = setTimeout(() => setCareHold(null), careHold.until - Date.now());
     return () => clearTimeout(timer);
   }, [careHold]);
   const feeding = useFeeding(child.id, () => {

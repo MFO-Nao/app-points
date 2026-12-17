@@ -86,3 +86,26 @@ test("the total and its celebration wait until the meal is over", async ({ page 
   await celebration.click();
   await expect(total(page)).toHaveText(`${gift.threshold} pts`);
 });
+
+test("cleaning a poop during the meal does not cut the meal's wait short", async ({ page }) => {
+  const gift = ACCESSORIES.find(({ threshold }) => threshold - 2 * CARE_POINTS >= baby.threshold)!;
+  const before = gift.threshold - 2 * CARE_POINTS;
+  const fake = await signInToChild(page, {
+    points: [{ child_id: LEA.id, points: before, given_at: yesterday() }],
+    meals: [oldMeal()],
+  });
+  await listening(fake);
+
+  await page.getByRole("button", { name: /^Nourrir/ }).click();
+  await page.getByRole("button", { name: "Nettoyer le caca" }).click();
+  await expect(carePoints(page)).toHaveText(`+${2 * CARE_POINTS}`);
+  // Past the poop's spin, the meal is still going: nothing shows yet.
+  await page.waitForTimeout(1200);
+  const celebration = page.getByRole("dialog", { name: "Nouvel accessoire !" });
+  await expect(celebration).toHaveCount(0);
+  await expect(total(page)).toHaveText(`${before} pts`);
+
+  await expect(celebration).toBeVisible();
+  await celebration.click();
+  await expect(total(page)).toHaveText(`${gift.threshold} pts`);
+});

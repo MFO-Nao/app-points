@@ -100,6 +100,12 @@ describe.each(GRANT_MODES)("care points on a Supabase project with %s default gr
     ]);
   });
 
+  it("gives nothing for going to bed or waking up", async () => {
+    await as(db, ALICE, (tx) => tx.query("select public.set_asleep($1, true)", [lea]));
+    await as(db, BOB, (tx) => tx.query("select public.set_asleep($1, false)", [lea]));
+    expect(await points()).toEqual([]);
+  });
+
   it("never lets a parent undo points given by a care, unlike a gift", async () => {
     await clean(ALICE, await feed(ALICE, lea, CARE_POINTS), CARE_POINTS);
     await as(db, ALICE, (tx) =>

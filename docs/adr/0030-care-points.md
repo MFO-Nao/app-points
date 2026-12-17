@@ -18,6 +18,6 @@ Les soins (ADR 0028) ne rapportaient rien, pour qu'ils ne changent pas le jeu. L
 
 ## Conséquences
 
-- Les limites des soins bornent les points : un repas par durée de satiété, un caca par repas, dont seuls les derniers comptent. Au plus deux points par repas.
+- Les limites des soins bornent les points : un repas par durée de satiété et un caca par repas, tenus par la base ; au plus deux points par repas. Que seuls les derniers cacas apparus se nettoient, c'est l'app qui l'assure (`visiblePoops`) : un appel direct à l'API pourrait nettoyer un caca pas encore apparu, sans gagner plus qu'un parent ne peut déjà donner.
 - Les points ne baissent toujours jamais, et aucun soin oublié n'en retire.
 - `check:config` change aussi `CARE_POINTS`.
