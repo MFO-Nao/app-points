@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { MEAL_FULL_MINUTES } from "@/config/game";
+import { CARE_POINTS, MEAL_FULL_MINUTES } from "@/config/game";
 import { createMealsRepository } from "./mealsRepository";
 
 const LEA = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
@@ -69,6 +69,7 @@ describe("mealsRepository.feed", () => {
     expect(client.rpc).toHaveBeenCalledWith("feed", {
       child: LEA,
       full_minutes: MEAL_FULL_MINUTES,
+      care_points: CARE_POINTS,
     });
     expect(builder.select).toHaveBeenCalledWith(COLUMNS);
   });
@@ -93,7 +94,10 @@ describe("mealsRepository.cleanPoop", () => {
       ok: true,
       value: { ...meal, cleanedAt: cleaned.cleaned_at },
     });
-    expect(client.rpc).toHaveBeenCalledWith("clean_poop", { meal: MEAL_ID });
+    expect(client.rpc).toHaveBeenCalledWith("clean_poop", {
+      meal: MEAL_ID,
+      care_points: CARE_POINTS,
+    });
     expect(builder.select).toHaveBeenCalledWith(COLUMNS);
   });
 

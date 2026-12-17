@@ -5,6 +5,20 @@ import type { Giver, PointEvent } from "@/data/pointsRepository";
 export const MISSION_CATEGORY = "mission";
 
 /**
+ * The categories of the points a care gave (US-43), as the database writes them, and what the
+ * history says. They are never undone: the meal or the poop would not come back.
+ */
+export const CARE_LABELS: Readonly<Record<string, string>> = {
+  meal: "A mangé",
+  poop: "A nettoyé un caca",
+};
+
+/** Points a parent can undo within the window: given by hand or for a mission, not for a care. */
+export function isUndoableKind({ categoryId }: Pick<PointEvent, "categoryId">): boolean {
+  return !Object.hasOwn(CARE_LABELS, categoryId);
+}
+
+/**
  * Why the points were given: what the parent wrote, the mission done (« Mission : lire ») or, for
  * points given before parents wrote a reason, the label of the category (« Autre » when this version
  * of the game does not know it).
@@ -13,6 +27,7 @@ export function reasonLabel({ reason, categoryId }: Pick<PointEvent, "reason" | 
   if (reason !== null && categoryId === MISSION_CATEGORY) {
     return `Mission : ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`;
   }
+  if (reason === null && Object.hasOwn(CARE_LABELS, categoryId)) return CARE_LABELS[categoryId];
   return reason ?? PAST_CATEGORIES.find(({ id }) => id === categoryId)?.label ?? "Autre";
 }
 

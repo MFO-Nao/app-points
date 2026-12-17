@@ -1,0 +1,27 @@
+/* A care's points (US-43): they pop over the creature's head and rise as they fade away. */
+.rise {
+  transform: translateX(-50%);
+  animation: rise 1.6s ease-out both;
+}
+
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 1rem) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -2.5rem) scale(1);
+  }
+}
+
+/* Without motion, they simply stay a moment, then go with the wait. */
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}

@@ -7,6 +7,7 @@ import {
   FOODS,
   MAX_POINTS_PER_GIFT,
   MEAL_FULL_MINUTES,
+  CARE_POINTS,
   MAX_RUNNING_MISSIONS,
   MAX_VISIBLE_POOPS,
   MISSION_DURATIONS_MINUTES,
@@ -129,6 +130,12 @@ describe("game config", () => {
     expect(Number.isInteger(MEAL_FULL_MINUTES)).toBe(true);
     expect(MEAL_FULL_MINUTES).toBeGreaterThan(0);
     expect(MEAL_FULL_MINUTES).toBeLessThanOrEqual(24 * 60);
+  });
+
+  it("rewards a care with whole points, within what the database gives (10)", () => {
+    expect(Number.isInteger(CARE_POINTS)).toBe(true);
+    expect(CARE_POINTS).toBeGreaterThan(0);
+    expect(CARE_POINTS).toBeLessThanOrEqual(10);
   });
 
   it("brings a poop some whole minutes after each meal", () => {

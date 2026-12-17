@@ -12,6 +12,7 @@ import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { DATA_MESSAGES } from "@/features/messages/dataMessages";
 import { POINTS_UNDO_MESSAGES } from "@/features/points/pointsMessages";
 import HistoryItem from "./HistoryItem";
+import { isUndoableKind } from "./historyLabels";
 
 type HistoryState =
   | { status: "loading" }
@@ -20,7 +21,11 @@ type HistoryState =
 
 /** Only the parent who gave a point may undo it, within the window (the database checks it too). */
 function showsUndo(entry: HistoryEntry, now: Date): boolean {
-  return entry.by === "me" && canUndo(new Date(entry.givenAt), now, UNDO_WINDOW_MINUTES);
+  return (
+    entry.by === "me" &&
+    isUndoableKind(entry) &&
+    canUndo(new Date(entry.givenAt), now, UNDO_WINDOW_MINUTES)
+  );
 }
 
 /** A child's points, newest first; a point just given by mistake can be undone for a while. */

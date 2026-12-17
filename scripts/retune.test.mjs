@@ -16,6 +16,7 @@ const game = ({
   full = "120",
   poop = "180",
   poops = "3",
+  care = "1",
 } = {}) => `
 export const STAGES = [${stages
   .split(", ")
@@ -33,6 +34,7 @@ export const MAX_RUNNING_MISSIONS = ${running};
 export const MEAL_FULL_MINUTES = ${full};
 export const POOP_DELAY_MINUTES = ${poop};
 export const MAX_VISIBLE_POOPS = ${poops};
+export const CARE_POINTS = ${care};
 `;
 
 describe("retune", () => {
@@ -110,6 +112,11 @@ describe("retune", () => {
     expect(retune(game({ poops: "1" })).changes.MAX_VISIBLE_POOPS).toBe(2);
   });
 
+  it("rewards a care with another number of points, from 1 to 10", () => {
+    expect(retune(game({ care: "1" })).changes.CARE_POINTS).toBe(2);
+    expect(retune(game({ care: "10" })).changes.CARE_POINTS).toBe(9);
+  });
+
   it("fails clearly when the file has another shape", () => {
     const cases = [
       [game().replace("export const STAGES", "export const LEVELS"), "STAGES not found"],
@@ -133,6 +140,8 @@ describe("retune", () => {
       [game({ full: "4" }), "MEAL_FULL_MINUTES must be a whole number, 5 or more"],
       [game({ poop: "4" }), "POOP_DELAY_MINUTES must be a whole number, 5 or more"],
       [game({ poops: "many" }), "MAX_VISIBLE_POOPS must be a plain number"],
+      [game({ care: "11" }), "CARE_POINTS must be a whole number from 1 to 10"],
+      [game({ care: "0" }), "CARE_POINTS must be a whole number from 1 to 10"],
     ];
     for (const [source, message] of cases) {
       expect(() => retune(source), message).toThrow(RetuneError);

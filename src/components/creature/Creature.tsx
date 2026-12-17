@@ -246,7 +246,11 @@ export default function Creature({
           )}
         </g>
         {meal && head && mouth && (
-          <g key={meal.id} data-part="meal" transform={`translate(${mouth.x} ${mouth.y})`}>
+          <g
+            key={`meal-${meal.id}`}
+            data-part="meal"
+            transform={`translate(${mouth.x} ${mouth.y})`}
+          >
             <ellipse data-part="open-mouth" rx="6" ry="5" fill={INK} className={styles.chew} />
             <g transform={`scale(${round((head.rx * FOOD_WIDTH) / FOOD_DRAWING_WIDTH)})`}>
               <g className={styles.food}>
@@ -270,7 +274,8 @@ export default function Creature({
       </g>
       {meal && bubble && (
         <g
-          key={meal.id}
+          // Its own key: the hearts beside it are numbered from the same ids, as the reactions.
+          key={`bubble-${meal.id}`}
           data-part="bubble"
           transform={`translate(${Math.round(bubble.x)} ${Math.round(bubble.y)})`}
         >
