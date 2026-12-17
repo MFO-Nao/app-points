@@ -144,3 +144,108 @@ test("with reduced motion, the z and the stars stay still", async ({ page }) => 
   );
   expect(moving).toBe(0);
 });
+
+/**
+ * The lowest contrast (WCAG) of the texts on the screen, each blended over the first opaque
+ * background found from it up the page. Drawings (SVG) paint their own colours and are left out.
+ */
+async function lowestContrast(page: Page) {
+  return page.evaluate(() => {
+    // The browser turns any CSS colour (rgb, color-mix, oklab…) into sRGB bytes on a canvas.
+    const context = document.createElement("canvas").getContext("2d", {
+      willReadFrequently: true,
+    })!;
+    const rgba = (color: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+      return { r, g, b, a: a / 255 };
+    };
+    const luminance = ({ r, g, b }: { r: number; g: number; b: number }) => {
+      const [R, G, B] = [r, g, b].map((value) => {
+        const c = value / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+    };
+    const ground = (element: Element) => {
+      for (let at: Element | null = element; at; at = at.parentElement) {
+        const color = rgba(getComputedStyle(at).backgroundColor);
+        if (color.a > 0.5) return color;
+      }
+      return rgba(getComputedStyle(document.documentElement).backgroundColor);
+    };
+    let lowest = { ratio: Infinity, text: "" };
+    for (const element of document.querySelectorAll("main *, [role=dialog] *")) {
+      if (element instanceof SVGElement) continue;
+      const own = [...element.childNodes].some(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+      );
+      const field = element instanceof HTMLInputElement && element.value !== "";
+      if (!own && !field) continue;
+      if (element.getBoundingClientRect().width === 0) continue;
+      if (element.closest("[aria-hidden=true], .sr-only")) continue;
+      const style = getComputedStyle(element);
+      if (style.visibility === "hidden") continue;
+      const under = ground(element);
+      const text = rgba(style.color);
+      const alpha = text.a * Number(style.opacity);
+      const seen = {
+        r: text.r * alpha + under.r * (1 - alpha),
+        g: text.g * alpha + under.g * (1 - alpha),
+        b: text.b * alpha + under.b * (1 - alpha),
+      };
+      const [high, low] = [luminance(seen), luminance(under)].sort((x, y) => y - x);
+      const ratio = (high + 0.05) / (low + 0.05);
+      if (ratio < lowest.ratio)
+        lowest = { ratio, text: (element.textContent?.trim() || "(field)").slice(0, 40) };
+    }
+    return lowest;
+  });
+}
+
+const AA = 4.5;
+
+test("every text stays readable at night (AA), sheets included", async ({ page }) => {
+  await signInToChild(page, {
+    points: [{ child_id: LEA.id, points: STAGES[STAGES.length - 1].threshold }],
+    sleeps: [{ child_id: LEA.id, asleep: true }],
+  });
+  await expect(night(page)).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Accessoires" })).toBeVisible();
+  expect((await lowestContrast(page)).ratio).toBeGreaterThanOrEqual(AA);
+
+  await page.getByRole("button", { name: "Donner des points" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("textbox").first().fill("A rangé sa chambre");
+  expect((await lowestContrast(page)).ratio).toBeGreaterThanOrEqual(AA);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  await page.getByRole("button", { name: "Lancer une mission" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect((await lowestContrast(page)).ratio).toBeGreaterThanOrEqual(AA);
+});
+
+test("a celebration tries to wake the creature only once, even when it cannot be saved", async ({
+  page,
+}) => {
+  const fake = await signInToChild(page, {
+    points: [{ child_id: LEA.id, points: small.threshold - 1 }],
+    sleeps: [{ child_id: LEA.id, asleep: true }],
+  });
+  await listening(fake);
+  let tries = 0;
+  await page.route("**/rest/v1/rpc/set_asleep*", (route) => {
+    tries++;
+    return route.abort();
+  });
+  fake.realtime.insert(fake.points.add({ child_id: LEA.id, points: 1 }));
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect.poll(() => tries).toBe(1);
+  // The failed wake-up puts it back to bed: it must not try again while the celebration shows.
+  await page.waitForTimeout(1500);
+  expect(tries).toBe(1);
+});
