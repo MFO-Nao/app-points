@@ -740,7 +740,7 @@ Règles de la fonctionnalité :
 
 En tant qu'enfant, je veux donner à manger à ma créature et la voir se régaler, afin de m'en occuper.
 
-- Sous la créature, une rangée de soins propose « Nourrir » et « Dormir », en grosses touches rondes avec une icône et un mot.
+- Sous la créature, une rangée de soins propose « Nourrir » et « Dormir », en grosses touches rondes avec une icône et un mot. « Dormir » la rejoint avec l'US-41, qui le fait fonctionner.
 - Au toucher de « Nourrir », un aliment arrive à la bouche de la créature : un poisson pour le félin, une baie pour le faon, un piment doux pour le dragon (aliments dans `game.ts`).
 - Toute l'animation se joue à la bouche : la créature l'ouvre grand et croque l'aliment en trois bouchées ; il rapetisse à chaque bouchée et quelques miettes tombent du menton. Puis elle se tapote le ventre, des cœurs s'envolent et une bulle dit « Miam ! ». Un son de croque accompagne les bouchées, si les sons sont activés.
 - Ensuite, la créature est repue pendant 2 heures (valeur de jeu) : « Nourrir » reste visible mais grisé, avec « J'ai le ventre plein ! ». Toucher la créature pendant ce temps la fait sauter, comme d'habitude.
