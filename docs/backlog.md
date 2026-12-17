@@ -796,6 +796,31 @@ Qualité :
 
 Hors périmètre : coucher automatique à une heure donnée, réveil programmé, mode nuit de toute l'app.
 
+## Itération 14 · Voir venir les cadeaux
+
+L'enfant voit sur la jauge de sa créature quand arrive le prochain accessoire, pour savoir que bientôt il aura un cadeau. Maquette : `docs/reference/cadeaux.html`.
+
+### US-42 Des cadeaux sur la jauge
+
+En tant qu'enfant, je veux voir sur la jauge les cadeaux qui arrivent, afin de savoir que bientôt ma créature aura un nouvel accessoire.
+
+- Chaque accessoire à gagner pendant le stade en cours est un petit paquet cadeau posé sur la jauge, à son palier (valeurs de `game.ts`). Le paquet ne montre pas l'accessoire : la surprise reste entière, comme dans la garde-robe.
+- Paquet fermé : à venir. Le prochain se dandine doucement. Paquet ouvert, avec une petite étoile : déjà gagné.
+- Sous la jauge, le texte annonce le plus proche : « Encore 10 points avant un cadeau », puis, plus clair, « Encore 80 points avant Petit ». Quand aucun cadeau n'attend avant le stade suivant, seule la seconde ligne reste.
+- Adulte : la jauge ne reste plus pleine. Elle mène du seuil de l'adulte au dernier cadeau. Une fois tout gagné, elle est pleine et dit « Tous les cadeaux sont gagnés ! ».
+- L'œuf n'a pas de cadeau : sa jauge ne change pas.
+- La carte de l'accueil montre les mêmes paquets, plus petits ; son texte ne change pas.
+- VoiceOver lit « Progression vers Petit, encore 10 points avant un cadeau, encore 80 points avant Petit ». Les paquets sont décoratifs.
+- Seul le prochain paquet bouge (`transform`) ; avec « Réduire les animations », il reste immobile.
+
+Qualité :
+
+- Une fonction pure de `src/domain` donne les cadeaux du stade en cours (palier, gagné ou non, prochain) et les points restants ; ses tests couvrent chaque stade, l'adulte et l'œuf.
+- Un test e2e voit les paquets et le texte, donne des points jusqu'au prochain cadeau et voit le paquet s'ouvrir.
+- `npm run check:config` passe avec d'autres paliers.
+
+Hors périmètre : montrer l'accessoire avant de le gagner, choisir son cadeau, cadeaux réels.
+
 ## Référence : seuils
 
 | Seuil | Événement                 |
