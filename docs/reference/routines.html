@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Routines · maquette (itération 16)</title>
+    <style>
+      :root {
+        --ink: #3d3a4b;
+        --bg: #fff8f0;
+        --body: #7fd3b4;
+        --dark: #2f7d63;
+        --light: #d9f4ea;
+        --star: #fac775;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #f1ece4;
+        color: var(--ink);
+        margin: 0;
+        padding: 24px 16px 40px;
+      }
+      h1 {
+        font-size: 24px;
+        margin: 0 0 4px;
+      }
+      .lead {
+        color: #555;
+        max-width: 760px;
+        margin: 0 0 20px;
+        line-height: 1.45;
+      }
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+      }
+      figure {
+        margin: 0;
+        width: 320px;
+      }
+      figcaption {
+        font-size: 14px;
+        line-height: 1.4;
+        color: #555;
+        margin-top: 10px;
+      }
+      figcaption b {
+        display: block;
+        color: var(--ink);
+        margin-bottom: 2px;
+      }
+      .screen {
+        position: relative;
+        background: var(--bg);
+        border: 6px solid var(--ink);
+        border-radius: 32px;
+        padding: 18px 16px 20px;
+        min-height: 600px;
+        overflow: hidden;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 24px;
+        font-weight: 800;
+      }
+      .top a {
+        margin-left: auto;
+        font-size: 14px;
+        text-decoration: underline;
+        color: inherit;
+      }
+      .creature {
+        display: grid;
+        place-items: center;
+        height: 150px;
+      }
+      .creature svg {
+        transition: transform 0.3s;
+      }
+      .dance {
+        animation: dance 0.8s ease-in-out 2;
+      }
+      @keyframes dance {
+        25% {
+          transform: rotate(-10deg) translateY(-8px);
+        }
+        75% {
+          transform: rotate(10deg) translateY(-8px);
+        }
+      }
+      /* The routine's card: a checklist on a soft card, its points and its end. */
+      .routine {
+        position: relative;
+        background: #fff;
+        border-radius: 22px;
+        padding: 14px 14px 10px;
+        box-shadow: 0 0 0 3px var(--light);
+      }
+      .routine header {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .routine h2 {
+        font-size: 18px;
+        margin: 0;
+      }
+      .routine .pts {
+        margin-left: auto;
+        font-weight: 800;
+        background: var(--star);
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 14px;
+      }
+      .routine .until {
+        font-size: 13px;
+        opacity: 0.7;
+      }
+      .task {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 44px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+      }
+      .box {
+        width: 30px;
+        height: 30px;
+        border-radius: 10px;
+        border: 3px solid var(--dark);
+        display: grid;
+        place-items: center;
+        flex: none;
+        background: #fff;
+        transition: transform 0.15s;
+      }
+      .task.done .box {
+        background: var(--body);
+        transform: scale(1.08);
+      }
+      .task.done .box::after {
+        content: "✓";
+        color: #fff;
+        font-weight: 900;
+        font-size: 18px;
+      }
+      .task.done span {
+        opacity: 0.55;
+        text-decoration: line-through;
+      }
+      .dots {
+        display: flex;
+        gap: 5px;
+        justify-content: center;
+        margin: 6px 0 2px;
+      }
+      .dots i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--light);
+      }
+      .dots i.on {
+        background: var(--dark);
+      }
+      .finished {
+        text-align: center;
+        padding: 10px 0 6px;
+      }
+      .finished b {
+        display: block;
+        font-size: 22px;
+      }
+      .star {
+        position: absolute;
+        left: 50%;
+        top: 40%;
+        font-size: 22px;
+        pointer-events: none;
+        animation: burst 1.2s ease-out forwards;
+      }
+      @keyframes burst {
+        from {
+          transform: translate(-50%, -50%) scale(0.4);
+          opacity: 1;
+        }
+        to {
+          transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.2);
+          opacity: 0;
+        }
+      }
+      .plus {
+        position: absolute;
+        left: 50%;
+        top: 90px;
+        transform: translateX(-50%);
+        font-size: 30px;
+        font-weight: 900;
+        animation: rise 1.6s ease-out forwards;
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translate(-50%, 16px);
+        }
+        20% {
+          opacity: 1;
+        }
+        to {
+          opacity: 0;
+          transform: translate(-50%, -40px);
+        }
+      }
+      .btn {
+        display: block;
+        width: 100%;
+        min-height: 48px;
+        border-radius: 999px;
+        border: 0;
+        font-weight: 800;
+        font-size: 16px;
+        background: var(--ink);
+        color: #fff;
+        margin-top: 10px;
+      }
+      .btn.light {
+        background: transparent;
+        color: var(--ink);
+        border: 3px solid var(--ink);
+      }
+      .sheet {
+        position: absolute;
+        inset: auto 0 0 0;
+        background: #fff;
+        border-radius: 26px 26px 0 0;
+        padding: 18px 16px 18px;
+        box-shadow: 0 -6px 0 rgba(61, 58, 75, 0.08);
+      }
+      .sheet h3 {
+        margin: 0 0 10px;
+        font-size: 20px;
+      }
+      label.f {
+        display: block;
+        font-weight: 700;
+        font-size: 14px;
+        margin: 10px 0 4px;
+      }
+      .input {
+        border: 2px solid #d8d2c8;
+        border-radius: 14px;
+        padding: 10px 12px;
+        font-size: 15px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .input .x {
+        margin-left: auto;
+        opacity: 0.5;
+      }
+      .days {
+        display: flex;
+        gap: 4px;
+      }
+      .days span {
+        flex: 1;
+        text-align: center;
+        border-radius: 12px;
+        min-height: 40px;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        background: var(--body);
+        color: #fff;
+      }
+      .days span.off {
+        background: #eee8df;
+        color: var(--ink);
+      }
+      .two {
+        display: flex;
+        gap: 8px;
+      }
+      .two > div {
+        flex: 1;
+      }
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--bg);
+        border-radius: 18px;
+        padding: 12px;
+        margin-bottom: 8px;
+      }
+      .item small {
+        display: block;
+        opacity: 0.7;
+      }
+      .dim {
+        opacity: 0.35;
+        filter: grayscale(1);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dance,
+        .star,
+        .plus {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Routines · maquette</h1>
+    <p class="lead">
+      Itération 16 : le parent prépare des routines (une liste de gestes, des jours, une heure d'apparition et de fin, des
+      points). À l'heure dite, la routine apparaît sous la créature ; l'enfant coche chaque geste fait. La dernière case
+      cochée fait danser la créature et apporte les points. Le premier écran est interactif : touchez les cases.
+    </p>
+    <div class="grid">
+      <figure>
+        <div class="screen" id="live">
+          <div class="top">Léo <a href="#">Historique</a></div>
+          <div class="creature"><span id="blob"></span></div>
+          <div class="routine" id="card"></div>
+          <button class="btn light" style="margin-top: 14px">Donner des points</button>
+        </div>
+        <figcaption>
+          <b>19 h 42 : la routine du soir est là (interactif)</b>
+          Elle apparaît à 19 h et s'en va à 21 h. Chaque case se coche d'un toucher (et se décoche), sur les deux
+          téléphones. Les points promis sont visibles, l'heure de fin aussi. À la dernière case : étoiles, danse, « +10 ».
+        </figcaption>
+      </figure>
+
+      <figure>
+        <div class="screen">
+          <div class="top">Léo <a href="#">Historique</a></div>
+          <div class="creature" id="blob2"></div>
+          <div class="routine">
+            <div class="finished">
+              <b>Bravo Léo !</b>
+              Routine du soir terminée · +10 points
+            </div>
+          </div>
+          <button class="btn light" style="margin-top: 14px">Donner des points</button>
+        </div>
+        <figcaption>
+          <b>Après : la carte reste, fermée</b>
+          Jusqu'à 21 h, la carte dit simplement que c'est fait. Les points sont dans l'historique : « Routine : routine du
+          soir ». Le lendemain, tout est à refaire, cases vides.
+        </figcaption>
+      </figure>
+
+      <figure>
+        <div class="screen">
+          <div class="top">Léo <a href="#">Historique</a></div>
+          <div class="creature dim" id="blob3"></div>
+          <div class="sheet">
+            <h3>Routines de Léo</h3>
+            <div class="item">
+              <div>🌙</div>
+              <div>
+                <b>Routine du soir</b><small>Tous les jours · 19 h – 21 h · 4 gestes · 10 pts</small>
+              </div>
+              <span style="margin-left: auto">›</span>
+            </div>
+            <div class="item">
+              <div>☀️</div>
+              <div>
+                <b>Routine du matin</b><small>Lun → ven · 7 h – 8 h 15 · 3 gestes · 5 pts</small>
+              </div>
+              <span style="margin-left: auto">›</span>
+            </div>
+            <button class="btn">Nouvelle routine</button>
+            <p style="font-size: 13px; opacity: 0.7; text-align: center; margin: 8px 0 0">
+              3 routines au plus par enfant.
+            </p>
+          </div>
+        </div>
+        <figcaption>
+          <b>Le parent gère les routines</b>
+          Un bouton « Routines » sur la page de l'enfant ouvre la liste : ajouter, modifier, supprimer. Au plus 3 routines
+          par enfant (valeur de jeu).
+        </figcaption>
+      </figure>
+
+      <figure>
+        <div class="screen">
+          <div class="sheet" style="position: static; box-shadow: none; padding: 0">
+            <h3>Nouvelle routine</h3>
+            <label class="f">Nom</label>
+            <div class="input">Routine du soir</div>
+            <label class="f">Gestes (1 à 8)</label>
+            <div class="input">Se laver les dents <span class="x">✕</span></div>
+            <div class="input" style="margin-top: 6px">Mettre son pyjama <span class="x">✕</span></div>
+            <div class="input" style="margin-top: 6px">Préparer son cartable <span class="x">✕</span></div>
+            <div class="input" style="margin-top: 6px; opacity: 0.6">+ Ajouter un geste</div>
+            <label class="f">Jours</label>
+            <div class="days">
+              <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+            </div>
+            <div class="two">
+              <div>
+                <label class="f">Apparaît à</label>
+                <div class="input">19:00</div>
+              </div>
+              <div>
+                <label class="f">Jusqu'à</label>
+                <div class="input">21:00</div>
+              </div>
+            </div>
+            <label class="f">Points</label>
+            <div class="input">10 points</div>
+            <button class="btn">Créer la routine</button>
+          </div>
+        </div>
+        <figcaption>
+          <b>Créer une routine</b>
+          Un nom, 1 à 8 gestes, les jours (tous par défaut ; « toutes les semaines » = un seul jour coché), l'heure
+          d'apparition et de fin (le même jour), les points comme pour un don.
+        </figcaption>
+      </figure>
+    </div>
+
+    <script>
+      const TASKS = ["Se laver les dents", "Mettre son pyjama", "Préparer son cartable", "Lire une histoire"];
+      const POINTS = 10;
+      let done = [true, true, false, false];
+
+      function creature(size = 120) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+          <ellipse cx="50" cy="60" rx="34" ry="30" fill="var(--body)" stroke="var(--dark)" stroke-width="3"/>
+          <ellipse cx="50" cy="68" rx="18" ry="14" fill="var(--light)"/>
+          <circle cx="40" cy="52" r="4" fill="var(--dark)"/><circle cx="60" cy="52" r="4" fill="var(--dark)"/>
+          <path d="M44 62 Q50 67 56 62" fill="none" stroke="var(--dark)" stroke-width="3" stroke-linecap="round"/>
+        </svg>`;
+      }
+      document.getElementById("blob").innerHTML = creature();
+      document.getElementById("blob2").innerHTML = creature();
+      document.getElementById("blob3").innerHTML = creature();
+
+      const card = document.getElementById("card");
+      function render() {
+        if (done.every(Boolean)) {
+          card.innerHTML = `<div class="finished"><b>Bravo Léo !</b>Routine du soir terminée · +${POINTS} points</div>`;
+          return;
+        }
+        card.innerHTML = `
+          <header><h2>🌙 Routine du soir</h2><span class="pts">${POINTS} pts</span></header>
+          <div class="until">jusqu'à 21 h</div>
+          ${TASKS.map((t, i) => `<div class="task ${done[i] ? "done" : ""}" data-i="${i}" role="checkbox" aria-checked="${done[i]}"><div class="box"></div><span>${t}</span></div>`).join("")}
+          <div class="dots">${done.map((d) => `<i class="${d ? "on" : ""}"></i>`).join("")}</div>`;
+      }
+      card.addEventListener("click", (e) => {
+        const task = e.target.closest(".task");
+        if (!task) return;
+        done[+task.dataset.i] = !done[+task.dataset.i];
+        render();
+        if (done.every(Boolean)) celebrate();
+      });
+      function celebrate() {
+        const screen = document.getElementById("live");
+        for (let i = 0; i < 14; i++) {
+          const s = document.createElement("span");
+          s.className = "star";
+          s.textContent = i % 3 ? "⭐" : "✨";
+          const a = (i / 14) * Math.PI * 2;
+          s.style.setProperty("--x", `${Math.cos(a) * 130}px`);
+          s.style.setProperty("--y", `${Math.sin(a) * 150}px`);
+          screen.appendChild(s);
+          setTimeout(() => s.remove(), 1300);
+        }
+        const blob = document.getElementById("blob");
+        blob.classList.remove("dance");
+        void blob.offsetWidth;
+        blob.classList.add("dance");
+        const plus = document.createElement("span");
+        plus.className = "plus";
+        plus.textContent = `+${POINTS}`;
+        screen.appendChild(plus);
+        setTimeout(() => plus.remove(), 1700);
+        setTimeout(() => {
+          done = [false, false, false, false];
+          render();
+        }, 4500);
+      }
+      render();
+    </script>
+  </body>
+</html>
