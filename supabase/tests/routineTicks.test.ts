@@ -36,12 +36,10 @@ async function setUp(userId: string, firstName: string): Promise<string> {
   });
 }
 
+/** Ticks a gesture as the app does (US-46): through tick_routine(). */
 function tick(userId: string | null, routineId: string, index: number, onDay: string) {
   return as(db, userId, (tx) =>
-    tx.query(
-      "insert into routine_ticks (routine_id, day, task_index) values ($1, $2, $3) on conflict do nothing",
-      [routineId, onDay, index],
-    ),
+    tx.query("select * from public.tick_routine($1, $2, $3)", [routineId, onDay, index]),
   );
 }
 
@@ -81,6 +79,15 @@ describe.each(GRANT_MODES)("routine ticks on a Supabase project with %s default 
     const today = await day();
     await expect(tick(ALICE, tomRoutine, 0, today)).rejects.toThrow();
     await expect(tick(null, routine, 0, today)).rejects.toThrow(/permission denied/);
+    // Only through tick_routine(), so the last gesture never comes without its points.
+    await expect(
+      as(db, ALICE, (tx) =>
+        tx.query("insert into routine_ticks (routine_id, day, task_index) values ($1, $2, 0)", [
+          routine,
+          today,
+        ]),
+      ),
+    ).rejects.toThrow(/permission denied/);
     await expect(tick(ALICE, routine, 2, today)).rejects.toThrow(/routine_tick_gone/);
     await expect(tick(ALICE, routine, -1, today)).rejects.toThrow();
     expect(await ticks(ALICE)).toEqual([]);

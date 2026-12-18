@@ -8,7 +8,9 @@ import type {
   RoutineTick,
   SaveFailure,
   TickFailure,
+  UntickFailure,
 } from "@/data/routinesRepository";
+import type { PointEvent } from "@/data/pointsRepository";
 import type { RoutinesState } from "./routinesStore";
 
 export type RoutinesStore = {
@@ -19,9 +21,9 @@ export type RoutinesStore = {
   update(id: string, routine: RoutineDraft): Promise<Result<Routine, SaveFailure>>;
   remove(id: string): Promise<Result<void>>;
   /** Ticks a gesture at once; it is unticked again if it could not be saved. */
-  tick(tick: RoutineTick): Promise<Result<void, TickFailure>>;
+  tick(tick: RoutineTick): Promise<Result<PointEvent | null, TickFailure>>;
   /** Unticks a gesture at once; it is ticked again if it could not be saved. */
-  untick(tick: RoutineTick): Promise<Result<void>>;
+  untick(tick: RoutineTick): Promise<Result<void, UntickFailure>>;
 };
 
 /** The family's routines, provided by RoutinesProvider in the parent pages' layout. */

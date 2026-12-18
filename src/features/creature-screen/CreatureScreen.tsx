@@ -129,15 +129,17 @@ export default function CreatureScreen({ child }: { child: Child }) {
 
   // The creature celebrates every rise of the total, whichever phone gave the points. While a
   // mission's bubble bursts, the total waits: its points come once the confetti have flown. So it
-  // does during a care, until the care is over.
+  // does while a finished routine's stars fly, and during a care, until the care is over.
   const total =
     saved === null
       ? null
       : missions.burst
         ? missions.burst.totalBefore
-        : careHold
-          ? careHold.totalBefore
-          : saved;
+        : routines.finish
+          ? routines.finish.totalBefore
+          : careHold
+            ? careHold.totalBefore
+            : saved;
   const [seen, setSeen] = useState(total);
   const [reactions, setReactions] = useState(0);
   if (total !== seen) {
@@ -165,6 +167,11 @@ export default function CreatureScreen({ child }: { child: Child }) {
   useEffect(() => {
     if (bursting) creature.current?.dance();
   }, [bursting]);
+  // A routine finished: the same dance, while the stars fly.
+  const finishing = routines.finish?.routineId;
+  useEffect(() => {
+    if (finishing) creature.current?.dance();
+  }, [finishing]);
 
   // A celebration wakes the creature up before it shows. An egg never sleeps.
   const hatched = total !== null && progressFor(total, STAGES).stage.id !== EGG.id;
@@ -305,8 +312,11 @@ export default function CreatureScreen({ child }: { child: Child }) {
         <RoutineCard
           key={routine.id}
           routine={routine}
+          firstName={child.firstName}
           ticked={ticked}
-          onToggle={(index) => void routines.toggle(routine, index)}
+          onToggle={(index) => void routines.toggle(routine, index, total ?? 0)}
+          finishing={finishing === routine.id}
+          onFinishEnd={routines.onFinishEnd}
         />
       ))}
       {routines.error && (

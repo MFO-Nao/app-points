@@ -4,6 +4,9 @@ import type { Giver, PointEvent } from "@/data/pointsRepository";
 /** The category of the points a mission gave: their reason is the mission's text. */
 export const MISSION_CATEGORY = "mission";
 
+/** The category of the points a finished routine gave (US-46): their reason is its name. */
+export const ROUTINE_CATEGORY = "routine";
+
 /**
  * The categories of the points a care gave (US-43), as the database writes them, and what the
  * history says. They are never undone: the meal or the poop would not come back.
@@ -19,16 +22,20 @@ export function isUndoableKind({ categoryId }: Pick<PointEvent, "categoryId">): 
 }
 
 /**
- * Why the points were given: what the parent wrote, the mission done (« Mission : lire ») or, for
+ * Why the points were given: what the parent wrote, the mission done (« Mission : lire »), the
+ * routine finished (« Routine : routine du soir ») or, for
  * points given before parents wrote a reason, the label of the category (« Autre » when this version
  * of the game does not know it).
  */
 export function reasonLabel({ reason, categoryId }: Pick<PointEvent, "reason" | "categoryId">) {
-  if (reason !== null && categoryId === MISSION_CATEGORY) {
-    return `Mission : ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`;
-  }
+  if (reason !== null && categoryId === MISSION_CATEGORY) return `Mission : ${lowerFirst(reason)}`;
+  if (reason !== null && categoryId === ROUTINE_CATEGORY) return `Routine : ${lowerFirst(reason)}`;
   if (reason === null && Object.hasOwn(CARE_LABELS, categoryId)) return CARE_LABELS[categoryId];
   return reason ?? PAST_CATEGORIES.find(({ id }) => id === categoryId)?.label ?? "Autre";
+}
+
+function lowerFirst(text: string): string {
+  return `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 }
 
 /** Who gave the point, without ever showing an e-mail address. */

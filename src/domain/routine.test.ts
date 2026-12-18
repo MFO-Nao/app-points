@@ -4,6 +4,7 @@ import {
   routineProgressText,
   tickedIndexes,
   doneText,
+  finishedText,
   isShowing,
   localDay,
   minutesOf,
@@ -184,5 +185,14 @@ describe("routine ticks", () => {
     ).toEqual([0, 2]);
     expect(tickedIndexes([], routine, "2026-12-18")).toEqual([]);
     expect(routineProgressText(2, 4)).toBe("Routine : 2/4");
+  });
+});
+
+describe("finishedText", () => {
+  it("congratulates the child with the routine and its points", () => {
+    expect(finishedText("Léo", "Routine du soir", 10)).toBe(
+      "Bravo Léo ! Routine du soir terminée · +10 points",
+    );
+    expect(finishedText("Léo", "Dents", 1)).toBe("Bravo Léo ! Dents terminée · +1 point");
   });
 });

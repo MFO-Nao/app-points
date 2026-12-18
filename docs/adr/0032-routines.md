@@ -30,6 +30,15 @@ Les parents veulent installer de petites habitudes qui reviennent : « la routin
 - Une case se coche tout de suite à l'écran, puis s'enregistre ; si l'envoi échoue, elle se décoche et un message le dit.
 - La carte est sous la créature, œuf compris, et reste visible pendant le sommeil. Plusieurs routines s'empilent, la plus proche de sa fin en haut. Les cases sont des cases à cocher natives de 44 px : VoiceOver lit le geste et son état, puis « 2 gestes faits sur 4 ». L'accueil indique « Routine : 2/4 ».
 
+### Routine terminée (US-46)
+
+- Toute case se coche par la fonction `tick_routine(routine, jour, geste)` : l'insertion directe dans `routine_ticks` n'est plus permise. Quand c'est la dernière, la même transaction ajoute les points promis à `point_events` (catégorie `routine`, raison : le nom de la routine) et les renvoie. Ainsi, la dernière case n'est jamais cochée sans ses points : si l'envoi échoue, rien n'est enregistré, la case se décoche et un message propose de réessayer.
+- Une routine est **terminée**, un jour donné, tant que toutes ses cases sont cochées : l'état se dérive des cases, sans colonne de plus. La clé unique (`routine_id`, `routine_day`) de `point_events` donne les points une seule fois par routine et par jour, même si les deux téléphones cochent ensemble (la routine est verrouillée pendant la fonction).
+- Une routine terminée garde ses cases : la base refuse de les décocher à la main (`routine_done`), et l'écran les désactive. Annuler ses points dans les 5 minutes décoche sa dernière case (déclencheur sur `point_events`), et la routine peut être finie de nouveau. Changer ses gestes efface ses cases, mais ne redonne pas de points le même jour.
+- La célébration suit celle d'une mission accomplie : des étoiles jaillissent de la carte, « +10 » s'envole, la créature danse (l'œuf oscille), le son de réussite joue, et le total attend la fin de l'animation avant de monter, pour que les célébrations habituelles suivent. Avec « Réduire les animations », pas d'étoiles, et « +10 » apparaît puis s'efface sur place.
+- La base ne vérifie pas les jours ni les heures de la routine, seulement le jour du téléphone à un jour près : elle ne connaît pas le fuseau de la famille. C'est l'écran qui ne montre la carte qu'à ses heures ; un appel direct d'un parent pourrait finir la routine de la veille, au plus une fois par jour, ce qui ne donne pas plus qu'un don de points.
+- Jusqu'à l'heure de fin, la carte dit « Bravo Léo ! Routine du soir terminée · +10 points ». L'historique dit « Routine : routine du soir ».
+
 ## Conséquences
 
 - Les routines ne retirent jamais de points.

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { PointEvent } from "@/data/pointsRepository";
 import { fail, ok, type Result } from "@/data/result";
 import type {
   Routine,
@@ -7,6 +8,7 @@ import type {
   RoutinesChange,
   SaveFailure,
   TickFailure,
+  UntickFailure,
 } from "@/data/routinesRepository";
 import { deferred, fakeClock, settle } from "@/features/sync/testing";
 import { createRoutinesStore, REFRESH_DELAY_MS } from "./routinesStore";
@@ -47,8 +49,8 @@ function setup() {
     ),
     deleteRoutine: vi.fn(async (): Promise<Result<void>> => ok(undefined)),
     listTicks: vi.fn(async (): Promise<Result<RoutineTick[]>> => ok([])),
-    tick: vi.fn(async (): Promise<Result<void, TickFailure>> => ok(undefined)),
-    untick: vi.fn(async (): Promise<Result<void>> => ok(undefined)),
+    tick: vi.fn(async (): Promise<Result<PointEvent | null, TickFailure>> => ok(null)),
+    untick: vi.fn(async (): Promise<Result<void, UntickFailure>> => ok(undefined)),
     watchRoutines: vi.fn((_familyId: string, listener: (change: RoutinesChange) => void) => {
       onChange = listener;
       return stopWatching;
@@ -183,12 +185,12 @@ describe("routinesStore", () => {
       const state = store.getState();
       return state.status === "ready" ? state.ticks : null;
     };
-    let answer: (result: Result<void, TickFailure>) => void = () => {};
+    let answer: (result: Result<PointEvent | null, TickFailure>) => void = () => {};
     repository.tick.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
     const ticking = store.tick(TICK);
     expect(ticks()).toEqual([TICK]);
-    answer(ok(undefined));
-    expect(await ticking).toEqual(ok(undefined));
+    answer(ok(null));
+    expect(await ticking).toEqual(ok(null));
     // Ticked twice (a quick double tap): kept once.
     await store.tick(TICK);
     expect(ticks()).toEqual([TICK]);

@@ -1,30 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { localDay } from "../src/domain/routine";
-import { listening, openChild, signIn } from "./support/auth";
+import { finishedText, localDay } from "../src/domain/routine";
+import { openChild } from "./support/auth";
 import { LEA } from "./support/children";
-import type { FakeData } from "./support/auth";
+import { beforeEvening, inEvening, openAt } from "./support/evening";
 import { ROUTINE } from "./support/routines";
-
-/**
- * Half a minute before the evening routine (19:00 to 21:00, every day): today, or yesterday when
- * the test runs before then, so the page's clock is never ahead of the session it was given.
- */
-function beforeEvening(): Date {
-  const at = new Date();
-  at.setHours(18, 59, 30, 0);
-  if (at.getTime() > Date.now()) at.setDate(at.getDate() - 1);
-  return at;
-}
 
 const card = (page: Page) => page.getByRole("region", { name: ROUTINE.name });
 const box = (page: Page, gesture: string) => card(page).getByRole("checkbox", { name: gesture });
-
-async function openAt(page: Page, time: Date, data: FakeData = {}) {
-  await page.clock.install({ time });
-  const fake = await signIn(page, { routines: [{ child_id: LEA.id }], ...data });
-  await listening(fake);
-  return fake;
-}
 
 test("the routine shows at its start, its gestures tick and stay, and it goes at its end", async ({
   page,
@@ -62,7 +44,10 @@ test("the routine shows at its start, its gestures tick and stay, and it goes at
   fake.routines.ticks.push(other);
   fake.realtime.insert(other, "routine_ticks");
   await expect(box(page, ROUTINE.tasks[1])).toBeChecked();
-  await expect(card(page)).toContainText("2 gestes faits sur 2");
+  // All ticked: the routine is finished (US-46).
+  await expect(card(page)).toContainText(
+    finishedText(LEA.first_name, ROUTINE.name, ROUTINE.points),
+  );
 
   // The ticks stay when the app comes back.
   await page.reload();
@@ -76,8 +61,7 @@ test("the routine shows at its start, its gestures tick and stay, and it goes at
 });
 
 test("routines showing together stack, the one ending first on top", async ({ page }) => {
-  const start = beforeEvening();
-  start.setMinutes(start.getMinutes() + 1);
+  const start = inEvening();
   await openAt(page, start, {
     routines: [
       { child_id: LEA.id, name: "Histoire", ends_minutes: 1320 },
@@ -93,8 +77,7 @@ test("routines showing together stack, the one ending first on top", async ({ pa
 });
 
 test("a routine is not shown on a day it does not come back", async ({ page }) => {
-  const start = beforeEvening();
-  start.setMinutes(start.getMinutes() + 1);
+  const start = inEvening();
   // Every day but this one.
   const today = (start.getDay() + 6) % 7;
   await openAt(page, start, { routines: [{ child_id: LEA.id, days: 127 & ~(1 << today) }] });
@@ -104,8 +87,7 @@ test("a routine is not shown on a day it does not come back", async ({ page }) =
 });
 
 test("the home card tells the routine showing and its progress", async ({ page }) => {
-  const start = beforeEvening();
-  start.setMinutes(start.getMinutes() + 1);
+  const start = inEvening();
   const fake = await openAt(page, start);
   const [routine] = fake.routines.list;
   const progress = page.getByTestId("routine-progress");
@@ -121,8 +103,7 @@ test("the home card tells the routine showing and its progress", async ({ page }
 });
 
 test("a tick that could not be saved is unticked again, with a message", async ({ page }) => {
-  const start = beforeEvening();
-  start.setMinutes(start.getMinutes() + 1);
+  const start = inEvening();
   const fake = await openAt(page, start);
   await openChild(page);
   fake.routines.offline = true;
@@ -138,8 +119,7 @@ test("a tick that could not be saved is unticked again, with a message", async (
 });
 
 test("the routine stays while the creature sleeps", async ({ page }) => {
-  const start = beforeEvening();
-  start.setMinutes(start.getMinutes() + 1);
+  const start = inEvening();
   await openAt(page, start, {
     points: [{ child_id: LEA.id, points: 200 }],
     sleeps: [{ child_id: LEA.id, asleep: true }],
@@ -152,8 +132,7 @@ test("the routine stays while the creature sleeps", async ({ page }) => {
 });
 
 test("a message about a tick goes with its card at the routine's end", async ({ page }) => {
-  const start = beforeEvening();
-  start.setMinutes(start.getMinutes() + 1);
+  const start = inEvening();
   const fake = await openAt(page, start);
   await openChild(page);
   fake.routines.offline = true;

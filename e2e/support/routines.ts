@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { FakePoints } from "./points";
 
 /** Fake Supabase data API for the family's routines: list, add, change and delete (US-44). */
 
@@ -48,6 +49,8 @@ export type FakeRoutines = {
   offline: boolean;
   /** The gestures ticked, as the database keeps them. */
   ticks: FakeTick[];
+  /** Unticks the last gesture ticked of a routine on a day, as undoing its points does (US-46). */
+  untickLast(routineId: string, day: string): void;
   /** Adds a routine as if prepared elsewhere; returns the stored row. */
   add(routine: FakeRoutine): Row;
 };
@@ -75,6 +78,7 @@ const selected = (row: Row) => Object.fromEntries(COLUMNS.map((column) => [colum
 
 export async function fakeSupabaseRoutines(
   page: Page,
+  points: FakePoints,
   start: FakeRoutine[] = [],
 ): Promise<FakeRoutines> {
   let created = 0;
@@ -86,6 +90,10 @@ export async function fakeSupabaseRoutines(
     lastRead: 0,
     offline: false,
     ticks: [],
+    untickLast(routineId, day) {
+      const last = fake.ticks.findLast((tick) => tick.routine_id === routineId && tick.day === day);
+      fake.ticks = fake.ticks.filter((tick) => tick !== last);
+    },
     add(routine) {
       created++;
       const now = new Date().toISOString();
@@ -139,27 +147,48 @@ export async function fakeSupabaseRoutines(
       json: [...fake.list].sort((a, b) => a.created_at.localeCompare(b.created_at)).map(selected),
     });
   });
+  const raised = (message: string) => ({
+    status: 400,
+    json: { code: "P0001", message, details: null, hint: null },
+  });
+  const finished = (routineId: string | undefined, day: string | undefined) =>
+    points.events.some(
+      ({ routine_id, routine_day }) => routine_id === routineId && routine_day === day,
+    );
+
+  // Like tick_routine(): ticks a gesture once, even from both phones; the last one gives the
+  // routine's points, once a day.
+  await page.route("**/rest/v1/rpc/tick_routine*", async (route) => {
+    if (fake.offline) return route.abort("internetdisconnected");
+    const { routine: id, day, task } = route.request().postDataJSON();
+    const routine = fake.list.find((row) => row.id === id);
+    if (!routine || task >= routine.tasks.length) return route.fulfill(raised("routine_tick_gone"));
+    const mine = (tick: FakeTick) => tick.routine_id === id && tick.day === day;
+    if (!fake.ticks.some((tick) => mine(tick) && tick.task_index === task)) {
+      fake.ticks.push({ routine_id: id, day, task_index: task });
+    }
+    if (fake.ticks.filter(mine).length < routine.tasks.length || finished(id, day)) {
+      return route.fulfill({ json: [] });
+    }
+    const event = points.add({
+      child_id: routine.child_id,
+      category_id: "routine",
+      reason: routine.name,
+      points: routine.points,
+      routine_id: id,
+      routine_day: day,
+    });
+    return route.fulfill({ json: [event] });
+  });
+
   await page.route("**/rest/v1/routine_ticks*", async (route) => {
     if (fake.offline) return route.abort("internetdisconnected");
     const request = route.request();
     const params = new URL(request.url()).searchParams;
     const eq = (name: string) => params.get(name)?.replace(/^eq\./, "");
-    if (request.method() === "POST") {
-      const body: FakeTick = request.postDataJSON();
-      const routine = fake.list.find(({ id }) => id === body.routine_id);
-      if (!routine || body.task_index >= routine.tasks.length) {
-        return route.fulfill({
-          status: 400,
-          json: { code: "P0001", message: "routine_tick_gone", details: null, hint: null },
-        });
-      }
-      // Like on conflict do nothing: ticked once, even from both phones.
-      const same = ({ routine_id, day, task_index }: FakeTick) =>
-        routine_id === body.routine_id && day === body.day && task_index === body.task_index;
-      if (!fake.ticks.some(same)) fake.ticks.push(body);
-      return route.fulfill({ status: 201 });
-    }
     if (request.method() === "DELETE") {
+      // A routine finished keeps its gestures ticked.
+      if (finished(eq("routine_id"), eq("day"))) return route.fulfill(raised("routine_done"));
       fake.ticks = fake.ticks.filter(
         ({ routine_id, day, task_index }) =>
           !(
