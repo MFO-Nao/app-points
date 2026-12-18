@@ -5,6 +5,7 @@ import { SOUNDS } from "../src/features/sound/sounds";
 import { fakeAudio } from "./support/audio";
 import { listening, openChild, signIn, signInToChild, type FakeData } from "./support/auth";
 import { openPrepare } from "./support/prepare";
+import { closeWardrobe, openWardrobe } from "./support/wardrobe";
 import { LEA } from "./support/children";
 import { give } from "./support/points";
 
@@ -214,8 +215,12 @@ test("every text stays readable at night (AA), sheets included", async ({ page }
     sleeps: [{ child_id: LEA.id, asleep: true }],
   });
   await expect(night(page)).toHaveCount(1);
-  await expect(page.getByRole("heading", { name: "Accessoires" })).toBeVisible();
+  await expect(page.getByTestId("action-bar")).toBeVisible();
   expect((await lowestContrast(page)).ratio).toBeGreaterThanOrEqual(AA);
+
+  await openWardrobe(page);
+  expect((await lowestContrast(page)).ratio).toBeGreaterThanOrEqual(AA);
+  await closeWardrobe(page);
 
   await page.getByRole("button", { name: "Donner des points" }).click();
   const sheet = page.getByRole("dialog");

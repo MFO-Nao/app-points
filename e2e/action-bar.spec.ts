@@ -32,13 +32,18 @@ test("« Donner des points » stays under the thumb, even with everything at onc
   await openChild(page);
   const give = page.getByRole("button", { name: "Donner des points" });
   await expect(give).toBeInViewport();
-  await expect(page.getByRole("button", { name: "Préparer : mission, routines" })).toBeInViewport();
+  await expect(
+    page.getByRole("button", { name: "Préparer : mission, routines, garde-robe" }),
+  ).toBeInViewport();
 
   // Scrolled to the bottom, the bar is still there, and hides nothing.
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(give).toBeInViewport();
   const bar = await page.getByTestId("action-bar").boundingBox();
-  const last = await page.getByRole("region", { name: "Accessoires" }).boundingBox();
+  const last = await page
+    .getByTestId("action-bar")
+    .locator("xpath=preceding-sibling::*[1]")
+    .boundingBox();
   expect(last!.y + last!.height).toBeLessThanOrEqual(bar!.y + 1);
 
   await give.click();
