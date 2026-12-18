@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CARE_POINTS, MEAL_FULL_MINUTES, SPECIES, STAGES } from "../src/config/game";
-import { pointsText } from "../src/components/ui/pointsText";
+import { pointsText } from "../src/domain/pointsText";
 import { SOUNDS } from "../src/features/sound/sounds";
 import { watch } from "./support/animations";
 import { fakeAudio } from "./support/audio";

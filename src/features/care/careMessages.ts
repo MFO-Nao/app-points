@@ -1,4 +1,4 @@
-import { pointsText } from "@/components/ui/pointsText";
+import { pointsText } from "@/domain/pointsText";
 import type { CleanFailure, FeedFailure } from "@/data/mealsRepository";
 
 /** Why the creature could not eat: no meal was recorded, so the child can try again. */

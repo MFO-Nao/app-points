@@ -5,6 +5,7 @@
  */
 
 import { normalizeReason } from "./gift";
+import { pointsText } from "./pointsText";
 
 export const ROUTINE_NAME_MAX_LENGTH = 30;
 export const ROUTINE_TASK_MAX_LENGTH = 40;
@@ -128,11 +129,10 @@ export function routineSummary(routine: {
   tasks: readonly string[];
   points: number;
 }): string {
-  const points = `${routine.points} ${routine.points < 2 ? "point" : "points"}`;
   return [
     daysLabel(routine.days),
     `${timeLabel(routine.startsMinutes)} – ${timeLabel(routine.endsMinutes)}`,
     gesturesText(routine.tasks.length),
-    points,
+    pointsText(routine.points),
   ].join(" · ");
 }

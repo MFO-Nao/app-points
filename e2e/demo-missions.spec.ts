@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { pointsText } from "../src/components/ui/pointsText";
+import { pointsText } from "../src/domain/pointsText";
 import { DEFAULT_POINTS_PER_GIFT, MISSION_DURATIONS_MINUTES } from "../src/config/game";
 import { remainingText } from "../src/domain/mission";
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { pointsText } from "../src/components/ui/pointsText";
+import { pointsText } from "../src/domain/pointsText";
 import { ACCESSORIES, STAGES } from "../src/config/game";
 import { giftGauge } from "../src/domain/giftGauge";
 import { progressFor } from "../src/domain/progress";

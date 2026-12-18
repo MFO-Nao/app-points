@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
 import { PRIMARY } from "@/components/ui/formStyles";
-import { pointsText, shortPointsText } from "@/components/ui/pointsText";
+import { pointsText, shortPointsText } from "@/domain/pointsText";
 import ProgressGauge from "@/components/ui/ProgressGauge";
 import {
   ACCESSORIES,

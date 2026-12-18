@@ -20,7 +20,7 @@ export type FakeRoutine = {
 type Row = Required<FakeRoutine>;
 
 /** Routines a child may have, a safety net of the database (not a game value). */
-export const ROUTINES_CAP = 20;
+const ROUTINES_CAP = 20;
 
 /** An ordinary routine, for the tests where what it asks does not matter. */
 export const ROUTINE = {

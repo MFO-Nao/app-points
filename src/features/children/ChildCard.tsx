@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Creature from "@/components/creature/Creature";
-import { pointsText, shortPointsText } from "@/components/ui/pointsText";
+import { pointsText, shortPointsText } from "@/domain/pointsText";
 import ProgressGauge from "@/components/ui/ProgressGauge";
 import { theme } from "@/config/theme";
 import { ACCESSORIES, EGG_CRACK_RATIO, PALETTES, STAGES } from "@/config/game";

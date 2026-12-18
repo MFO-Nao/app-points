@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
-import { pointsText } from "@/components/ui/pointsText";
+import { pointsText } from "@/domain/pointsText";
 import {
   DEFAULT_POINTS_PER_GIFT,
   MISSION_DURATIONS_MINUTES,

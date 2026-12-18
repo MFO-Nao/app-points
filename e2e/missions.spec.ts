@@ -6,7 +6,7 @@ import {
   MISSION_DURATIONS_MINUTES,
   SPECIES,
 } from "../src/config/game";
-import { pointsText } from "../src/components/ui/pointsText";
+import { pointsText } from "../src/domain/pointsText";
 import { durationLabel, remainingText, runningCountText } from "../src/domain/mission";
 import { listening, openChild, signIn, signInToChild } from "./support/auth";
 import { LEA } from "./support/children";

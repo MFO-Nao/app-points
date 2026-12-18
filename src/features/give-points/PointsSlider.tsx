@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { pointsText } from "@/components/ui/pointsText";
+import { pointsText } from "@/domain/pointsText";
 import styles from "./points-slider.module.css";
 
 type PointsSliderProps = {

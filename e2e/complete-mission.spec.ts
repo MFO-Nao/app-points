@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { MISSION_CATEGORY } from "../src/features/history/historyLabels";
 import { MAX_POINTS_PER_GIFT, MISSION_DURATIONS_MINUTES, STAGES } from "../src/config/game";
-import { shortPointsText } from "../src/components/ui/pointsText";
+import { shortPointsText } from "../src/domain/pointsText";
 import { listening, signInToChild } from "./support/auth";
 import { LEA } from "./support/children";
 import { MISSION } from "./support/missions";
