@@ -13,6 +13,10 @@ export async function openWardrobe(page: Page) {
   const sheet = await openPrepare(page);
   await sheet.getByRole("button", { name: "Garde-robe" }).click();
   await expect(wardrobe(page)).toBeVisible();
+  // Settled, so that sizes are measured where the tiles stay: the sheet slides up first.
+  await wardrobe(page).evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  );
   return wardrobe(page);
 }
 

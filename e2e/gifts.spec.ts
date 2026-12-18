@@ -12,7 +12,10 @@ const adult = STAGES[STAGES.length - 1];
 const last = Math.max(...ACCESSORIES.map(({ threshold }) => threshold));
 
 const gifts = (page: Page) => page.locator("main:visible").getByTestId("gift");
-const remaining = (page: Page) => page.locator("main:visible").getByTestId("remaining");
+const remaining = (page: Page) =>
+  page
+    .locator("main:visible")
+    .locator('[data-testid="remaining"], [data-testid="remaining-after"]');
 const states = (page: Page) =>
   gifts(page).evaluateAll((all) => all.map((gift) => gift.getAttribute("data-state")));
 const startingWith = (points: number) => ({ points: [{ child_id: LEA.id, points }] });
@@ -30,6 +33,9 @@ function lines(total: number) {
   return [gift, stage].filter((line) => line !== null);
 }
 
+/** The same lines, as the screen shows them (US-49): the nearest next to the stage, the other below. */
+const onScreen = lines;
+
 const expectedStates = (total: number) =>
   giftGauge(total, STAGES, ACCESSORIES).gifts.map(({ state }) => state);
 
@@ -44,7 +50,7 @@ test("the gifts of the stage wait on the gauge, and the next one opens once reac
   await expect(gifts(page)).toHaveCount(expectedStates(before).length);
   expect(await states(page)).toEqual(expectedStates(before));
   expect(await states(page)).toContain("next");
-  await expect(remaining(page)).toHaveText(lines(before).join(""));
+  await expect(remaining(page)).toHaveText(onScreen(before));
   // VoiceOver reads where the gauge leads, then both lines, the second one in lower case.
   const [nearest, ...others] = lines(before);
   const gauge = page.getByRole("progressbar", {
@@ -67,12 +73,12 @@ test("the gifts of the stage wait on the gauge, and the next one opens once reac
   await expect(celebration).toBeHidden();
   await expect(page.getByTestId("total")).toHaveText(`${after} pts`);
   await expect.poll(() => states(page)).toEqual(expectedStates(after));
-  await expect(remaining(page)).toHaveText(lines(after).join(""));
+  await expect(remaining(page)).toHaveText(onScreen(after));
 });
 
 test("an egg has no gift: its gauge leads to hatching", async ({ page }) => {
   await signInToChild(page, startingWith(egg.threshold));
-  await expect(remaining(page)).toHaveText(lines(egg.threshold).join(""));
+  await expect(remaining(page)).toHaveText(onScreen(egg.threshold));
   await expect(gifts(page)).toHaveCount(0);
 });
 
@@ -80,7 +86,7 @@ test("a grown creature's gauge leads to its last gift, instead of staying full",
   page,
 }) => {
   await signInToChild(page, startingWith(adult.threshold));
-  await expect(remaining(page)).toHaveText(lines(adult.threshold).join(""));
+  await expect(remaining(page)).toHaveText(onScreen(adult.threshold));
   await expect(page.getByRole("progressbar")).toHaveAttribute(
     "aria-valuenow",
     String(Math.round(giftGauge(adult.threshold, STAGES, ACCESSORIES).ratio * 100)),
