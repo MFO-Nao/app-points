@@ -11,6 +11,8 @@ const [SHORTEST] = MISSION_DURATIONS_MINUTES;
 const LONGEST = MISSION_DURATIONS_MINUTES[MISSION_DURATIONS_MINUTES.length - 1];
 
 const bubble = (page: Page) => page.getByRole("region", { name: "Mission", exact: true });
+/** The first card of « Maintenant », with the buttons of the mission in the bubble (US-50). */
+const card = (page: Page) => page.getByRole("region", { name: "Mission à faire" });
 const total = (page: Page) => page.getByTestId("total");
 
 /** The time left of a mission just started, as the bubble tells it. */
@@ -36,16 +38,16 @@ test("at the end of its time, a mission stops: no point, no failure, and it can 
 
   await expect(bubble(page).getByTestId("mission-remaining")).toHaveText("Le temps est passé");
   await expect(bubble(page).locator("[data-expired]")).toBeVisible();
-  await expect(bubble(page).getByRole("button", { name: "Mission accomplie" })).toHaveCount(0);
+  await expect(card(page).getByRole("button", { name: "Mission accomplie" })).toHaveCount(0);
   await expect(total(page)).toHaveText(shortPointsText(0));
   expect((await page.locator("body").innerText()).toLowerCase()).not.toContain("échec");
   expect(fake.points.sent).toEqual([]);
 
-  await bubble(page).getByRole("button", { name: "Relancer" }).click();
+  await card(page).getByRole("button", { name: "Relancer" }).click();
   // Started again on the database's clock, a few seconds ahead of the page's.
   await expect(bubble(page).locator("[data-expired]")).toHaveCount(0);
   await expect(bubble(page).getByTestId("mission-remaining")).not.toHaveText("Le temps est passé");
-  await expect(bubble(page).getByRole("button", { name: "Mission accomplie" })).toBeVisible();
+  await expect(card(page).getByRole("button", { name: "Mission accomplie" })).toBeVisible();
   expect(fake.missions.relaunched).toHaveLength(1);
   expect(fake.missions.list).toHaveLength(1);
 });
@@ -55,7 +57,7 @@ test("a parent closes a mission whose time has passed", async ({ page }) => {
     missions: [{ child_id: LEA.id, title: "Arroser", created_at: "2026-01-01T10:00:00.000Z" }],
   });
   await expect(bubble(page).getByTestId("mission-remaining")).toHaveText("Le temps est passé");
-  await bubble(page).getByRole("button", { name: "Fermer" }).click();
+  await card(page).getByRole("button", { name: "Fermer" }).click();
   await expect(bubble(page)).toBeHidden();
   expect(fake.missions.list).toEqual([]);
   expect(fake.points.sent).toEqual([]);
@@ -93,7 +95,7 @@ test("a mission over no longer counts among those running, but relaunching it ne
     .getByRole("list", { name: "Autres missions" })
     .getByRole("button", { name: /Passée/ })
     .click();
-  const relaunch = bubble(page).getByRole("button", { name: "Relancer" });
+  const relaunch = card(page).getByRole("button", { name: "Relancer" });
   await expect(relaunch).toHaveAttribute("aria-disabled", "true");
   await relaunch.click({ force: true });
   expect(fake.missions.relaunched).toEqual([]);
@@ -106,7 +108,7 @@ test("a phone that has not seen the time pass cannot complete the mission: the d
   await expect(bubble(page)).toBeVisible();
   // Over in the database, while this phone's clock is behind.
   fake.missions.shift(SHORTEST * 60_000 + 1000);
-  await bubble(page).getByRole("button", { name: "Mission accomplie" }).click();
+  await card(page).getByRole("button", { name: "Mission accomplie" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "temps" })).toHaveText(
     "Le temps de cette mission est passé.",
   );
@@ -124,7 +126,7 @@ test("a mission relaunched on the other phone runs again here", async ({ page })
   mission.created_at = new Date().toISOString();
   mission.ends_at = new Date(Date.now() + mission.duration_minutes * 60_000).toISOString();
   fake.realtime.update(mission, "missions");
-  await expect(bubble(page).getByRole("button", { name: "Mission accomplie" })).toBeVisible({
+  await expect(card(page).getByRole("button", { name: "Mission accomplie" })).toBeVisible({
     timeout: 5000,
   });
 });
@@ -171,7 +173,7 @@ test("a mission over while another runs joins the others, where a tap shows it a
   await expect(over).toContainText("temps passé");
   await over.click();
   await expect(bubble(page).getByTestId("mission-remaining")).toHaveText("Le temps est passé");
-  await expect(bubble(page).getByRole("button", { name: "Relancer" })).toBeVisible();
+  await expect(card(page).getByRole("button", { name: "Relancer" })).toBeVisible();
 });
 
 test("closing a mission without network says it is not closed, and keeps it", async ({ page }) => {
@@ -185,11 +187,11 @@ test("closing a mission without network says it is not closed, and keeps it", as
     cut = true;
     return route.abort();
   });
-  await bubble(page).getByRole("button", { name: "Fermer" }).click();
-  await expect(bubble(page).getByRole("alert")).toHaveText(
+  await card(page).getByRole("button", { name: "Fermer" }).click();
+  await expect(card(page).getByRole("alert")).toHaveText(
     "Pas de connexion : la mission n'est pas fermée. Réessaie.",
   );
   expect(fake.missions.list).toHaveLength(1);
-  await bubble(page).getByRole("button", { name: "Fermer" }).click();
+  await card(page).getByRole("button", { name: "Fermer" }).click();
   await expect(bubble(page)).toBeHidden();
 });

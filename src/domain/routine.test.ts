@@ -15,6 +15,7 @@ import {
   routineSummary,
   routinesOfDay,
   todayRoutinesText,
+  unfoldedRoutines,
   daysLabel,
   EVERY_DAY,
   hasDay,
@@ -212,5 +213,31 @@ describe("todayRoutinesText", () => {
   it("counts the routines of the day", () => {
     expect(todayRoutinesText(0)).toBe("Aucune aujourd'hui");
     expect(todayRoutinesText(2)).toBe("2 aujourd'hui");
+  });
+});
+
+describe("unfoldedRoutines", () => {
+  const routines = [
+    { id: "a", finished: false },
+    { id: "b", finished: true },
+    { id: "c", finished: false },
+  ];
+
+  it("unfolds the first unfinished routine, and the finished ones", () => {
+    expect(unfoldedRoutines(routines, null)).toEqual(["a", "b"]);
+  });
+
+  it("unfolds the one chosen instead, folding the first again", () => {
+    expect(unfoldedRoutines(routines, "c")).toEqual(["b", "c"]);
+  });
+
+  it("forgets a choice that is finished, or gone", () => {
+    expect(unfoldedRoutines(routines, "b")).toEqual(["a", "b"]);
+    expect(unfoldedRoutines(routines, "gone")).toEqual(["a", "b"]);
+  });
+
+  it("unfolds nothing more when all are finished", () => {
+    expect(unfoldedRoutines([{ id: "b", finished: true }], null)).toEqual(["b"]);
+    expect(unfoldedRoutines([], null)).toEqual([]);
   });
 });

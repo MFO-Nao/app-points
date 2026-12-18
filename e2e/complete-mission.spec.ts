@@ -11,8 +11,10 @@ const LONGEST = MISSION_DURATIONS_MINUTES[MISSION_DURATIONS_MINUTES.length - 1];
 const [, BABY] = STAGES;
 
 const bubble = (page: Page) => page.getByRole("region", { name: "Mission", exact: true });
+/** The first card of « Maintenant », with the buttons of the mission in the bubble (US-50). */
+const card = (page: Page) => page.getByRole("region", { name: "Mission à faire" });
 const total = (page: Page) => page.getByTestId("total");
-const done = (page: Page) => bubble(page).getByRole("button", { name: "Mission accomplie" });
+const done = (page: Page) => card(page).getByRole("button", { name: "Mission accomplie" });
 
 /** Points a child already has, so the mission's points never reach a new stage by themselves. */
 const START = 0;
@@ -84,7 +86,7 @@ test("points that could not be sent leave the mission running, to try again", as
   const offline = (route: Route) => route.abort("internetdisconnected");
   await page.route("**/rest/v1/rpc/complete_mission*", offline);
   await done(page).click();
-  await expect(bubble(page).getByRole("alert")).toHaveText(
+  await expect(card(page).getByRole("alert")).toHaveText(
     "Pas de connexion : les points ne sont pas donnés. Réessaie.",
   );
   await expect(total(page)).toHaveText(shortPointsText(0));

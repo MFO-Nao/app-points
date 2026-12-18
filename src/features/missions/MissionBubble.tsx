@@ -1,16 +1,10 @@
 "use client";
 
-import {
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type AnimationEvent,
-  type CSSProperties,
-} from "react";
+import { useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties } from "react";
 import { pointsText } from "@/domain/pointsText";
 import { missionStatus, remainingRatio, remainingText } from "@/domain/mission";
 import type { TimedMission } from "./missionTimes";
+import MissionActions from "./MissionActions";
 import styles from "./mission-bubble.module.css";
 
 type MissionBubbleProps = {
@@ -30,6 +24,11 @@ type MissionBubbleProps = {
   onComplete: () => void;
   onWithdraw: () => void;
   onBurstEnd: () => void;
+  /**
+   * Its buttons inside (the demo), or not: on the creature's screen they are in the first card of
+   * « Maintenant » (US-50), and the bubble only shows the mission.
+   */
+  actions?: boolean;
 };
 
 /** Confetti flying out of the bubble: where each one lands (px) and how much it turns (deg). */
@@ -67,11 +66,10 @@ export default function MissionBubble({
   onComplete,
   onWithdraw,
   onBurstEnd,
+  actions = true,
 }: MissionBubbleProps) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  const fullId = useId();
   const ratio = remainingRatio({ createdAt, endsAt }, now);
   // While it bursts, a mission just done keeps telling its time, as it was.
   const expired = !bursting && missionStatus({ endsAt, done }, now) === "expired";
@@ -170,84 +168,17 @@ export default function MissionBubble({
           <span className="sr-only">, </span>
           <span data-testid="mission-remaining">{remaining}</span>
         </p>
-        {/* Kept in place while the bubble bursts, so the creature below does not move. */}
-        <div
-          inert={bursting}
-          className={`flex w-full flex-col items-center ${bursting ? "invisible" : ""}`}
-        >
-          {expired ? (
-            <>
-              <button
-                type="button"
-                disabled={busy}
-                aria-disabled={!canRelaunch || undefined}
-                aria-describedby={canRelaunch ? undefined : fullId}
-                onClick={canRelaunch ? onRelaunch : undefined}
-                className="mt-1.5 min-h-12 w-full rounded-2xl border-2 border-current text-lg font-extrabold active:scale-[0.98] disabled:opacity-60 aria-disabled:opacity-50 aria-disabled:active:scale-100"
-              >
-                {busy ? "Un instant…" : "Relancer"}
-              </button>
-              {!canRelaunch && (
-                <p id={fullId} className="text-foreground/70 pt-1 text-sm">
-                  Assez de missions en cours : attends qu&apos;une se termine pour relancer.
-                </p>
-              )}
-              <button
-                type="button"
-                disabled={busy}
-                onClick={onWithdraw}
-                className="text-foreground/70 min-h-11 px-3 text-sm font-bold underline underline-offset-4 disabled:opacity-60"
-              >
-                Fermer
-              </button>
-            </>
-          ) : confirming ? (
-            <div className="flex w-full flex-col items-center gap-2 pt-1">
-              <p className="font-bold">Retirer cette mission ? Aucun point ne bouge.</p>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={onWithdraw}
-                  className="min-h-11 rounded-full border-2 border-current px-4 font-bold disabled:opacity-60"
-                >
-                  {busy ? "Retrait…" : "Oui, retirer"}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setConfirming(false)}
-                  className="min-h-11 px-4 font-bold underline underline-offset-4 disabled:opacity-60"
-                >
-                  Garder
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={onComplete}
-                className="bg-foreground text-background mt-1.5 min-h-12 w-full rounded-2xl text-lg font-extrabold active:scale-[0.98] disabled:opacity-60"
-              >
-                {busy ? "Bravo…" : "Mission accomplie"}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setConfirming(true)}
-                className="text-foreground/70 min-h-11 px-3 text-sm font-bold underline underline-offset-4 disabled:opacity-60"
-              >
-                Retirer la mission
-              </button>
-            </>
-          )}
-        </div>
-        {error && (
-          <p role="alert" className="text-danger text-sm font-bold">
-            {error}
-          </p>
+        {actions && (
+          <MissionActions
+            expired={expired}
+            busy={busy}
+            error={error}
+            canRelaunch={canRelaunch}
+            onRelaunch={onRelaunch}
+            bursting={bursting}
+            onComplete={onComplete}
+            onWithdraw={onWithdraw}
+          />
         )}
       </div>
       {/* The thought rises from the creature below. */}

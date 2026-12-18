@@ -32,8 +32,6 @@ test("with everything at once, the creature, its mission, its poops and its care
   for (const shown of [
     creature(page),
     page.getByRole("region", { name: "Mission", exact: true }),
-    page.getByRole("button", { name: "Mission accomplie" }),
-    page.getByRole("button", { name: "Retirer la mission" }),
     ...(await page.getByRole("button", { name: "Nettoyer le caca" }).all()),
     page.getByRole("button", { name: "Nourrir" }),
     page.getByRole("button", { name: "Dormir" }),

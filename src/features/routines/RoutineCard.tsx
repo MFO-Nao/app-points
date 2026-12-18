@@ -30,6 +30,8 @@ type RoutineCardProps = {
   /** The routine was just finished: stars spring and « +10 » flies, then `onFinishEnd`. */
   finishing: boolean;
   onFinishEnd: () => void;
+  /** Why the last touch was not saved, written in the card (US-50). */
+  error?: string | null;
 };
 
 /**
@@ -45,6 +47,7 @@ export default function RoutineCard({
   onToggle,
   finishing,
   onFinishEnd,
+  error = null,
 }: RoutineCardProps) {
   const done = ticked.length;
   const total = routine.tasks.length;
@@ -58,7 +61,7 @@ export default function RoutineCard({
   return (
     <section
       aria-labelledby={headingId}
-      className="bg-surface relative flex w-full flex-col gap-2 rounded-3xl p-4 text-left"
+      className="bg-surface relative flex w-full flex-col gap-1 rounded-3xl px-4 py-3 text-left"
       data-testid="routine-card"
     >
       {finishing && (
@@ -146,6 +149,11 @@ export default function RoutineCard({
             ))}
           </span>
           <span className="text-foreground/70 text-sm">{doneText(done, total)}</span>
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-danger text-center font-bold">
+          {error}
         </p>
       )}
     </section>
