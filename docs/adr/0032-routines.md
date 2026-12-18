@@ -1,0 +1,27 @@
+# 0032 · Les routines
+
+- Statut : acceptée
+- Date : 2026-12-18
+
+## Contexte
+
+Les parents veulent installer de petites habitudes qui reviennent : « la routine du soir », avec quelques tâches à cocher, qui apparaît chaque soir de 19 h à 21 h et rapporte des points une fois finie (itération 16, US-44 à US-46).
+
+## Décision
+
+### Préparer une routine (US-44)
+
+- Une table `routines` garde chaque routine d'un enfant : un nom (1 à 30 caractères), une image parmi 12 pictogrammes, 1 à 8 tâches ordonnées (1 à 40 caractères chacune), les jours où elle revient, une heure de début et une heure de fin, et les points qu'elle rapporte.
+- Les jours sont un masque de bits (lundi = 1 … dimanche = 64) ; les heures, des minutes depuis minuit, au quart d'heure, le même jour, la fin après le début. Une routine qui passe minuit est hors périmètre.
+- Les heures se lisent sur l'horloge du téléphone : une famille vit dans un seul fuseau, et la routine du soir doit apparaître à 19 h chez elle, même pendant un voyage.
+- Valeurs de jeu dans `game.ts` : la liste des images (`ROUTINE_ICONS`, la première par défaut), le maximum de routines par enfant (`MAX_ROUTINES`), de tâches (`MAX_ROUTINE_TASKS`), et les heures proposées pour une nouvelle routine. Les points suivent ceux d'un don. `check:config` change ces valeurs, sauf les images, que la base connaît.
+- Limites tenues par la base, qui ne sont pas des valeurs de jeu : 20 routines par enfant et 20 tâches par routine, 1 000 points au plus, et la liste des 12 images (un test vérifie qu'elle est celle du jeu).
+- Les images sont des SVG en aplats dessinés dans `src/components/routine/RoutineIcon.tsx` (maquette `docs/reference/routines.html`). Elles sont décoratives pour VoiceOver : le nom dit ce qu'est la routine. Dans le choix de l'image, chaque bouton porte le nom de son image.
+- RLS : les deux parents lisent, créent, modifient et suppriment les routines de leur famille, et seulement elles. L'enfant, la famille et l'auteur ne changent jamais. Les routines partent avec leur enfant (remise à zéro, dernier compte supprimé).
+- Modifier une routine s'applique tout de suite. La base note quand ses tâches changent (`tasks_changed_at`) : les cases cochées ce jour-là avant le changement seront oubliées (US-45). Supprimer une routine demande une confirmation et garde les points déjà gagnés.
+- Synchronisation : Realtime annonce les routines créées, modifiées et supprimées ; `routinesStore` relit la liste après une rafale, comme les missions (ADR 0027).
+- Interface : un bouton « Routines » sur la page de l'enfant ouvre une feuille avec la liste et « Nouvelle routine ». La feuille rouvre toujours sur la liste, sans rien garder d'une saisie abandonnée.
+
+## Conséquences
+
+- Les routines ne retirent jamais de points.
