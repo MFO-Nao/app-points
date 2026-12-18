@@ -414,7 +414,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
       <ActionBar
         onGive={openSheet}
         onPrepare={() => setPrepareOpen(true)}
-        prepareLabel="Préparer : mission, routines, garde-robe"
+        prepareLabel={`Préparer : mission, routines, garde-robe${newAccessories ? ", du nouveau" : ""}`}
         dot={newAccessories}
       />
       <PrepareSheet

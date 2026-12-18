@@ -33,7 +33,7 @@ test("« Donner des points » stays under the thumb, even with everything at onc
   const give = page.getByRole("button", { name: "Donner des points" });
   await expect(give).toBeInViewport();
   await expect(
-    page.getByRole("button", { name: "Préparer : mission, routines, garde-robe" }),
+    page.getByRole("button", { name: /^Préparer : mission, routines, garde-robe/ }),
   ).toBeInViewport();
 
   // Scrolled to the bottom, the bar is still there, and hides nothing.

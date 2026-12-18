@@ -5,7 +5,7 @@ import NewDot from "./NewDot";
 type ActionBarProps = {
   onGive: () => void;
   onPrepare: () => void;
-  /** What « ＋ » opens, read by VoiceOver: « Préparer : mission, routines ». */
+  /** What « ＋ » opens, read by VoiceOver: « Préparer : mission, routines, garde-robe ». */
   prepareLabel: string;
   /** Something new behind « ＋ » (an accessory unlocked), shown as a dot. */
   dot: boolean;

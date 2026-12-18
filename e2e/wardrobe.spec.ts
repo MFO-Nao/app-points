@@ -13,6 +13,7 @@ import {
   tile,
   tiles,
   wardrobe,
+  wardrobeLine,
 } from "./support/wardrobe";
 
 const [bow, second] = ACCESSORIES;
@@ -62,12 +63,12 @@ test("only unlocked accessories and their slots are shown, nothing about the oth
 }) => {
   await signInToChild(page, lea(second.threshold));
   await expectWardrobe(page, [bow, second]);
+  await openWardrobe(page);
   for (const { label, threshold } of ACCESSORIES.slice(2)) {
     await expect(page.getByText(label, { exact: true })).toHaveCount(0);
     await expect(page.getByText(`${threshold} pts`, { exact: true })).toHaveCount(0);
   }
   // Easy to touch.
-  await openWardrobe(page);
   for (const button of [...(await slotButtons(page).all()), ...(await tiles(page).all())]) {
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
@@ -79,19 +80,25 @@ test("before the first accessory, the « Garde-robe » line is greyed and says w
   await signInToChild(page, lea(bow.threshold - 1));
   await expectWardrobe(page, []);
   await expect(page.getByTestId("new-dot")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Accessoires" })).toHaveCount(0);
+  // Touched all the same, it opens nothing.
+  const line = await wardrobeLine(page);
+  await line.click({ force: true });
+  await expect(page.getByRole("dialog", { name: "Préparer" })).toBeVisible();
+  await expect(wardrobe(page)).toHaveCount(0);
 });
 
 test("an accessory unlocked shows a dot on « ＋ » and its line, until the wardrobe is opened", async ({
   page,
 }) => {
   await signInToChild(page, lea(bow.threshold - GIFT.points));
-  const plus = page.getByRole("button", { name: "Préparer : mission, routines, garde-robe" });
+  const plus = page.getByRole("button", { name: /^Préparer/ });
+  await expect(plus).toHaveAccessibleName("Préparer : mission, routines, garde-robe");
   await expect(plus.getByTestId("new-dot")).toHaveCount(0);
   await give(page);
   await page.getByRole("dialog", { name: "Nouvel accessoire !" }).click();
 
   await expect(plus.getByTestId("new-dot")).toHaveCount(1);
+  await expect(plus).toHaveAccessibleName("Préparer : mission, routines, garde-robe, du nouveau");
   let sheet = await openPrepare(page);
   const line = sheet.getByRole("button", { name: "Garde-robe" });
   await expect(line).toHaveAccessibleDescription("1 accessoire, nouveau");
@@ -101,6 +108,7 @@ test("an accessory unlocked shows a dot on « ＋ » and its line, until the war
   await closeWardrobe(page);
 
   await expect(plus.getByTestId("new-dot")).toHaveCount(0);
+  await expect(plus).toHaveAccessibleName("Préparer : mission, routines, garde-robe");
   sheet = await openPrepare(page);
   await expect(sheet.getByRole("button", { name: "Garde-robe" })).toHaveAccessibleDescription(
     "1 accessoire",
