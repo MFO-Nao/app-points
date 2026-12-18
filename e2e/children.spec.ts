@@ -93,6 +93,7 @@ test("a second egg starts from a fresh form, and can be created too", async ({ p
   await signIn(page, { children: [] });
   await page.getByRole("link", { name: "Ajouter un enfant" }).click();
   await page.getByLabel("Prénom").fill("Zoé");
+  await eggs(page).getByRole("radio").last().click();
   await colors(page).getByRole("radio", { name: "Corail" }).click();
   await page.getByRole("button", { name: "Créer l'œuf" }).click();
   await expect(page.getByRole("link", { name: /^Zoé/ })).toBeVisible();
@@ -103,6 +104,7 @@ test("a second egg starts from a fresh form, and can be created too", async ({ p
   await expect(page.getByRole("button", { name: "Créer l'œuf" })).toBeEnabled();
   await expect(page.getByLabel("Prénom")).toHaveValue("");
   await expect(colors(page).getByRole("radio", { name: PALETTES[0].label })).toBeChecked();
+  await expect(eggs(page).getByRole("radio").first()).toBeChecked();
   await page.getByLabel("Prénom").fill("Tom");
   await page.getByRole("button", { name: "Créer l'œuf" }).click();
   await expect(page.getByRole("link", { name: /^Tom/ })).toBeVisible();
