@@ -40,6 +40,7 @@ import LaunchMissionSheet from "@/features/missions/LaunchMissionSheet";
 import MissionBubble from "@/features/missions/MissionBubble";
 import OtherMissions from "@/features/missions/OtherMissions";
 import { useChildMissions } from "@/features/missions/useChildMissions";
+import RoutinesSheet from "@/features/routines/RoutinesSheet";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { DATA_MESSAGES } from "@/features/messages/dataMessages";
 import { POINTS_GIVE_MESSAGES } from "@/features/points/pointsMessages";
@@ -74,6 +75,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const missions = useChildMissions(child.id);
   const [wardrobeError, setWardrobeError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [routinesOpen, setRoutinesOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Shown one at a time: the new stage first, then each accessory in threshold order.
@@ -384,6 +386,13 @@ export default function CreatureScreen({ child }: { child: Child }) {
         )}
         <button
           type="button"
+          onClick={() => setRoutinesOpen(true)}
+          className="min-h-14 w-full rounded-2xl border-2 border-current text-lg font-extrabold active:scale-[0.98]"
+        >
+          Routines
+        </button>
+        <button
+          type="button"
           onClick={openSheet}
           className="bg-foreground text-background min-h-14 w-full rounded-2xl text-lg font-extrabold active:scale-[0.98]"
         >
@@ -397,6 +406,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
         onClose={missions.sheet.onClose}
         onLaunch={missions.sheet.onLaunch}
       />
+      <RoutinesSheet child={child} open={routinesOpen} onClose={() => setRoutinesOpen(false)} />
       <GivePointsSheet
         open={sheetOpen}
         busy={sending}
