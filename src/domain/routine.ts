@@ -239,3 +239,17 @@ export function tickedIndexes(
 export function routineProgressText(done: number, total: number): string {
   return `Routine : ${done}/${total}`;
 }
+
+/**
+ * The routines unfolded in « Maintenant » (US-50), in their order: the one chosen, or else the
+ * first unfinished, and every finished one, which keeps its « Bravo » until its end.
+ */
+export function unfoldedRoutines(
+  routines: readonly { id: string; finished: boolean }[],
+  chosen: string | null,
+): string[] {
+  const open =
+    routines.find(({ id, finished }) => id === chosen && !finished) ??
+    routines.find(({ finished }) => !finished);
+  return routines.filter((routine) => routine.finished || routine === open).map(({ id }) => id);
+}

@@ -60,7 +60,9 @@ test("the routine shows at its start, its gestures tick and stay, and it goes at
   await expect(page.locator("main:visible").getByRole("alert")).toHaveCount(0);
 });
 
-test("routines showing together stack, the one ending first on top", async ({ page }) => {
+test("routines showing together follow each other, the one ending first on top", async ({
+  page,
+}) => {
   const start = inEvening();
   await openAt(page, start, {
     routines: [
@@ -70,10 +72,12 @@ test("routines showing together stack, the one ending first on top", async ({ pa
     ],
   });
   await openChild(page);
-  const cards = page.getByTestId("routine-card");
-  await expect(cards).toHaveCount(2);
-  await expect(cards.nth(0)).toContainText("Dents");
-  await expect(cards.nth(1)).toContainText("Histoire");
+  // The first one unfolded, the other folded on one line (US-50).
+  const routines = page.locator('[data-testid="routine-card"], [data-testid="routine-line"]');
+  await expect(routines).toHaveCount(2);
+  await expect(routines.nth(0)).toContainText("Dents");
+  await expect(routines.nth(1)).toContainText("Histoire");
+  await expect(page.getByTestId("routine-card")).toHaveCount(1);
 });
 
 test("a routine is not shown on a day it does not come back", async ({ page }) => {

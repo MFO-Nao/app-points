@@ -20,6 +20,8 @@ const LONGEST = MISSION_DURATIONS_MINUTES[MISSION_DURATIONS_MINUTES.length - 1];
 const justLaunched = (minutes: number) => remainingText(new Date(minutes * 60_000), new Date(0));
 
 const bubble = (page: Page) => page.getByRole("region", { name: "Mission", exact: true });
+/** The first card of « Maintenant », with the buttons of the mission in the bubble (US-50). */
+const card = (page: Page) => page.getByRole("region", { name: "Mission à faire" });
 
 async function openLaunchSheet(page: Page) {
   const sheet = page.getByRole("dialog", { name: "Lancer une mission" });
@@ -153,12 +155,12 @@ test("a mission launched on the other phone shows up here, and withdrawing it mo
   await expect(bubble(page)).toContainText("Arroser les plantes", { timeout: 5000 });
 
   // Withdrawing asks first.
-  await bubble(page).getByRole("button", { name: "Retirer la mission" }).click();
-  await bubble(page).getByRole("button", { name: "Garder" }).click();
+  await card(page).getByRole("button", { name: "Retirer la mission" }).click();
+  await card(page).getByRole("button", { name: "Garder" }).click();
   await expect(bubble(page)).toContainText("Arroser les plantes");
-  await bubble(page).getByRole("button", { name: "Retirer la mission" }).click();
-  await expect(bubble(page)).toContainText("Aucun point ne bouge.");
-  await bubble(page).getByRole("button", { name: "Oui, retirer" }).click();
+  await card(page).getByRole("button", { name: "Retirer la mission" }).click();
+  await expect(card(page)).toContainText("Aucun point ne bouge.");
+  await card(page).getByRole("button", { name: "Oui, retirer" }).click();
   await expect(bubble(page)).toBeHidden();
   expect(fake.missions.list).toEqual([]);
   expect(fake.points.sent).toEqual([]);
@@ -214,8 +216,8 @@ test("a mission launched here is seen and withdrawn on the other phone, and leav
   const otherPage = await other.newPage();
   const otherFake = await signInToChild(otherPage, { missions: [row] });
   await expect(bubble(otherPage)).toContainText("Nourrir le chat");
-  await bubble(otherPage).getByRole("button", { name: "Retirer la mission" }).click();
-  await bubble(otherPage).getByRole("button", { name: "Oui, retirer" }).click();
+  await card(otherPage).getByRole("button", { name: "Retirer la mission" }).click();
+  await card(otherPage).getByRole("button", { name: "Oui, retirer" }).click();
   await expect(bubble(otherPage)).toBeHidden();
   expect(otherFake.missions.list).toEqual([]);
   await other.close();

@@ -45,13 +45,15 @@ import EvolutionCelebration from "@/features/celebration/EvolutionCelebration";
 import GivePointsSheet from "@/features/give-points/GivePointsSheet";
 import LaunchMissionSheet from "@/features/missions/LaunchMissionSheet";
 import MissionBubble from "@/features/missions/MissionBubble";
+import MissionCard from "@/features/missions/MissionCard";
 import OtherMissions from "@/features/missions/OtherMissions";
 import { useChildMissions } from "@/features/missions/useChildMissions";
 import RoutineCard from "@/features/routines/RoutineCard";
+import RoutineLine from "@/features/routines/RoutineLine";
 import RoutinesSheet from "@/features/routines/RoutinesSheet";
 import { useChildRoutines } from "@/features/routines/useChildRoutines";
 import { routinesOf, useRoutines } from "@/features/routines/RoutinesContext";
-import { routinesOfDay, todayRoutinesText } from "@/domain/routine";
+import { routinesOfDay, todayRoutinesText, unfoldedRoutines } from "@/domain/routine";
 import ActionBar from "./ActionBar";
 import PrepareSheet from "./PrepareSheet";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
@@ -91,6 +93,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [routinesOpen, setRoutinesOpen] = useState(false);
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const [chosenRoutine, setChosenRoutine] = useState<string | null>(null);
   const [prepareOpen, setPrepareOpen] = useState(false);
   const routineState = useRoutines().state;
   const [sending, setSending] = useState(false);
@@ -243,6 +246,22 @@ export default function CreatureScreen({ child }: { child: Child }) {
       ? null
       : "Tous les cadeaux sont gagnés !";
 
+  const missionBusy =
+    missions.withdrawal.busy || missions.completion.busy || missions.relaunching.busy;
+  const missionError =
+    missions.withdrawal.error ?? missions.completion.error ?? missions.relaunching.error;
+  const unfolded = unfoldedRoutines(
+    routines.shown.map(({ routine, ticked }) => ({
+      id: routine.id,
+      finished: ticked.length === routine.tasks.length,
+    })),
+    chosenRoutine,
+  );
+  const nothingWaits =
+    missions.state.status === "ready" &&
+    !missions.shown &&
+    missions.others.length === 0 &&
+    routines.shown.length === 0;
   // Nearest first, next to the stage; the other one under the gauge (US-49).
   const nearLine = giftLine ?? stageLine;
   const farLine = giftLine ? stageLine : null;
@@ -275,7 +294,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
   return (
     <main
       data-night={asleep || undefined}
-      className="relative isolate mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-6 px-6 pt-6 pb-0"
+      className="relative isolate mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-4 px-6 pt-6 pb-0"
     >
       {asleep && <NightSky />}
       <header className="flex w-full items-center gap-2">
@@ -307,7 +326,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
           under the bubble, its care on either side and its poops on the ground. */}
       <div
         data-testid="scene"
-        className="relative flex h-96 w-full flex-none flex-col items-center"
+        className="relative flex h-76 w-full flex-none flex-col items-center"
       >
         {missions.shown && (
           <MissionBubble
@@ -315,10 +334,9 @@ export default function CreatureScreen({ child }: { child: Child }) {
             mission={missions.shown}
             now={missions.now}
             color={palette?.body ?? "currentColor"}
-            busy={missions.withdrawal.busy || missions.completion.busy || missions.relaunching.busy}
-            error={
-              missions.withdrawal.error ?? missions.completion.error ?? missions.relaunching.error
-            }
+            busy={missionBusy}
+            error={missionError}
+            actions={false}
             canRelaunch={missions.relaunching.allowed}
             onRelaunch={missions.relaunching.onRelaunch}
             bursting={missions.burst !== null}
@@ -409,43 +427,76 @@ export default function CreatureScreen({ child }: { child: Child }) {
           </p>
         )}
       </section>
-      <OtherMissions missions={missions.others} now={missions.now} onShow={missions.show} />
-      {routines.shown.map(({ routine, ticked }) => (
-        <RoutineCard
-          key={routine.id}
-          routine={routine}
-          firstName={child.firstName}
-          ticked={ticked}
-          onToggle={(index) => void routines.toggle(routine, index, total ?? 0)}
-          finishing={finishing === routine.id}
-          onFinishEnd={routines.onFinishEnd}
-        />
-      ))}
-      {routines.error && (
-        <p role="alert" className="text-danger text-center font-bold">
-          {routines.error}
-        </p>
-      )}
       <p role="status" className="sr-only">
         {said && <span key={said.key}>{said.text}</span>}
       </p>
-      {missions.completion.notice && (
-        <p role="alert" className="text-danger text-center font-bold">
-          {missions.completion.notice}
-        </p>
-      )}
-      {missions.state.status === "failed" && (
-        <p role="alert" className="text-danger text-center font-bold">
-          Les missions n&apos;ont pas pu être lues.{" "}
-          <button
-            type="button"
-            onClick={missions.reload}
-            className="min-h-11 underline underline-offset-4"
-          >
-            Réessayer
-          </button>
-        </p>
-      )}
+      {/* What waits for the child now (US-50), most urgent first: the mission of the bubble, the
+          routines going on (only one unfolded, and the finished ones), then the other missions. */}
+      <section aria-labelledby="now-title" className="flex w-full flex-col gap-2">
+        <h2 id="now-title" className="text-lg font-extrabold">
+          Maintenant
+        </h2>
+        {missions.completion.notice && (
+          <p role="alert" className="text-danger text-center font-bold">
+            {missions.completion.notice}
+          </p>
+        )}
+        {missions.state.status === "failed" && (
+          <p role="alert" className="text-danger text-center font-bold">
+            Les missions n&apos;ont pas pu être lues.{" "}
+            <button
+              type="button"
+              onClick={missions.reload}
+              className="min-h-11 underline underline-offset-4"
+            >
+              Réessayer
+            </button>
+          </p>
+        )}
+        {missions.shown && (
+          <MissionCard
+            key={missions.shown.id}
+            mission={missions.shown}
+            now={missions.now}
+            busy={missionBusy}
+            error={missionError}
+            canRelaunch={missions.relaunching.allowed}
+            onRelaunch={missions.relaunching.onRelaunch}
+            bursting={missions.burst !== null}
+            onComplete={() => missions.completion.onComplete(total ?? 0)}
+            onWithdraw={missions.withdrawal.onWithdraw}
+          />
+        )}
+        {routines.shown.map(({ routine, ticked }) => {
+          const error = routines.errorRoutineId === routine.id ? routines.error : null;
+          return unfolded.includes(routine.id) ? (
+            <RoutineCard
+              key={routine.id}
+              routine={routine}
+              firstName={child.firstName}
+              ticked={ticked}
+              onToggle={(index) => void routines.toggle(routine, index, total ?? 0)}
+              finishing={finishing === routine.id}
+              onFinishEnd={routines.onFinishEnd}
+              error={error}
+            />
+          ) : (
+            <RoutineLine
+              key={routine.id}
+              routine={routine}
+              ticked={ticked}
+              onUnfold={() => setChosenRoutine(routine.id)}
+              error={error}
+            />
+          );
+        })}
+        <OtherMissions missions={missions.others} now={missions.now} onShow={missions.show} />
+        {nothingWaits && (
+          <p className="bg-surface text-foreground/70 rounded-3xl px-4 py-3 text-center font-bold">
+            Rien en attente. Bravo {child.firstName} !
+          </p>
+        )}
+      </section>
       <ActionBar
         onGive={openSheet}
         onPrepare={() => setPrepareOpen(true)}

@@ -48,8 +48,11 @@ export function useChildRoutines(childId: string) {
     ticked: tickedIndexes(ticks, routine, day),
   }));
 
-  const error =
-    failure && shown.some(({ routine }) => routine.id === failure.routineId) ? failure.text : null;
+  // Written in the card of its routine (US-50).
+  const shownFailure =
+    failure && shown.some(({ routine }) => routine.id === failure.routineId) ? failure : null;
+  const error = shownFailure?.text ?? null;
+  const errorRoutineId = shownFailure?.routineId ?? null;
 
   /** Ticks or unticks a gesture; `totalBefore` is the total shown, held while the stars fly. */
   async function toggle(routine: Routine, taskIndex: number, totalBefore: number) {
@@ -76,5 +79,5 @@ export function useChildRoutines(childId: string) {
     }
   }
 
-  return { shown, error, toggle, finish, onFinishEnd: () => setFinish(null) };
+  return { shown, error, errorRoutineId, toggle, finish, onFinishEnd: () => setFinish(null) };
 }
