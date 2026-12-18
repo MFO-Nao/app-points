@@ -314,6 +314,46 @@
         opacity: 0.35;
         filter: grayscale(1);
       }
+      .picker {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 6px;
+      }
+      .pick {
+        display: grid;
+        place-items: center;
+        min-height: 44px;
+        border-radius: 14px;
+        background: #f6f1ea;
+      }
+      .pick.on {
+        background: var(--light);
+        box-shadow: 0 0 0 3px var(--dark);
+      }
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+        gap: 12px;
+        margin-top: 14px;
+      }
+      .tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        background: #fff;
+        border-radius: 18px;
+        padding: 12px 4px 8px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .routine header {
+        align-items: center;
+      }
+      .finished svg {
+        display: block;
+        margin: 0 auto 4px;
+      }
       @media (prefers-reduced-motion: reduce) {
         .dance,
         .star,
@@ -351,6 +391,7 @@
           <div class="creature" id="blob2"></div>
           <div class="routine">
             <div class="finished">
+              <div data-icon="moon" data-size="40"></div>
               <b>Bravo Léo !</b>
               Routine du soir terminée · +10 points
             </div>
@@ -371,14 +412,14 @@
           <div class="sheet">
             <h3>Routines de Léo</h3>
             <div class="item">
-              <div>🌙</div>
+              <div data-icon="moon"></div>
               <div>
                 <b>Routine du soir</b><small>Tous les jours · 19 h – 21 h · 4 gestes · 10 pts</small>
               </div>
               <span style="margin-left: auto">›</span>
             </div>
             <div class="item">
-              <div>☀️</div>
+              <div data-icon="sun"></div>
               <div>
                 <b>Routine du matin</b><small>Lun → ven · 7 h – 8 h 15 · 3 gestes · 5 pts</small>
               </div>
@@ -403,6 +444,8 @@
             <h3>Nouvelle routine</h3>
             <label class="f">Nom</label>
             <div class="input">Routine du soir</div>
+            <label class="f">Image</label>
+            <div class="picker" id="picker"></div>
             <label class="f">Gestes (1 à 8)</label>
             <div class="input">Se laver les dents <span class="x">✕</span></div>
             <div class="input" style="margin-top: 6px">Mettre son pyjama <span class="x">✕</span></div>
@@ -433,9 +476,38 @@
           d'apparition et de fin (le même jour), les points comme pour un don.
         </figcaption>
       </figure>
+      <figure style="width: min(660px, 100%)">
+        <div class="screen" style="min-height: 0">
+          <div class="top">Les 12 images</div>
+          <div class="gallery" id="gallery"></div>
+        </div>
+        <figcaption>
+          <b>Choisir l'image de la routine</b>
+          Des dessins originaux, dans le style de l'app (aplats, contour doux). La lune est choisie par défaut. L'image se
+          voit sur la carte de la routine, dans la liste du parent et sur « Bravo ! ».
+        </figcaption>
+      </figure>
     </div>
 
     <script>
+const ICONS = {
+  moon: ["Lune", `<path d="M20,5 C13,6 9,11 9,17 C9,23 14,28 20,28 C23,28 25,27 27,25 C20,25 15,20 15,14 C15,10 17,7 20,5Z" fill="#fac775" stroke="#3d3a4b" stroke-width="2.2" stroke-linejoin="round"/><circle cx="24" cy="9" r="1.3" fill="#3d3a4b"/>`],
+  sun: ["Soleil", `<path d="M16,3 V6 M16,26 V29 M3,16 H6 M26,16 H29 M6.8,6.8 L9,9 M23,23 L25.2,25.2 M6.8,25.2 L9,23 M23,9 L25.2,6.8" stroke="#3d3a4b" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="16" r="6.5" fill="#fac775" stroke="#3d3a4b" stroke-width="2.2"/>`],
+  toothbrush: ["Brosse à dents", `<rect x="4" y="19" width="20" height="5" rx="2.5" transform="rotate(-30 14 21.5)" fill="#8fc7f0" stroke="#3d3a4b" stroke-width="2.2"/><path d="M19.5 8.5 l2.5 -4 M22.5 10.2 l2.5 -4 M25.5 12 l2.5 -4" stroke="#3d3a4b" stroke-width="2.2" stroke-linecap="round"/><rect x="18" y="8" width="10" height="5" rx="1.5" transform="rotate(-30 23 10.5)" fill="#fff" stroke="#3d3a4b" stroke-width="2.2"/>`],
+  bath: ["Bain", `<path d="M4 15 H28 V18 C28 23 24 26 19 26 H13 C8 26 4 23 4 18Z" fill="#8fc7f0" stroke="#3d3a4b" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 15 V8 C8 5.8 9.8 4.5 11.6 5.2" fill="none" stroke="#3d3a4b" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="10" r="2.2" fill="#fff" stroke="#3d3a4b" stroke-width="1.8"/><circle cx="21" cy="8" r="3" fill="#fff" stroke="#3d3a4b" stroke-width="1.8"/><path d="M9 26 L8 29 M23 26 L24 29" stroke="#3d3a4b" stroke-width="2.2" stroke-linecap="round"/>`],
+  pajamas: ["Pyjama", `<path d="M11 5 L6 8 L3 14 L7 16 L9 13 V27 H23 V13 L25 16 L29 14 L26 8 L21 5 C20 7.5 18 8.5 16 8.5 C14 8.5 12 7.5 11 5Z" fill="#c6b6f2" stroke="#3d3a4b" stroke-width="2.2" stroke-linejoin="round"/><circle cx="14" cy="17" r="1.2" fill="#fff"/><circle cx="19" cy="21" r="1.2" fill="#fff"/><circle cx="13" cy="23" r="1.2" fill="#fff"/><circle cx="19" cy="14" r="1.2" fill="#fff"/>`],
+  book: ["Livre", `<path d="M16 9 C12 6 7 6 4 7 V25 C7 24 12 24 16 27 C20 24 25 24 28 25 V7 C25 6 20 6 16 9Z" fill="#f6a5a0" stroke="#3d3a4b" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 9 V27" stroke="#3d3a4b" stroke-width="2.2"/><path d="M7.5 12 C9.5 11.5 11.5 11.7 13 12.5 M7.5 16 C9.5 15.5 11.5 15.7 13 16.5 M19 12.5 C20.5 11.7 22.5 11.5 24.5 12" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`],
+  bag: ["Cartable", `<path d="M12 9 V7 C12 5.5 13 4.5 14.5 4.5 H17.5 C19 4.5 20 5.5 20 7 V9" fill="none" stroke="#3d3a4b" stroke-width="2.2"/><rect x="5" y="9" width="22" height="18" rx="5" fill="#7fd3b4" stroke="#3d3a4b" stroke-width="2.2"/><path d="M5 15 H27" stroke="#3d3a4b" stroke-width="2.2"/><rect x="13.5" y="13" width="5" height="5" rx="1.5" fill="#fac775" stroke="#3d3a4b" stroke-width="1.8"/>`],
+  plate: ["Repas", `<circle cx="16" cy="17" r="10" fill="#fff" stroke="#3d3a4b" stroke-width="2.2"/><circle cx="16" cy="17" r="6" fill="#fac775" stroke="#3d3a4b" stroke-width="1.8"/><path d="M3 5 V11 C3 12.5 4 13.5 5 13.5 V28 M5 5 V11 M7 5 V11 C7 12.5 6 13.5 5 13.5" fill="none" stroke="#3d3a4b" stroke-width="1.8" stroke-linecap="round"/><path d="M28.5 28 V5 C26.5 6 26 9 26 12 C26 14 27 15 28.5 15" fill="none" stroke="#3d3a4b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`],
+  toys: ["Ranger", `<rect x="4" y="15" width="24" height="12" rx="3" fill="#f6c28b" stroke="#3d3a4b" stroke-width="2.2"/><path d="M4 19 H28" stroke="#3d3a4b" stroke-width="2.2"/><circle cx="11" cy="11" r="5" fill="#f6a5a0" stroke="#3d3a4b" stroke-width="2.2"/><rect x="17" y="6" width="8" height="8" rx="1.5" transform="rotate(12 21 10)" fill="#8fc7f0" stroke="#3d3a4b" stroke-width="2.2"/>`],
+  heart: ["Câlin", `<path d="M16 27 C9 22 4 17.5 4 12 C4 8.5 6.7 6 10 6 C12.5 6 14.6 7.4 16 9.5 C17.4 7.4 19.5 6 22 6 C25.3 6 28 8.5 28 12 C28 17.5 23 22 16 27Z" fill="#f6a5a0" stroke="#3d3a4b" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.5 11 C9.8 9.8 10.8 9 12 9" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/>`],
+  star: ["Étoile", `<path d="M16 3.5 L19.6 11.2 L28 12.2 L21.8 17.9 L23.5 26.2 L16 22 L8.5 26.2 L10.2 17.9 L4 12.2 L12.4 11.2Z" fill="#fac775" stroke="#3d3a4b" stroke-width="2.2" stroke-linejoin="round"/>`],
+  sport: ["Sport", `<circle cx="16" cy="16" r="11.5" fill="#fff" stroke="#3d3a4b" stroke-width="2.2"/><path d="M16 10.5 L20.8 14 L19 19.6 H13 L11.2 14Z" fill="#3d3a4b"/><path d="M16 10.5 V5 M20.8 14 L26.5 12 M19 19.6 L22.5 25 M13 19.6 L9.5 25 M11.2 14 L5.5 12" stroke="#3d3a4b" stroke-width="1.8" stroke-linecap="round"/>`],
+};
+function icon(id, size = 28) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true">${ICONS[id][1]}</svg>`;
+}
+
       const TASKS = ["Se laver les dents", "Mettre son pyjama", "Préparer son cartable", "Lire une histoire"];
       const POINTS = 10;
       let done = [true, true, false, false];
@@ -455,11 +527,11 @@
       const card = document.getElementById("card");
       function render() {
         if (done.every(Boolean)) {
-          card.innerHTML = `<div class="finished"><b>Bravo Léo !</b>Routine du soir terminée · +${POINTS} points</div>`;
+          card.innerHTML = `<div class="finished">${icon("moon", 40)}<b>Bravo Léo !</b>Routine du soir terminée · +${POINTS} points</div>`;
           return;
         }
         card.innerHTML = `
-          <header><h2>🌙 Routine du soir</h2><span class="pts">${POINTS} pts</span></header>
+          <header><span>${icon("moon", 30)}</span><h2>Routine du soir</h2><span class="pts">${POINTS} pts</span></header>
           <div class="until">jusqu'à 21 h</div>
           ${TASKS.map((t, i) => `<div class="task ${done[i] ? "done" : ""}" data-i="${i}" role="checkbox" aria-checked="${done[i]}"><div class="box"></div><span>${t}</span></div>`).join("")}
           <div class="dots">${done.map((d) => `<i class="${d ? "on" : ""}"></i>`).join("")}</div>`;
@@ -497,6 +569,13 @@
           render();
         }, 4500);
       }
+      for (const el of document.querySelectorAll("[data-icon]")) el.innerHTML = icon(el.dataset.icon, +(el.dataset.size || 28));
+      document.getElementById("picker").innerHTML = Object.keys(ICONS)
+        .map((id) => `<span class="pick ${id === "moon" ? "on" : ""}" title="${ICONS[id][0]}">${icon(id, 30)}</span>`)
+        .join("");
+      document.getElementById("gallery").innerHTML = Object.entries(ICONS)
+        .map(([id, [label]]) => `<div class="tile">${icon(id, 56)}<span>${label}</span></div>`)
+        .join("");
       render();
     </script>
   </body>
