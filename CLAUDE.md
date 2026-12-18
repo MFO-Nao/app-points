@@ -71,6 +71,7 @@ Détail des fonctionnalités dans les ADR (index : `docs/adr/README.md`) : créa
 - RLS sur chaque table : un parent ne lit et n'écrit que les données de sa famille.
 - Secrets uniquement dans `.env.local` (jamais commité) ; seule la clé `anon` côté client.
 - Le navigateur ne contacte que l'app et Supabase : tout nouveau service va dans `connect-src`. Pas d'`eval` : Zod s'importe de `src/data/zod.ts` (ADR 0020).
+- Next.js garde les pages quittées, cachées avec leur état : un formulaire se remet à zéro avant de changer de page (ADR 0031).
 - Un petit commit par étape qui fonctionne.
 
 ## Design
