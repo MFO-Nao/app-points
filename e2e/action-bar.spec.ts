@@ -63,8 +63,7 @@ test("« ＋ » tells the missions running and the routines, and opens their she
   await expect(sheet.getByRole("button", { name: "Routines" })).toHaveAccessibleDescription(
     "2 aujourd'hui",
   );
-  // Announced as disabled, it stays in reach of VoiceOver: a tap only does nothing.
-  await launch.dispatchEvent("click");
+  await launch.click();
   await expect(sheet).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Lancer une mission" })).toBeVisible();
   await page.keyboard.press("Escape");
