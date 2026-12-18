@@ -913,6 +913,67 @@ Qualité : un test e2e coche toutes les cases, voit l'animation et le total mont
 
 Hors périmètre : bonus pour plusieurs jours de suite, statistiques, rappels ou notifications.
 
+## Itération 17 · Un écran de créature rangé
+
+Avec les missions, les routines, les cacas, les soins, la garde-robe et les boutons, l'écran d'un enfant fait jusqu'à 2,3 hauteurs d'iPhone, et « Donner des points » finit tout en bas. L'écran se range en trois zones fixes : la scène (la créature et ce qui la touche), la liste « Maintenant » (ce qui attend l'enfant) et une barre d'action fixée en bas. Étude et maquettes : `docs/reference/ecran-creature-ux.html` (piste A).
+
+Règles de l'itération :
+
+- Aucune règle de jeu ne change : points, célébrations, animations et feuilles existantes restent les mêmes.
+- Ce que fait l'enfant reste visible à l'écran ; ce que prépare le parent (lancer une mission, gérer les routines, habiller) passe derrière le bouton « ＋ ».
+- Cibles tactiles de 44 px minimum ; seuls `transform` et `opacity` s'animent.
+- Chaque story améliore l'écran seule, et les e2e existants s'adaptent sans perdre de cas.
+
+### US-47 Une barre d'action fixe
+
+En tant que parent, je veux « Donner des points » toujours sous le pouce, afin de récompenser sans faire défiler l'écran.
+
+- En bas de l'écran de la créature, une barre fixe porte « Donner des points » (action principale) et un bouton « ＋ » ; elle reste visible quand on fait défiler, au-dessus de la zone de sécurité de l'iPhone.
+- « ＋ » ouvre une feuille avec « Lancer une mission » et « Routines », chacun avec son état (« 2 en cours », « 2 aujourd'hui »). Ils ouvrent les feuilles existantes.
+- Quand le maximum de missions est atteint, la ligne « Lancer une mission » dit pourquoi, comme le bouton aujourd'hui.
+- Le contenu de l'écran n'est jamais caché derrière la barre : le bas de la page laisse sa hauteur libre.
+- VoiceOver lit « Donner des points », puis « Préparer : mission, routines, garde-robe » pour « ＋ ».
+- La nuit, la barre prend les couleurs de la nuit.
+
+Qualité : les e2e qui lancent une mission ou ouvrent les routines passent par « ＋ » ; un e2e vérifie que « Donner des points » est visible sans défiler, avec tout affiché.
+
+### US-48 La garde-robe dans une feuille
+
+En tant que parent, je veux ouvrir la garde-robe quand j'en ai besoin, afin qu'elle n'encombre plus l'écran.
+
+- La garde-robe quitte l'écran et s'ouvre depuis la feuille « ＋ », ligne « Garde-robe » avec le nombre d'accessoires débloqués.
+- La feuille garde les onglets par poste, les vignettes, et habille la créature en direct : la créature reste visible au-dessus de la feuille.
+- Un accessoire débloqué depuis la dernière ouverture est signalé par un point sur « ＋ » et sur la ligne « Garde-robe ».
+- Un œuf sans accessoire débloqué voit la ligne grisée, avec « Les accessoires arrivent avec les points ».
+
+Qualité : les e2e de la garde-robe ouvrent la feuille ; aucun cas de test n'est perdu.
+
+### US-49 Une scène à hauteur fixe
+
+En tant qu'enfant, je veux voir ma créature en grand avec tout ce qui la concerne autour d'elle, afin de comprendre d'un coup d'œil ce qu'elle attend.
+
+- La créature est dans une scène de hauteur fixe, sans vide qui varie selon la mission.
+- La bulle de mission est plus compacte et se pose en haut de la scène ; « Mission accomplie » et « Retirer » restent accessibles.
+- Les cacas sont posés au sol de la scène, de part et d'autre de la créature.
+- Nourrir et Dormir deviennent deux boutons ronds de 48 px dans la scène, nommés en dessous. Endormie, Nourrir disparaît et Dormir devient Réveiller, au même endroit.
+- Un œuf n'a pas de boutons de soin. Les célébrations, l'éclosion et les animations ne changent pas.
+- La progression (stade, total, jauge et cadeaux) tient sous la scène en trois lignes au plus.
+
+Qualité : un e2e avec tout affiché vérifie que la créature, la bulle, les cacas et les soins sont visibles sans défiler sur un iPhone.
+
+### US-50 La liste « Maintenant »
+
+En tant qu'enfant, je veux voir en une liste courte ce que je peux faire maintenant, afin de ne pas me perdre quand il y a beaucoup de choses.
+
+- Sous la progression, « Maintenant » liste dans l'ordre : la mission de la bulle (avec « Fait »), les routines en cours (la plus proche de sa fin d'abord), puis les autres missions.
+- Seule la première routine est dépliée ; les autres tiennent sur une ligne (image, nom, heure de fin, « 1/3 » et pastilles). En toucher une la déplie et replie la précédente.
+- Une routine terminée reste dépliée avec son « Bravo » jusqu'à sa fin.
+- Sans rien en attente, une ligne douce remplace la liste : « Rien en attente. Bravo Léo ! ».
+- Chaque erreur s'affiche dans la carte ou la zone qu'elle concerne.
+- VoiceOver lit chaque carte repliée avec son état (« Routine du soir, 1 geste fait sur 3, replié »).
+
+Qualité : un e2e avec deux missions et deux routines vérifie l'ordre, le dépliage d'une seule routine et que l'écran ne dépasse pas 1,3 hauteur d'iPhone.
+
 ## Référence : seuils
 
 | Seuil | Événement                 |
