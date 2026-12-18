@@ -172,3 +172,38 @@ export const CARE_POINTS = 1;
 
 /** The most poops shown at once by a creature: they stand on either side of it, never over it. */
 export const MAX_VISIBLE_POOPS = 3;
+
+/**
+ * The pictures a routine can have (US-44), drawn in src/components/routine/RoutineIcon.tsx, the
+ * first one chosen by default. The database refuses any other (see the routines migration; a test
+ * checks they match).
+ */
+export const ROUTINE_ICONS = [
+  { id: "moon", label: "Lune" },
+  { id: "sun", label: "Soleil" },
+  { id: "toothbrush", label: "Brosse à dents" },
+  { id: "bath", label: "Bain" },
+  { id: "pajamas", label: "Pyjama" },
+  { id: "book", label: "Livre" },
+  { id: "bag", label: "Cartable" },
+  { id: "plate", label: "Repas" },
+  { id: "toys", label: "Ranger" },
+  { id: "heart", label: "Câlin" },
+  { id: "star", label: "Étoile" },
+  { id: "sport", label: "Sport" },
+] as const;
+
+export type RoutineIconId = (typeof ROUTINE_ICONS)[number]["id"];
+
+/** The most routines a child has: a few good habits, never a long list. */
+export const MAX_ROUTINES = 3;
+
+/** The most things to do in a routine: short enough for a child to remember. */
+export const MAX_ROUTINE_TASKS = 8;
+
+/**
+ * When a new routine appears and goes, in minutes from midnight, before the parent changes them:
+ * an evening routine, from 19:00 to 21:00.
+ */
+export const DEFAULT_ROUTINE_START_MINUTES = 1140;
+export const DEFAULT_ROUTINE_END_MINUTES = 1260;

@@ -4,6 +4,7 @@ import { FAMILY_RAISED } from "@/data/familyRepository";
 import { MEALS_RAISED } from "@/data/mealsRepository";
 import { MISSIONS_RAISED } from "@/data/missionsRepository";
 import { GUARD_MESSAGES } from "@/data/result";
+import { ROUTINES_RAISED } from "@/data/routinesRepository";
 import { SLEEPS_RAISED } from "@/data/sleepsRepository";
 import { createDatabase } from "./supabaseHarness";
 
@@ -44,6 +45,7 @@ const translated = [
     ...Object.keys(MISSIONS_RAISED),
     ...Object.keys(MEALS_RAISED),
     ...Object.keys(SLEEPS_RAISED),
+    ...Object.keys(ROUTINES_RAISED),
   ]),
 ];
 

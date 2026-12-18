@@ -178,7 +178,34 @@ export function retune(source, fileName = "game.ts") {
   const otherCare = care < 10 ? care + 1 : care - 1;
   replace(unwrap(find("CARE_POINTS")), String(otherCare));
 
+  // The most routines and tasks: one less, or one more when there is only one. The database
+  // accepts up to 20 of each.
+  const routines = numberOf(find("MAX_ROUTINES"), "MAX_ROUTINES");
+  const otherRoutines = routines > 1 ? routines - 1 : routines + 1;
+  replace(unwrap(find("MAX_ROUTINES")), String(otherRoutines));
+  const tasks = numberOf(find("MAX_ROUTINE_TASKS"), "MAX_ROUTINE_TASKS");
+  const otherTasks = tasks > 1 ? tasks - 1 : tasks + 1;
+  replace(unwrap(find("MAX_ROUTINE_TASKS")), String(otherTasks));
+
+  // When a new routine shows and goes: other quarter hours of the same day, the end after the start.
+  const starts = numberOf(find("DEFAULT_ROUTINE_START_MINUTES"), "DEFAULT_ROUTINE_START_MINUTES");
+  const ends = numberOf(find("DEFAULT_ROUTINE_END_MINUTES"), "DEFAULT_ROUTINE_END_MINUTES");
+  const onQuarter = (minutes) => Number.isInteger(minutes) && minutes % 15 === 0;
+  if (!onQuarter(starts) || !onQuarter(ends) || starts < 0 || ends >= 1440 || ends <= starts) {
+    throw new RetuneError(
+      "DEFAULT_ROUTINE_START_MINUTES and DEFAULT_ROUTINE_END_MINUTES must be quarter hours of a day, the end after the start",
+    );
+  }
+  const otherStarts = starts >= 60 ? starts - 60 : starts + 15;
+  const otherEnds = ends - 15 > otherStarts ? ends - 15 : ends + 15;
+  replace(unwrap(find("DEFAULT_ROUTINE_START_MINUTES")), String(otherStarts));
+  replace(unwrap(find("DEFAULT_ROUTINE_END_MINUTES")), String(otherEnds));
+
   Object.assign(changes, {
+    MAX_ROUTINES: otherRoutines,
+    MAX_ROUTINE_TASKS: otherTasks,
+    DEFAULT_ROUTINE_START_MINUTES: otherStarts,
+    DEFAULT_ROUTINE_END_MINUTES: otherEnds,
     CARE_POINTS: otherCare,
     POOP_DELAY_MINUTES: otherPoop,
     MAX_VISIBLE_POOPS: otherPoops,
