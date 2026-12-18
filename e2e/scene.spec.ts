@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { POOP_DELAY_MINUTES } from "../src/config/game";
-import { openChild, signInToChild } from "./support/auth";
+import { openChild, signIn, signInToChild } from "./support/auth";
 import { LEA } from "./support/children";
 import { inEvening, openAt } from "./support/evening";
 
@@ -94,4 +94,33 @@ test("the progression holds in three lines at most", async ({ page }) => {
     }, 0),
   );
   expect(lines).toBeLessThanOrEqual(3);
+});
+
+test("a long first name keeps the total on one line, and the page from sliding sideways", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const firstName = "Maximilien-Alexandre";
+  await signIn(page, {
+    children: [{ ...LEA, first_name: firstName }],
+    points: [{ child_id: LEA.id, points: 1210 }],
+  });
+  await openChild(page, firstName);
+  const total = page.locator("main:visible").getByTestId("total");
+  const lineHeight = await total.evaluate((pill) => parseFloat(getComputedStyle(pill).lineHeight));
+  expect((await total.boundingBox())!.height).toBeLessThan(lineHeight * 2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await expect(page.getByRole("link", { name: "Historique" })).toBeInViewport({ ratio: 1 });
+});
+
+test("VoiceOver meets the creature before its care", async ({ page }) => {
+  await signInToChild(page, { points: [{ child_id: LEA.id, points: 210 }] });
+  const order = await scene(page).evaluate((element) =>
+    [...element.querySelectorAll('[role="img"], section[aria-label="Soins"]')].map(
+      (found) => found.getAttribute("aria-label")?.split(" ")[0] ?? found.tagName,
+    ),
+  );
+  const creatureAt = order.findIndex((name) => name.startsWith("Créature"));
+  expect(creatureAt).toBeGreaterThanOrEqual(0);
+  expect(order.indexOf("Soins")).toBeGreaterThan(creatureAt);
 });

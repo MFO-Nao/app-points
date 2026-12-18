@@ -243,6 +243,10 @@ export default function CreatureScreen({ child }: { child: Child }) {
       ? null
       : "Tous les cadeaux sont gagnés !";
 
+  // Nearest first, next to the stage; the other one under the gauge (US-49).
+  const nearLine = giftLine ?? stageLine;
+  const farLine = giftLine ? stageLine : null;
+
   function openSheet() {
     setError(null);
     setSheetOpen(true);
@@ -282,16 +286,19 @@ export default function CreatureScreen({ child }: { child: Child }) {
         >
           ‹
         </Link>
-        <h1 className="text-3xl font-extrabold tracking-tight">{child.firstName}</h1>
+        {/* A long first name goes onto another line: the total and « Historique » keep theirs. */}
+        <h1 className="min-w-0 flex-1 text-3xl font-extrabold tracking-tight [overflow-wrap:anywhere]">
+          {child.firstName}
+        </h1>
         <span
-          className="bg-surface rounded-full px-3 py-1 text-lg font-extrabold"
+          className="bg-surface shrink-0 rounded-full px-3 py-1 text-lg font-extrabold whitespace-nowrap"
           data-testid="total"
         >
           {shortPointsText(total ?? 0)}
         </span>
         <Link
           href={`/enfants/${child.id}/historique`}
-          className="-mr-3 ml-auto flex min-h-11 items-center px-3 font-bold underline underline-offset-4"
+          className="-mr-3 flex min-h-11 shrink-0 items-center px-3 font-bold underline underline-offset-4"
         >
           Historique
         </Link>
@@ -321,19 +328,6 @@ export default function CreatureScreen({ child }: { child: Child }) {
           />
         )}
         <div className="[container-type:size] relative flex min-h-0 w-full flex-1 items-end justify-center">
-          {/* An egg needs no care: its buttons come once it has hatched (and its hatching is shown). */}
-          {stage.id !== EGG.id && !hatching && (
-            <CareRow
-              ready={feeding.ready}
-              failed={feeding.failed}
-              full={feeding.full}
-              busy={feeding.busy}
-              onFeed={feeding.feed}
-              asleep={asleep}
-              sleepReady={sleeping.ready}
-              onSleep={sleeping.toggle}
-            />
-          )}
           <div className="relative" style={{ width: "min(100%, 20rem, calc(100cqh * 280 / 260))" }}>
             <Creature
               ref={creature}
@@ -353,6 +347,19 @@ export default function CreatureScreen({ child }: { child: Child }) {
             )}
             {careHold && <CarePoints key={careHold.key} points={careHold.points} />}
           </div>
+          {/* An egg needs no care: its buttons come, read after the creature, once it has hatched (and its hatching is shown). */}
+          {stage.id !== EGG.id && !hatching && (
+            <CareRow
+              ready={feeding.ready}
+              failed={feeding.failed}
+              full={feeding.full}
+              busy={feeding.busy}
+              onFeed={feeding.feed}
+              asleep={asleep}
+              sleepReady={sleeping.ready}
+              onSleep={sleeping.toggle}
+            />
+          )}
         </div>
       </div>
       {stage.id !== EGG.id && !hatching && (
@@ -374,12 +381,12 @@ export default function CreatureScreen({ child }: { child: Child }) {
       <section aria-label="Progression" className="flex w-full flex-col gap-1.5">
         <p className="flex items-baseline justify-between gap-3">
           <span className="text-xl font-extrabold">{stage.label}</span>
-          {stageLine && (
+          {nearLine && (
             <span
               data-testid="remaining"
-              className={`text-right text-sm ${next ? "text-foreground/70 font-bold" : "font-extrabold"}`}
+              className={`text-right text-sm ${nearLine === giftLine || !next ? "font-extrabold" : "text-foreground/70 font-bold"}`}
             >
-              {stageLine}
+              {nearLine}
             </span>
           )}
         </p>
@@ -396,9 +403,9 @@ export default function CreatureScreen({ child }: { child: Child }) {
           gifts={gauge.gifts}
           palette={palette}
         />
-        {giftLine && (
-          <p data-testid="remaining" className="text-sm font-extrabold">
-            {giftLine}
+        {farLine && (
+          <p data-testid="remaining-after" className="text-foreground/70 text-sm font-bold">
+            {farLine}
           </p>
         )}
       </section>

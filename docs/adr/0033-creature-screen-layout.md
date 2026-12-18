@@ -15,7 +15,7 @@ Avec tout affiché en même temps (missions, routines, cacas, soins, garde-robe)
 - **Un point signale les accessoires nouveaux**, sur « ＋ » et sur la ligne « Garde-robe », jusqu'à l'ouverture de la garde-robe. Ce qui a été vu est gardé **sur le téléphone** (`localStorage`, nombre d'accessoires débloqués par enfant), comme le réglage des sons : chaque parent voit ce qui est nouveau pour lui. Ce n'est pas une donnée de jeu : rien en base.
 
 - **Une scène à hauteur fixe (US-49)** réunit la créature et ce qui la touche : la bulle de mission, compacte, en haut ; les cacas au sol ; Nourrir à gauche et Dormir à droite, en disques de 48 px nommés dessous (Réveiller prend la place de Dormir). La créature prend la place laissée sous la bulle (requête de conteneur `cqh`), donc la scène ne grandit ni ne rétrécit avec la mission. Ce que disent les soins (ventre plein, erreurs) s'écrit juste sous la scène.
-- **Le total passe dans l'en-tête**, à côté du prénom ; la progression tient sous la scène en trois lignes au plus : le stade et ce qui le sépare du suivant, la jauge, le prochain cadeau.
+- **Le total passe dans l'en-tête**, à côté du prénom ; la progression tient sous la scène en trois lignes au plus : le stade et la ligne la plus proche (le prochain cadeau, sinon le stade suivant), la jauge, puis l'autre ligne. Un prénom long passe à la ligne : le total et « Historique » gardent la leur. VoiceOver lit la bulle, la créature, ses cacas, puis ses soins.
 
 ## Conséquences
 

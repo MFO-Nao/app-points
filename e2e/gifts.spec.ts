@@ -12,7 +12,10 @@ const adult = STAGES[STAGES.length - 1];
 const last = Math.max(...ACCESSORIES.map(({ threshold }) => threshold));
 
 const gifts = (page: Page) => page.locator("main:visible").getByTestId("gift");
-const remaining = (page: Page) => page.locator("main:visible").getByTestId("remaining");
+const remaining = (page: Page) =>
+  page
+    .locator("main:visible")
+    .locator('[data-testid="remaining"], [data-testid="remaining-after"]');
 const states = (page: Page) =>
   gifts(page).evaluateAll((all) => all.map((gift) => gift.getAttribute("data-state")));
 const startingWith = (points: number) => ({ points: [{ child_id: LEA.id, points }] });
@@ -30,8 +33,8 @@ function lines(total: number) {
   return [gift, stage].filter((line) => line !== null);
 }
 
-/** The same lines, as the screen orders them (US-49): the stage's next to its name, then the gift's. */
-const onScreen = (total: number) => lines(total).reverse();
+/** The same lines, as the screen shows them (US-49): the nearest next to the stage, the other below. */
+const onScreen = lines;
 
 const expectedStates = (total: number) =>
   giftGauge(total, STAGES, ACCESSORIES).gifts.map(({ state }) => state);
