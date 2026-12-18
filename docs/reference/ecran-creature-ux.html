@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Éclo · Étude UX de l'écran de la créature</title>
+<style>
+  :root {
+    --bg: #fff8f0; --fg: #3d3a4b; --soft: rgba(61,58,75,.62); --line: rgba(61,58,75,.14);
+    --surface: #fff; --mint: #5cc6a0; --mint-dark: #2f8f6e; --sun: #f2b33d; --rose: #e86f8a;
+    --night: #1e2340; --night-surface: #2c3360;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Nunito", ui-rounded, system-ui, sans-serif; background: #f3ece4; color: var(--fg); }
+  .doc { max-width: 1180px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 34px; margin: 0 0 6px; }
+  h2 { font-size: 24px; margin: 56px 0 12px; }
+  h3 { font-size: 18px; margin: 24px 0 8px; }
+  p, li { line-height: 1.55; font-size: 16px; }
+  .lead { color: var(--soft); font-size: 18px; margin-top: 0; }
+  .grid { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .col { flex: 1 1 320px; min-width: 300px; }
+  .note { background: var(--surface); border-radius: 18px; padding: 16px 20px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 10px; border-radius: 99px; background: var(--fg); color: #fff; vertical-align: middle; }
+  .tag.reco { background: var(--mint-dark); }
+  table { border-collapse: collapse; width: 100%; background: var(--surface); border-radius: 18px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 15px; vertical-align: top; }
+  th { background: #faf3ea; }
+  figure { margin: 0; }
+  figcaption { font-weight: 800; margin: 12px 0 4px; }
+  figcaption + p { margin: 0; color: var(--soft); font-size: 14px; max-width: 340px; }
+
+  /* ---------- Phone ---------- */
+  .phone { width: 340px; height: 736px; border-radius: 44px; background: #111; padding: 10px; box-shadow: 0 18px 40px rgba(0,0,0,.18); flex: none; }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; }
+  .screen.night { background: var(--night); color: #eef0ff; }
+  .scroll { flex: 1; overflow: hidden; padding: 44px 16px 0; display: flex; flex-direction: column; gap: 10px; }
+  .top { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+  .top .back { font-size: 26px; font-weight: 800; width: 28px; }
+  .top .name { font-size: 26px; font-weight: 800; }
+  .top .pill { margin-left: auto; background: var(--surface); border-radius: 99px; padding: 4px 12px; font-weight: 800; font-size: 14px; }
+  .top .icon { width: 36px; height: 36px; border-radius: 99px; background: var(--surface); display: grid; place-items: center; font-size: 16px; }
+  .night .top .pill, .night .top .icon { background: var(--night-surface); }
+
+  .stage { position: relative; height: 270px; border-radius: 28px; background: #fdeedd; flex: none; }
+  .night .stage { background: #2a3160; }
+  .stage .creature { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); width: 132px; }
+  .stage .ground { position: absolute; left: 30px; right: 30px; bottom: 26px; height: 10px; border-radius: 50%; background: rgba(61,58,75,.08); }
+  .stage .poop { position: absolute; bottom: 30px; font-size: 26px; }
+  .care { position: absolute; display: flex; flex-direction: column; gap: 8px; }
+  .care.left { left: 10px; top: 14px; } .care.right { right: 10px; top: 14px; }
+  .round { width: 48px; height: 48px; border-radius: 99px; background: var(--surface); display: grid; place-items: center; font-size: 20px; box-shadow: 0 2px 0 rgba(61,58,75,.08); position: relative; }
+  .round small { position: absolute; bottom: -16px; font-size: 10px; font-weight: 800; white-space: nowrap; }
+  .night .round { background: var(--night-surface); }
+  .bubble { position: absolute; left: 66px; right: 66px; top: 12px; background: var(--surface); border: 3px solid var(--mint); border-radius: 18px; padding: 6px 8px; text-align: center; font-size: 12px; font-weight: 800; line-height: 1.25; }
+  .bubble span { display: block; font-weight: 600; color: var(--soft); font-size: 11px; }
+  .badge { position: absolute; top: -8px; right: -8px; background: var(--rose); color: #fff; font-size: 10px; font-weight: 800; border-radius: 99px; padding: 1px 6px; }
+
+  .progress { display: flex; flex-direction: column; gap: 4px; }
+  .progress .row { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; }
+  .progress .row span:last-child { color: var(--soft); font-size: 13px; }
+  .gauge { height: 12px; border-radius: 99px; background: var(--surface); position: relative; }
+  .gauge i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--mint); }
+  .gauge b { position: absolute; top: -6px; font-size: 13px; }
+  .progress small { color: var(--soft); font-size: 12px; font-weight: 700; }
+
+  .section-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); margin-top: 4px; display: flex; justify-content: space-between; }
+  .card { background: var(--surface); border-radius: 20px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; min-height: 52px; }
+  .night .card { background: var(--night-surface); }
+  .card .ico { width: 34px; height: 34px; border-radius: 12px; background: #fff3e0; display: grid; place-items: center; font-size: 17px; flex: none; }
+  .card .txt { flex: 1; min-width: 0; font-weight: 800; font-size: 14px; line-height: 1.2; }
+  .card .txt span { display: block; font-weight: 600; font-size: 12px; color: var(--soft); }
+  .card .act { flex: none; border-radius: 14px; background: var(--fg); color: #fff; font-weight: 800; font-size: 12px; padding: 8px 10px; }
+  .card .chev { flex: none; color: var(--soft); font-weight: 800; }
+  .dots { display: inline-flex; gap: 3px; margin-left: 4px; vertical-align: middle; }
+  .dots i { width: 7px; height: 7px; border-radius: 99px; background: rgba(61,58,75,.2); }
+  .dots i.on { background: var(--fg); }
+  .open { flex-direction: column; align-items: stretch; }
+  .open .head { display: flex; align-items: center; gap: 10px; }
+  .task { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; font-weight: 700; }
+  .box { width: 22px; height: 22px; border-radius: 7px; border: 2px solid rgba(61,58,75,.35); flex: none; }
+  .box.on { background: var(--fg); border-color: var(--fg); }
+  .task.done { color: var(--soft); text-decoration: line-through; font-weight: 600; }
+
+  .bar { flex: none; padding: 10px 16px 26px; display: flex; gap: 10px; background: linear-gradient(transparent, var(--bg) 22%); position: relative; }
+  .night .bar { background: linear-gradient(transparent, var(--night) 22%); }
+  .primary { flex: 1; min-height: 52px; border-radius: 18px; background: var(--fg); color: #fff; font-weight: 800; font-size: 16px; display: grid; place-items: center; }
+  .night .primary { background: #eef0ff; color: var(--night); }
+  .plus { width: 52px; height: 52px; border-radius: 18px; border: 2px solid currentColor; display: grid; place-items: center; font-size: 24px; font-weight: 800; flex: none; }
+  .tabs { display: flex; background: rgba(61,58,75,.07); border-radius: 14px; padding: 3px; }
+  .tabs span { flex: 1; text-align: center; padding: 7px 0; border-radius: 11px; font-size: 13px; font-weight: 800; color: var(--soft); }
+  .tabs span.on { background: var(--surface); color: var(--fg); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 28px 28px 0 0; padding: 14px 16px 30px; box-shadow: 0 -10px 30px rgba(0,0,0,.12); display: flex; flex-direction: column; gap: 8px; }
+  .sheet .grab { width: 40px; height: 5px; border-radius: 99px; background: var(--line); margin: 0 auto 6px; }
+  .sheet .item { display: flex; align-items: center; gap: 12px; min-height: 52px; border-radius: 16px; background: #faf3ea; padding: 0 14px; font-weight: 800; }
+  .sheet .item span { margin-left: auto; color: var(--soft); font-size: 13px; font-weight: 700; }
+  .scrim { position: absolute; inset: 0; background: rgba(30,30,40,.35); }
+  .acc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .acc div { aspect-ratio: 1; border-radius: 16px; background: #faf3ea; display: grid; place-items: center; font-size: 22px; }
+  .acc div.on { outline: 3px solid var(--fg); }
+  .fade-hint { text-align: center; font-size: 11px; color: var(--soft); }
+  .anno { counter-reset: n; }
+  .pin { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 99px; background: var(--rose); color: #fff; font-size: 12px; font-weight: 800; margin-right: 6px; }
+  .shot { width: 300px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,.12); display: block; }
+</style>
+</head>
+<body>
+<div class="doc">
+
+<h1>Écran de la créature : étude UX/UI</h1>
+<p class="lead">Comment ranger la mission, les routines, les cacas, les soins, la garde-robe et le don de points pour que l'écran reste lisible même quand tout arrive en même temps.</p>
+
+<!-- ======================= 1. Diagnostic ======================= -->
+<h2>1. Ce qui ne va pas aujourd'hui</h2>
+<div class="grid">
+  <div class="col">
+    <p>J'ai affiché l'écran de Léa (stade Petit, 210 points) avec tout en même temps : deux missions, deux routines, deux cacas, les soins, la garde-robe et les trois boutons. L'écran fait alors <b>2,3 hauteurs d'iPhone</b>. On voit 12 blocs empilés en une seule colonne, tous de poids voisin.</p>
+    <table>
+      <tr><th>#</th><th>Constat</th><th>Effet</th></tr>
+      <tr><td><span class="pin">1</span></td><td>« Donner des points », l'action la plus fréquente, est tout en bas, sous la garde-robe.</td><td>Il faut faire défiler deux écrans à chaque don. Hors de portée du pouce.</td></tr>
+      <tr><td><span class="pin">2</span></td><td>Trois gros boutons de même taille : Lancer une mission, Routines, Donner des points.</td><td>Aucune action principale ne ressort. Les gestes du parent (préparer) se mêlent à ceux de l'enfant (faire).</td></tr>
+      <tr><td><span class="pin">3</span></td><td>La créature flotte dans un grand vide sous la bulle de mission. Les cacas sont loin sur les côtés.</td><td>Le cœur de l'app occupe peu de place utile, et la page s'allonge.</td></tr>
+      <tr><td><span class="pin">4</span></td><td>Chaque routine est une grande carte dépliée (3 gestes, environ 300 px).</td><td>Deux routines prennent un écran entier et repoussent la progression.</td></tr>
+      <tr><td><span class="pin">5</span></td><td>La garde-robe est toujours ouverte (onglets et vignettes).</td><td>Un gros bloc qui sert rarement, en plein milieu.</td></tr>
+      <tr><td><span class="pin">6</span></td><td>Nourrir et Dormir sont deux tuiles isolées, loin de la créature qu'elles concernent.</td><td>Le lien entre l'action et la créature se perd.</td></tr>
+      <tr><td><span class="pin">7</span></td><td>La seconde mission est une pastille seule entre la créature et les routines. Les messages d'erreur apparaissent à 6 endroits différents.</td><td>L'œil ne sait pas où chercher.</td></tr>
+    </table>
+  </div>
+  <div class="col" style="flex:0 0 300px">
+    <img class="shot" src="ecran-creature-actuel.png" alt="Capture de l'écran actuel, tout affiché" />
+    <p style="font-size:13px;color:var(--soft)">Capture actuelle, en pleine hauteur (iPhone, faux serveur des e2e).</p>
+  </div>
+</div>
+
+<!-- ======================= 2. Principes ======================= -->
+<h2>2. Principes proposés</h2>
+<div class="grid">
+  <div class="col note">
+    <h3>Trois zones fixes, toujours au même endroit</h3>
+    <ol>
+      <li><b>La scène</b> : une hauteur fixe. Elle contient la créature et tout ce qui la touche : la bulle de mission, les cacas, Nourrir, Dormir, la nuit.</li>
+      <li><b>« Maintenant »</b> : une liste de cartes compactes, triée par urgence, qui ne contient que ce qui attend l'enfant maintenant (missions, routines).</li>
+      <li><b>La barre d'action</b>, fixée en bas, sous le pouce : « Donner des points », plus un bouton « ＋ » qui regroupe ce que le parent prépare.</li>
+    </ol>
+  </div>
+  <div class="col note">
+    <h3>Règles de rangement</h3>
+    <ul>
+      <li>Une seule action principale visible : Donner des points.</li>
+      <li>Ce que fait l'enfant est à l'écran ; ce que prépare le parent (lancer une mission, gérer les routines, habiller) est derrière « ＋ », dans des feuilles.</li>
+      <li>Replier par défaut : une routine se montre sur une ligne (« 1/3 ●○○ »). Seule la plus proche de sa fin est dépliée.</li>
+      <li>Les erreurs s'affichent dans la carte ou la zone concernée, jamais en vrac.</li>
+      <li>La hauteur est bornée : sans rien en attente, tout tient sur un écran ; avec tout, on défile environ 1,2 écran au lieu de 2,3.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ======================= 3. Trois pistes ======================= -->
+<h2>3. Trois pistes, avec tout en même temps</h2>
+<p>Les trois maquettes montrent le même état : deux missions, deux routines, deux cacas, l'enfant éveillé, stade Petit. On voit le premier écran, sans défiler.</p>
+
+<div class="grid">
+
+<!-- ---------- A ---------- -->
+<figure>
+<div class="phone"><div class="screen">
+  <div class="scroll">
+    <div class="top"><span class="back">‹</span><span class="name">Léa</span><span class="pill">210 pts</span><span class="icon">🕘</span></div>
+    <div class="stage">
+      <div class="bubble">Ranger ta chambre<span>20 pts · encore 20 h</span></div>
+      <div class="care left"><div class="round">🥣<small>Nourrir</small></div></div>
+      <div class="care right"><div class="round">🌙<small>Dormir</small></div></div>
+      <div class="ground"></div>
+      <svg class="creature" viewBox="0 0 120 110"><ellipse cx="60" cy="64" rx="42" ry="38" fill="#5cc6a0"/><ellipse cx="60" cy="74" rx="24" ry="20" fill="#e6f7ef"/><circle cx="46" cy="56" r="7" fill="#2b2b3a"/><circle cx="74" cy="56" r="7" fill="#2b2b3a"/><circle cx="48" cy="54" r="2" fill="#fff"/><circle cx="76" cy="54" r="2" fill="#fff"/><path d="M52 70 q8 7 16 0" stroke="#2b2b3a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M34 34 l8 -16 l8 14 M70 32 l8 -14 l8 16" fill="#5cc6a0"/></svg>
+      <div class="poop" style="left:46px">💩</div><div class="poop" style="right:46px">💩</div>
+    </div>
+    <div class="progress">
+      <div class="row"><span>Petit</span><span>Encore 30 pts avant un cadeau</span></div>
+      <div class="gauge"><i style="width:22%"></i><b style="left:21%">🎁</b><b style="left:40%">🎁</b><b style="left:55%">🎁</b><b style="left:78%">🎁</b></div>
+    </div>
+    <div class="section-title"><span>Maintenant</span><span>3</span></div>
+    <div class="card"><div class="ico">⭐</div><div class="txt">Mission accomplie ?<span>Ranger ta chambre · 20 pts</span></div><div class="act">✓ Fait</div></div>
+    <div class="card open">
+      <div class="head"><div class="ico">🪥</div><div class="txt">Brossage<span>jusqu'à 20 h 30 · 10 pts</span></div><div class="chev">1/3</div></div>
+      <div class="task done"><div class="box on"></div>Dents du haut</div>
+      <div class="task"><div class="box"></div>Dents du bas</div>
+      <div class="task"><div class="box"></div>Rincer</div>
+    </div>
+    <div class="card"><div class="ico">🌙</div><div class="txt">Routine du soir<span>jusqu'à 21 h · 10 pts</span></div><div class="chev">0/2 <span class="dots"><i></i><i></i></span> ›</div></div>
+    <div class="card"><div class="ico">📖</div><div class="txt">Lire un livre<span>mission · encore 20 h</span></div><div class="chev">›</div></div>
+  </div>
+  <div class="bar"><div class="primary">Donner des points</div><div class="plus">＋</div></div>
+</div></div>
+<figcaption>A · Scène et barre fixe <span class="tag reco">recommandée</span></figcaption>
+<p>La créature et ses soins sont réunis dans la scène. « Maintenant » liste ce qui attend l'enfant. Donner des points reste toujours sous le pouce. Mission, routines et garde-robe passent derrière « ＋ ».</p>
+</figure>
+
+<!-- ---------- B ---------- -->
+<figure>
+<div class="phone"><div class="screen">
+  <div class="scroll">
+    <div class="top"><span class="back">‹</span><span class="name">Léa</span><span class="pill">210 pts</span><span class="icon">🕘</span></div>
+    <div class="stage" style="height:240px">
+      <div class="bubble">Ranger ta chambre<span>20 pts · encore 20 h</span></div>
+      <div class="ground"></div>
+      <svg class="creature" viewBox="0 0 120 110"><ellipse cx="60" cy="64" rx="42" ry="38" fill="#5cc6a0"/><ellipse cx="60" cy="74" rx="24" ry="20" fill="#e6f7ef"/><circle cx="46" cy="56" r="7" fill="#2b2b3a"/><circle cx="74" cy="56" r="7" fill="#2b2b3a"/><path d="M52 70 q8 7 16 0" stroke="#2b2b3a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      <div class="poop" style="left:46px">💩</div><div class="poop" style="right:46px">💩</div>
+    </div>
+    <div class="progress">
+      <div class="row"><span>Petit</span><span>Encore 30 pts avant un cadeau</span></div>
+      <div class="gauge"><i style="width:22%"></i><b style="left:21%">🎁</b><b style="left:40%">🎁</b><b style="left:78%">🎁</b></div>
+    </div>
+    <div class="tabs"><span class="on">Aujourd'hui <b style="color:var(--rose)">•</b></span><span>Soins <b style="color:var(--rose)">•</b></span><span>Garde-robe</span></div>
+    <div class="card"><div class="ico">⭐</div><div class="txt">Ranger ta chambre<span>mission · 20 pts</span></div><div class="act">✓ Fait</div></div>
+    <div class="card"><div class="ico">🪥</div><div class="txt">Brossage<span>jusqu'à 20 h 30</span></div><div class="chev">1/3 ›</div></div>
+    <div class="card"><div class="ico">🌙</div><div class="txt">Routine du soir<span>jusqu'à 21 h</span></div><div class="chev">0/2 ›</div></div>
+    <div class="card"><div class="ico">📖</div><div class="txt">Lire un livre<span>mission · encore 20 h</span></div><div class="chev">›</div></div>
+  </div>
+  <div class="bar"><div class="primary">Donner des points</div><div class="plus">＋</div></div>
+</div></div>
+<figcaption>B · Onglets sous la créature</figcaption>
+<p>Un onglet par thème : Aujourd'hui, Soins, Garde-robe. L'écran est très calme, mais un enfant ne voit plus Nourrir sans changer d'onglet, et l'onglet ajoute un geste. Les points rouges signalent ce qui attend.</p>
+</figure>
+
+<!-- ---------- C ---------- -->
+<figure>
+<div class="phone"><div class="screen">
+  <div class="scroll">
+    <div class="top"><span class="back">‹</span><span class="name">Léa</span><span class="pill">210 pts</span><span class="icon">🕘</span></div>
+    <div class="card" style="border:3px solid var(--mint)"><div class="txt" style="text-align:center">Ranger ta chambre<span>20 pts · encore 20 h</span></div><div class="act">Accomplie</div></div>
+    <div class="stage" style="height:190px">
+      <div class="ground"></div>
+      <svg class="creature" style="width:110px;bottom:28px" viewBox="0 0 120 110"><ellipse cx="60" cy="64" rx="42" ry="38" fill="#5cc6a0"/><ellipse cx="60" cy="74" rx="24" ry="20" fill="#e6f7ef"/><circle cx="46" cy="56" r="7" fill="#2b2b3a"/><circle cx="74" cy="56" r="7" fill="#2b2b3a"/><path d="M52 70 q8 7 16 0" stroke="#2b2b3a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      <div class="poop" style="left:40px">💩</div><div class="poop" style="right:40px">💩</div>
+    </div>
+    <div class="progress">
+      <div class="row"><span>Petit</span><span>210 pts</span></div>
+      <div class="gauge"><i style="width:22%"></i></div>
+    </div>
+    <div class="card"><div class="ico">🥣</div><div class="txt">Soins<span>2 cacas à nettoyer</span></div><div class="chev">⌄</div></div>
+    <div class="card"><div class="ico">🌙</div><div class="txt">Routines<span>2 en cours · 1/5</span></div><div class="chev">⌄</div></div>
+    <div class="card"><div class="ico">📖</div><div class="txt">Autres missions<span>1</span></div><div class="chev">⌄</div></div>
+    <div class="card"><div class="ico">👒</div><div class="txt">Accessoires<span>2 débloqués</span></div><div class="chev">⌄</div></div>
+  </div>
+  <div class="bar"><div class="primary">Donner des points</div><div class="plus">＋</div></div>
+</div></div>
+<figcaption>C · Accordéons</figcaption>
+<p>On garde l'ordre actuel et on replie chaque bloc. C'est le moins de travail, mais l'enfant doit ouvrir un bloc pour cocher sa routine : l'écran devient un menu plus qu'un lieu de vie.</p>
+</figure>
+
+</div>
+
+<table style="margin-top:28px">
+  <tr><th></th><th>A · Scène et barre fixe</th><th>B · Onglets</th><th>C · Accordéons</th></tr>
+  <tr><td>Donner des points sous le pouce</td><td>Oui, toujours</td><td>Oui</td><td>Oui</td></tr>
+  <tr><td>L'enfant voit ce qu'il peut faire sans toucher</td><td><b>Oui</b></td><td>En partie (un onglet)</td><td>Non</td></tr>
+  <tr><td>Hauteur avec tout en même temps</td><td>≈ 1,2 écran</td><td>≈ 1 écran</td><td>≈ 1 écran</td></tr>
+  <tr><td>La créature reste le centre</td><td><b>Oui, avec ses soins</b></td><td>Oui</td><td>Plus petite</td></tr>
+  <tr><td>Effort</td><td>Moyen</td><td>Moyen</td><td>Faible</td></tr>
+</table>
+
+<!-- ======================= 4. Piste A en détail ======================= -->
+<h2>4. Piste A en détail</h2>
+<div class="grid">
+
+<figure>
+<div class="phone"><div class="screen">
+  <div class="scroll">
+    <div class="top"><span class="back">‹</span><span class="name">Léa</span><span class="pill">210 pts</span><span class="icon">🕘</span></div>
+    <div class="stage">
+      <div class="care left"><div class="round">🥣<small>Nourrir</small></div></div>
+      <div class="care right"><div class="round">🌙<small>Dormir</small></div></div>
+      <div class="ground"></div>
+      <svg class="creature" viewBox="0 0 120 110"><ellipse cx="60" cy="64" rx="42" ry="38" fill="#5cc6a0"/><ellipse cx="60" cy="74" rx="24" ry="20" fill="#e6f7ef"/><circle cx="46" cy="56" r="7" fill="#2b2b3a"/><circle cx="74" cy="56" r="7" fill="#2b2b3a"/><circle cx="48" cy="54" r="2" fill="#fff"/><circle cx="76" cy="54" r="2" fill="#fff"/><path d="M52 70 q8 7 16 0" stroke="#2b2b3a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    </div>
+    <div class="progress">
+      <div class="row"><span>Petit</span><span>Encore 30 pts avant un cadeau</span></div>
+      <div class="gauge"><i style="width:22%"></i><b style="left:21%">🎁</b><b style="left:40%">🎁</b><b style="left:55%">🎁</b><b style="left:78%">🎁</b></div>
+      <small>Encore 190 points avant Grand</small>
+    </div>
+    <div class="section-title"><span>Maintenant</span></div>
+    <div class="card" style="justify-content:center;color:var(--soft);font-weight:700;font-size:14px">Rien en attente. Bravo Léa !</div>
+  </div>
+  <div class="bar"><div class="primary">Donner des points</div><div class="plus">＋</div></div>
+</div></div>
+<figcaption>Calme : rien en attente</figcaption>
+<p>Tout tient sur un écran. La scène reste à sa hauteur fixe, sans vide variable au-dessus de la créature. Une ligne douce remplace la liste vide.</p>
+</figure>
+
+<figure>
+<div class="phone"><div class="screen">
+  <div class="scroll">
+    <div class="top"><span class="back">‹</span><span class="name">Léa</span><span class="pill">210 pts</span><span class="icon">🕘</span></div>
+    <div class="stage">
+      <div class="bubble">Ranger ta chambre<span>20 pts · encore 20 h</span></div>
+      <div class="care left"><div class="round">🥣<small>Nourrir</small></div></div>
+      <div class="care right"><div class="round">🌙<small>Dormir</small></div></div>
+      <div class="ground"></div>
+      <svg class="creature" viewBox="0 0 120 110"><ellipse cx="60" cy="64" rx="42" ry="38" fill="#5cc6a0"/><ellipse cx="60" cy="74" rx="24" ry="20" fill="#e6f7ef"/><circle cx="46" cy="56" r="7" fill="#2b2b3a"/><circle cx="74" cy="56" r="7" fill="#2b2b3a"/><path d="M52 70 q8 7 16 0" stroke="#2b2b3a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      <div class="poop" style="left:46px">💩</div><div class="poop" style="right:46px">💩</div>
+    </div>
+    <div class="progress">
+      <div class="row"><span>Petit</span><span>Encore 30 pts avant un cadeau</span></div>
+      <div class="gauge"><i style="width:22%"></i><b style="left:21%">🎁</b><b style="left:40%">🎁</b></div>
+    </div>
+  </div>
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="item">🚀 Lancer une mission <span>2 en cours</span></div>
+    <div class="item">🌙 Routines <span>2 aujourd'hui</span></div>
+    <div class="item">👒 Garde-robe <span>2 accessoires</span></div>
+    <div class="item">🕘 Historique</div>
+  </div>
+</div></div>
+<figcaption>Le bouton « ＋ » ouvre une feuille</figcaption>
+<p>Ce que le parent prépare est regroupé ici, avec un état sur chaque ligne. La garde-robe actuelle devient la feuille « Garde-robe », avec ses onglets et ses vignettes, sans rien changer d'autre.</p>
+</figure>
+
+<figure>
+<div class="phone"><div class="screen night">
+  <div class="scroll">
+    <div class="top"><span class="back">‹</span><span class="name">Léa</span><span class="pill">210 pts</span><span class="icon">🕘</span></div>
+    <div class="stage">
+      <div class="care right"><div class="round">☀️<small>Réveiller</small></div></div>
+      <div class="ground" style="background:rgba(255,255,255,.08)"></div>
+      <svg class="creature" viewBox="0 0 120 110"><ellipse cx="60" cy="64" rx="42" ry="38" fill="#5cc6a0"/><ellipse cx="60" cy="74" rx="24" ry="20" fill="#e6f7ef"/><path d="M40 58 q6 4 12 0 M68 58 q6 4 12 0" stroke="#2b2b3a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      <div style="position:absolute;right:70px;top:70px;font-weight:800;opacity:.8">z z</div>
+    </div>
+    <div class="progress">
+      <div class="row"><span>Petit</span><span style="color:#c9cdf0">Encore 30 pts avant un cadeau</span></div>
+      <div class="gauge" style="background:var(--night-surface)"><i style="width:22%"></i></div>
+    </div>
+    <div class="section-title" style="color:#c9cdf0"><span>Maintenant</span></div>
+    <div class="card open">
+      <div class="head"><div class="ico">🌙</div><div class="txt">Routine du soir<span style="color:#c9cdf0">jusqu'à 21 h · 10 pts</span></div><div class="chev">2/2</div></div>
+      <div class="task done" style="color:#c9cdf0"><div class="box on" style="background:#eef0ff;border-color:#eef0ff"></div>Se laver les dents</div>
+      <div class="task done" style="color:#c9cdf0"><div class="box on" style="background:#eef0ff;border-color:#eef0ff"></div>Mettre son pyjama</div>
+      <div style="text-align:center;font-weight:800;font-size:13px">Bravo Léa ! Routine du soir terminée · +10 points</div>
+    </div>
+  </div>
+  <div class="bar"><div class="primary">Donner des points</div><div class="plus">＋</div></div>
+</div></div>
+<figcaption>La nuit, et l'œuf</figcaption>
+<p>Endormie : Nourrir disparaît et Dormir devient Réveiller, au même endroit. Pour un œuf, la scène n'a pas de boutons de soin ; « Maintenant » montre seulement les missions et routines.</p>
+</figure>
+
+</div>
+
+<h3>Ordre de la liste « Maintenant »</h3>
+<ol>
+  <li>La mission montrée dans la bulle, avec son bouton « Fait » (la bulle reste au-dessus de la créature, plus petite).</li>
+  <li>Les routines en cours, la plus proche de sa fin d'abord. Seule la première est dépliée ; toucher une autre la déplie et replie la précédente.</li>
+  <li>Les autres missions, sur une ligne. Les toucher les met dans la bulle, comme aujourd'hui.</li>
+  <li>Une routine terminée reste dépliée avec son « Bravo » jusqu'à sa fin, puis disparaît.</li>
+</ol>
+
+<h3>Ce qui ne change pas</h3>
+<ul>
+  <li>Toutes les règles de jeu, les célébrations, les animations (étoiles, confettis, danse) et les feuilles existantes.</li>
+  <li>Les cibles tactiles de 44 px minimum : les boutons ronds de soin font 48 px, les lignes de geste 44 px.</li>
+  <li>L'ordre VoiceOver : nom, total, scène (créature, bulle, soins, cacas), progression, Maintenant, barre d'action. Le bouton « ＋ » s'appelle « Préparer : mission, routines, garde-robe ».</li>
+</ul>
+
+<!-- ======================= 5. Découpage ======================= -->
+<h2>5. Découpage possible en user stories</h2>
+<table>
+  <tr><th>Story</th><th>Contenu</th><th>Gain</th></tr>
+  <tr><td>Barre d'action fixe</td><td>Donner des points et « ＋ » fixés en bas ; la feuille « ＋ » contient Lancer une mission et Routines.</td><td>Le plus gros gain, pour un effort faible.</td></tr>
+  <tr><td>Garde-robe en feuille</td><td>Le composant actuel passe dans une feuille ouverte depuis « ＋ ».</td><td>Retire le plus gros bloc.</td></tr>
+  <tr><td>Scène à hauteur fixe</td><td>Bulle compacte, cacas au sol, Nourrir et Dormir en boutons ronds dans la scène.</td><td>Supprime le vide et rapproche les soins de la créature.</td></tr>
+  <tr><td>Liste « Maintenant »</td><td>Routines repliées sur une ligne (sauf la première), autres missions en lignes, erreurs dans leur carte.</td><td>La hauteur reste bornée quand tout arrive en même temps.</td></tr>
+</table>
+<p>Je recommande la <b>piste A</b>, livrée dans cet ordre : chaque étape améliore l'écran seule et reste testable seule.</p>
+
+</div>
+</body>
+</html>
