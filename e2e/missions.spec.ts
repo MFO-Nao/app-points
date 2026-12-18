@@ -9,6 +9,7 @@ import {
 import { pointsText } from "../src/domain/pointsText";
 import { durationLabel, remainingText, runningCountText } from "../src/domain/mission";
 import { listening, openChild, signIn, signInToChild } from "./support/auth";
+import { openPrepare } from "./support/prepare";
 import { LEA } from "./support/children";
 import { MISSION } from "./support/missions";
 
@@ -22,7 +23,7 @@ const bubble = (page: Page) => page.getByRole("region", { name: "Mission", exact
 
 async function openLaunchSheet(page: Page) {
   const sheet = page.getByRole("dialog", { name: "Lancer une mission" });
-  await page.getByRole("button", { name: "Lancer une mission" }).click();
+  await (await openPrepare(page)).getByRole("button", { name: "Lancer une mission" }).click();
   await expect(sheet).toBeVisible();
   return sheet;
 }
@@ -129,7 +130,7 @@ test("a child has at most the missions the game allows, and the button says why"
   const fake = await signInToChild(page, { missions });
   await expect(bubble(page)).toBeVisible();
 
-  const button = page.getByRole("button", { name: "Lancer une mission" });
+  const button = (await openPrepare(page)).getByRole("button", { name: "Lancer une mission" });
   await expect(button).toHaveAttribute("aria-disabled", "true");
   await expect(button).toHaveAccessibleDescription(
     `${runningCountText(MAX_RUNNING_MISSIONS)} : c'est le maximum. Attends qu'une mission se termine.`,
@@ -242,11 +243,7 @@ test("a mission is not launched past the limit, when the other phone launched on
     fake.missions.add({ child_id: LEA.id, title: "Lancée ailleurs" }),
     "missions",
   );
-  await expect(page.getByRole("button", { name: "Lancer une mission" })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-    { timeout: 5000 },
-  );
+  await expect(page.getByText("Lancée ailleurs")).toBeAttached({ timeout: 5000 });
   await sheet.getByRole("button", { name: "Lancer" }).click();
 
   await expect(sheet.getByRole("alert")).toHaveText(

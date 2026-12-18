@@ -43,6 +43,10 @@ import { useChildMissions } from "@/features/missions/useChildMissions";
 import RoutineCard from "@/features/routines/RoutineCard";
 import RoutinesSheet from "@/features/routines/RoutinesSheet";
 import { useChildRoutines } from "@/features/routines/useChildRoutines";
+import { routinesOf, useRoutines } from "@/features/routines/RoutinesContext";
+import { routinesOfDay, todayRoutinesText } from "@/domain/routine";
+import ActionBar from "./ActionBar";
+import PrepareSheet from "./PrepareSheet";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { DATA_MESSAGES } from "@/features/messages/dataMessages";
 import { POINTS_GIVE_MESSAGES } from "@/features/points/pointsMessages";
@@ -79,6 +83,8 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const [wardrobeError, setWardrobeError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [routinesOpen, setRoutinesOpen] = useState(false);
+  const [prepareOpen, setPrepareOpen] = useState(false);
+  const routineState = useRoutines().state;
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Shown one at a time: the new stage first, then each accessory in threshold order.
@@ -246,7 +252,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
   return (
     <main
       data-night={asleep || undefined}
-      className="relative isolate mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-6 px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+      className="relative isolate mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-6 px-6 pt-6 pb-0"
     >
       {asleep && <NightSky />}
       <header className="flex w-full items-center gap-2">
@@ -382,49 +388,61 @@ export default function CreatureScreen({ child }: { child: Child }) {
           {missions.completion.notice}
         </p>
       )}
-      <div className="mt-auto flex w-full flex-col gap-3">
-        {missions.state.status === "failed" && (
-          <p role="alert" className="text-danger text-center font-bold">
-            Les missions n&apos;ont pas pu être lues.{" "}
-            <button
-              type="button"
-              onClick={missions.reload}
-              className="min-h-11 underline underline-offset-4"
-            >
-              Réessayer
-            </button>
-          </p>
-        )}
-        <button
-          type="button"
-          onClick={missions.sheet.onOpen}
-          aria-disabled={!missions.canLaunch}
-          aria-describedby={missions.full ? "missions-full" : undefined}
-          className="min-h-14 w-full rounded-2xl border-2 border-current text-lg font-extrabold active:scale-[0.98] aria-disabled:opacity-50 aria-disabled:active:scale-100"
-        >
-          Lancer une mission
-        </button>
-        {missions.full && (
-          <p id="missions-full" className="text-foreground/70 -mt-1 text-center text-sm">
-            {runningCountText(missions.running)} : c&apos;est le maximum. Attends qu&apos;une
-            mission se termine.
-          </p>
-        )}
-        <button
-          type="button"
-          onClick={() => setRoutinesOpen(true)}
-          className="min-h-14 w-full rounded-2xl border-2 border-current text-lg font-extrabold active:scale-[0.98]"
-        >
-          Routines
-        </button>
-        <button
-          type="button"
-          onClick={openSheet}
-          className="bg-foreground text-background min-h-14 w-full rounded-2xl text-lg font-extrabold active:scale-[0.98]"
-        >
-          Donner des points
-        </button>
-      </div>
+      {missions.state.status === "failed" && (
+        <p role="alert" className="text-danger text-center font-bold">
+          Les missions n&apos;ont pas pu être lues.{" "}
+          <button
+            type="button"
+            onClick={missions.reload}
+            className="min-h-11 underline underline-offset-4"
+          >
+            Réessayer
+          </button>
+        </p>
+      )}
+      <ActionBar
+        onGive={openSheet}
+        onPrepare={() => setPrepareOpen(true)}
+        prepareLabel="Préparer : mission, routines"
+      />
+      <PrepareSheet
+        open={prepareOpen}
+        onClose={() => setPrepareOpen(false)}
+        items={[
+          {
+            label: "Lancer une mission",
+            state: missions.running > 0 ? runningCountText(missions.running) : "Aucune en cours",
+            // Read first: until then, how many run is not known.
+            blocked:
+              missions.state.status === "failed"
+                ? "Les missions n'ont pas pu être lues."
+                : missions.state.status !== "ready"
+                  ? "Chargement…"
+                  : missions.full
+                    ? `${runningCountText(missions.running)} : c'est le maximum. Attends qu'une mission se termine.`
+                    : null,
+            onOpen: () => {
+              setPrepareOpen(false);
+              missions.sheet.onOpen();
+            },
+          },
+          {
+            label: "Routines",
+            state:
+              routineState.status === "ready"
+                ? todayRoutinesText(
+                    routinesOfDay(routinesOf(routineState, child.id), missions.now).length,
+                  )
+                : routineState.status === "failed"
+                  ? "Les routines n'ont pas pu être lues."
+                  : "Chargement…",
+            onOpen: () => {
+              setPrepareOpen(false);
+              setRoutinesOpen(true);
+            },
+          },
+        ]}
+      />
       <LaunchMissionSheet
         open={missions.sheet.open}
         busy={missions.sheet.busy}

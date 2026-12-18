@@ -13,6 +13,8 @@ import {
   untilText,
   gesturesText,
   routineSummary,
+  routinesOfDay,
+  todayRoutinesText,
   daysLabel,
   EVERY_DAY,
   hasDay,
@@ -194,5 +196,21 @@ describe("finishedText", () => {
       "Bravo Léo ! Routine du soir terminée · +10 points",
     );
     expect(finishedText("Léo", "Dents", 1)).toBe("Bravo Léo ! Dents terminée · +1 point");
+  });
+});
+
+describe("routinesOfDay", () => {
+  it("keeps the routines that come back on the day", () => {
+    // 2026-12-18 is a Friday: bit 4.
+    const friday = new Date(2026, 11, 18, 12);
+    const routines = [{ days: EVERY_DAY }, { days: 1 << 4 }, { days: (1 << 5) | (1 << 6) }];
+    expect(routinesOfDay(routines, friday)).toEqual([routines[0], routines[1]]);
+  });
+});
+
+describe("todayRoutinesText", () => {
+  it("counts the routines of the day", () => {
+    expect(todayRoutinesText(0)).toBe("Aucune aujourd'hui");
+    expect(todayRoutinesText(2)).toBe("2 aujourd'hui");
   });
 });
