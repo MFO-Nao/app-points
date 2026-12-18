@@ -175,6 +175,8 @@ test("a child page that cannot load the children offers to try again", async ({ 
 
   await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Léa" })).toBeVisible();
+  // A read still on its way asks the page whether it was tapped: let it go quietly.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("a child page that could not load the children recovers by itself", async ({ page }) => {
@@ -220,4 +222,5 @@ test("the home page offers to try again when the points cannot be read", async (
 
   await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(page.getByRole("link", { name: /^Léa/ })).toHaveAccessibleName(cardName("Léa", 30));
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
