@@ -3,6 +3,7 @@ import { MAX_RUNNING_MISSIONS, MISSION_DURATIONS_MINUTES } from "../src/config/g
 import { shortPointsText } from "../src/domain/pointsText";
 import { remainingText } from "../src/domain/mission";
 import { listening, signIn, signInToChild } from "./support/auth";
+import { openPrepare } from "./support/prepare";
 import { LEA } from "./support/children";
 import type { FakeMission } from "./support/missions";
 
@@ -74,8 +75,9 @@ test("a mission over no longer counts among those running, but relaunching it ne
       ...running,
     ],
   });
-  const launch = page.getByRole("button", { name: "Lancer une mission" });
+  const launch = (await openPrepare(page)).getByRole("button", { name: "Lancer une mission" });
   await expect(launch).not.toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Escape");
 
   // One more running: the child is at the most, the mission over waits.
   await listening(fake);
@@ -83,7 +85,10 @@ test("a mission over no longer counts among those running, but relaunching it ne
     fake.missions.add({ child_id: LEA.id, title: "Encore", duration_minutes: LONGEST }),
     "missions",
   );
-  await expect(launch).toHaveAttribute("aria-disabled", "true", { timeout: 5000 });
+  await expect(page.getByText("Encore", { exact: true })).toBeAttached({ timeout: 5000 });
+  await openPrepare(page);
+  await expect(launch).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Escape");
   await page
     .getByRole("list", { name: "Autres missions" })
     .getByRole("button", { name: /Passée/ })

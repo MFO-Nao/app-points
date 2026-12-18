@@ -9,6 +9,7 @@ import {
 } from "../src/config/game";
 import { routineSummary } from "../src/domain/routine";
 import { listening, signInToChild } from "./support/auth";
+import { openPrepare } from "./support/prepare";
 import { LEA } from "./support/children";
 import { ROUTINE } from "./support/routines";
 
@@ -16,7 +17,7 @@ import { ROUTINE } from "./support/routines";
 const WEEK_END = (1 << 5) | (1 << 6);
 
 async function openRoutines(page: Page) {
-  await page.getByRole("button", { name: "Routines", exact: true }).click();
+  await (await openPrepare(page)).getByRole("button", { name: "Routines", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: `Routines de ${LEA.first_name}` });
   await expect(sheet).toBeVisible();
   return sheet;

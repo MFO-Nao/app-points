@@ -195,6 +195,12 @@ export function untilText(endsMinutes: number): string {
   return `jusqu'à ${timeLabel(endsMinutes)}`;
 }
 
+/** How many routines a child has, as the « ＋ » sheet tells it: « Aucune routine », « 2 routines ». */
+export function routinesCountText(count: number): string {
+  if (count === 0) return "Aucune routine";
+  return `${count} ${count < 2 ? "routine" : "routines"}`;
+}
+
 /** « 2 gestes faits sur 4 », as VoiceOver tells the progress. */
 export function doneText(done: number, total: number): string {
   return `${done} ${done < 2 ? "geste fait" : "gestes faits"} sur ${total}`;

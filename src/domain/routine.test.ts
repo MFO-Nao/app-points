@@ -13,6 +13,7 @@ import {
   untilText,
   gesturesText,
   routineSummary,
+  routinesCountText,
   daysLabel,
   EVERY_DAY,
   hasDay,
@@ -194,5 +195,13 @@ describe("finishedText", () => {
       "Bravo Léo ! Routine du soir terminée · +10 points",
     );
     expect(finishedText("Léo", "Dents", 1)).toBe("Bravo Léo ! Dents terminée · +1 point");
+  });
+});
+
+describe("routinesCountText", () => {
+  it("counts the routines of a child", () => {
+    expect(routinesCountText(0)).toBe("Aucune routine");
+    expect(routinesCountText(1)).toBe("1 routine");
+    expect(routinesCountText(3)).toBe("3 routines");
   });
 });

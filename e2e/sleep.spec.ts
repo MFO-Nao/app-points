@@ -4,6 +4,7 @@ import { theme } from "../src/config/theme";
 import { SOUNDS } from "../src/features/sound/sounds";
 import { fakeAudio } from "./support/audio";
 import { listening, openChild, signIn, signInToChild, type FakeData } from "./support/auth";
+import { openPrepare } from "./support/prepare";
 import { LEA } from "./support/children";
 import { give } from "./support/points";
 
@@ -65,7 +66,7 @@ test("points and missions stay possible at night", async ({ page }) => {
   await give(page);
   await expect.poll(() => fake.points.events.length).toBe(2);
   await expect(night(page)).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Lancer une mission" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Préparer/ })).toBeVisible();
 });
 
 test("a celebration wakes the creature before it shows", async ({ page }) => {
@@ -224,8 +225,8 @@ test("every text stays readable at night (AA), sheets included", async ({ page }
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
 
-  await page.getByRole("button", { name: "Lancer une mission" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await (await openPrepare(page)).getByRole("button", { name: "Lancer une mission" }).click();
+  await expect(page.getByRole("dialog", { name: "Lancer une mission" })).toBeVisible();
   expect((await lowestContrast(page)).ratio).toBeGreaterThanOrEqual(AA);
 });
 
