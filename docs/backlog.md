@@ -875,7 +875,7 @@ En tant que parent, je veux créer, modifier et supprimer les routines de mon en
 - Toucher une routine de la liste l'ouvre pour la modifier. Une modification vaut dès maintenant ; si les gestes changent, les cases du jour repartent vides.
 - Supprimer une routine demande confirmation. Les points déjà gagnés restent.
 - Une routine créée, modifiée ou supprimée apparaît sur l'autre téléphone sans recharger.
-- Les routines sont en base avec RLS : seuls les parents de la famille les lisent et les écrivent. La base refuse un nom ou un geste vide ou trop long, plus de 8 gestes, des points hors limites, des heures incohérentes, aucun jour, et plus de routines que le maximum. La remise à zéro et la suppression du dernier compte les effacent.
+- Les routines sont en base avec RLS : seuls les parents de la famille les lisent et les écrivent. La base refuse un nom ou un geste vide ou trop long, une image inconnue, des points hors limites, des heures incohérentes et aucun jour. Les maximums de gestes et de routines sont des valeurs de jeu vérifiées par l'app ; la base tient seulement un filet plus large, 20 gestes et 20 routines par enfant, comme pour les missions (ADR 0021, 0032). La remise à zéro et la suppression du dernier compte les effacent.
 
 Qualité : un test e2e crée une routine, la retrouve sur le second téléphone, la modifie puis la supprime ; des tests de la base couvrent les refus.
 

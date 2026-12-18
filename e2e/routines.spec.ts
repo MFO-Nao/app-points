@@ -7,8 +7,7 @@ import {
   MAX_ROUTINES,
   ROUTINE_ICONS,
 } from "../src/config/game";
-import { pointsText } from "../src/components/ui/pointsText";
-import { daysLabel, EVERY_DAY, timeLabel } from "../src/domain/routine";
+import { routineSummary } from "../src/domain/routine";
 import { listening, signInToChild } from "./support/auth";
 import { LEA } from "./support/children";
 import { ROUTINE } from "./support/routines";
@@ -57,25 +56,33 @@ test("a parent prepares a routine with its picture, tasks, days, hours and point
   // Nothing typed: each field says what it needs, and nothing is sent.
   await create.getByRole("button", { name: "Enregistrer" }).click();
   await expect(create.getByText("Écris le nom de la routine")).toBeVisible();
-  await expect(create.getByText("Écris la tâche")).toBeVisible();
+  await expect(create.getByText("Écris le geste")).toBeVisible();
   await expect(create.getByLabel("Nom", { exact: true })).toBeFocused();
   expect(fake.routines.sent).toEqual([]);
 
   await create.getByLabel("Nom", { exact: true }).fill("  Routine   du soir ");
   await create.getByRole("radio", { name: "Brosse à dents" }).check({ force: true });
-  await create.getByRole("textbox", { name: "Tâche 1", exact: true }).fill("Se laver les dents");
-  await create.getByRole("button", { name: "+ Ajouter une tâche" }).click();
-  await create.getByRole("textbox", { name: "Tâche 2", exact: true }).fill("Ranger");
-  await create.getByRole("button", { name: "+ Ajouter une tâche" }).click();
-  await create.getByRole("textbox", { name: "Tâche 3", exact: true }).fill("Mettre son pyjama");
-  await create.getByRole("button", { name: "Retirer la tâche 2" }).click();
-  await expect(create.getByRole("textbox", { name: "Tâche 2", exact: true })).toHaveValue(
+  await create.getByRole("textbox", { name: "Geste 1", exact: true }).fill("Se laver les dents");
+  await create.getByRole("button", { name: "+ Ajouter un geste" }).click();
+  await create.getByRole("textbox", { name: "Geste 2", exact: true }).fill("Ranger");
+  await create.getByRole("button", { name: "+ Ajouter un geste" }).click();
+  await create.getByRole("textbox", { name: "Geste 3", exact: true }).fill("Mettre son pyjama");
+  await create.getByRole("button", { name: "Retirer le geste 2" }).click();
+  await expect(create.getByRole("textbox", { name: "Geste 2", exact: true })).toHaveValue(
     "Mettre son pyjama",
   );
   // Only the week-end, from the start of the evening.
   for (const day of ["lundi", "mardi", "mercredi", "jeudi", "vendredi"]) {
     await create.getByRole("checkbox", { name: day }).uncheck({ force: true });
   }
+  await create.getByRole("checkbox", { name: "samedi" }).uncheck({ force: true });
+  await create.getByRole("checkbox", { name: "dimanche" }).uncheck({ force: true });
+  await create.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(create.getByText("Choisis au moins un jour.")).toBeVisible();
+  await expect(create.getByRole("checkbox", { name: "lundi" })).toBeFocused();
+  expect(fake.routines.sent).toEqual([]);
+  await create.getByRole("checkbox", { name: "samedi" }).check({ force: true });
+  await create.getByRole("checkbox", { name: "dimanche" }).check({ force: true });
   await create.getByLabel("De", { exact: true }).selectOption({ label: "18 h 30" });
   await create.getByLabel("à", { exact: true }).selectOption({ label: "18 h" });
   await create.getByRole("button", { name: "Enregistrer" }).click();
@@ -101,7 +108,13 @@ test("a parent prepares a routine with its picture, tasks, days, hours and point
   await expect(item).toHaveCount(1);
   await expect(item).toContainText("Routine du soir");
   await expect(item).toContainText(
-    `${daysLabel(WEEK_END)} · ${timeLabel(1110)} – ${timeLabel(1215)} · ${pointsText(15)}`,
+    routineSummary({
+      days: WEEK_END,
+      startsMinutes: 1110,
+      endsMinutes: 1215,
+      tasks: ["a", "b"],
+      points: 15,
+    }),
   );
   // The picture is decorative: the name says what the routine is.
   await expect(item.locator('svg[data-icon="toothbrush"]')).toHaveAttribute("aria-hidden", "true");
@@ -112,20 +125,29 @@ test("a parent changes a routine, then deletes it after confirming", async ({ pa
   const [routine] = fake.routines.list;
   const sheet = await openRoutines(page);
   await expect(sheet.getByRole("listitem")).toContainText(ROUTINE.name);
-  await expect(sheet.getByRole("listitem")).toContainText(daysLabel(EVERY_DAY));
+  await expect(sheet.getByRole("listitem")).toContainText(
+    routineSummary({
+      days: ROUTINE.days,
+      startsMinutes: ROUTINE.starts_minutes,
+      endsMinutes: ROUTINE.ends_minutes,
+      tasks: ROUTINE.tasks,
+      points: ROUTINE.points,
+    }),
+  );
 
-  await sheet.getByRole("button", { name: `Modifier ${ROUTINE.name}` }).click();
+  // Touching the routine opens it.
+  await sheet.getByRole("button", { name: new RegExp(`^${ROUTINE.name}`) }).click();
   const edit = form(page, "Modifier la routine");
   // The form shows the routine as it is.
   await expect(edit.getByLabel("Nom", { exact: true })).toHaveValue(ROUTINE.name);
-  await expect(edit.getByRole("textbox", { name: "Tâche 1", exact: true })).toHaveValue(
+  await expect(edit.getByRole("textbox", { name: "Geste 1", exact: true })).toHaveValue(
     ROUTINE.tasks[0],
   );
-  await expect(edit.getByRole("textbox", { name: "Tâche 2", exact: true })).toHaveValue(
+  await expect(edit.getByRole("textbox", { name: "Geste 2", exact: true })).toHaveValue(
     ROUTINE.tasks[1],
   );
   await edit.getByLabel("Nom", { exact: true }).fill("Le soir");
-  await edit.getByRole("textbox", { name: "Tâche 2", exact: true }).fill("Lire une histoire");
+  await edit.getByRole("textbox", { name: "Geste 2", exact: true }).fill("Lire une histoire");
   await edit.getByRole("button", { name: "Enregistrer" }).click();
 
   await expect(sheet.getByRole("listitem")).toContainText("Le soir");
@@ -179,10 +201,10 @@ test("a child has a few routines at most, and a routine has a few tasks", async 
   await expect(sheet.getByRole("listitem")).toHaveCount(MAX_ROUTINES - 1);
   await sheet.getByRole("button", { name: "Nouvelle routine" }).click();
   const create = form(page, "Nouvelle routine");
-  const more = create.getByRole("button", { name: "+ Ajouter une tâche" });
+  const more = create.getByRole("button", { name: "+ Ajouter un geste" });
   for (let i = 1; i < MAX_ROUTINE_TASKS; i++) await more.click();
   await expect(
-    create.getByRole("textbox", { name: `Tâche ${MAX_ROUTINE_TASKS}`, exact: true }),
+    create.getByRole("textbox", { name: `Geste ${MAX_ROUTINE_TASKS}`, exact: true }),
   ).toBeVisible();
   await expect(more).toBeHidden();
 });
@@ -193,7 +215,7 @@ test("a routine that could not be saved stays in the form, to try again", async 
   await sheet.getByRole("button", { name: "Nouvelle routine" }).click();
   const create = form(page, "Nouvelle routine");
   await create.getByLabel("Nom", { exact: true }).fill("Routine du matin");
-  await create.getByRole("textbox", { name: "Tâche 1", exact: true }).fill("S'habiller");
+  await create.getByRole("textbox", { name: "Geste 1", exact: true }).fill("S'habiller");
 
   fake.routines.offline = true;
   await create.getByRole("button", { name: "Enregistrer" }).click();
@@ -205,7 +227,9 @@ test("a routine that could not be saved stays in the form, to try again", async 
   await expect(sheet.getByRole("listitem")).toContainText("Routine du matin");
 });
 
-test("a routine prepared or deleted on the other phone shows up here", async ({ page }) => {
+test("a routine prepared, changed or deleted on the other phone shows up here", async ({
+  page,
+}) => {
   const fake = await signInToChild(page);
   await listening(fake);
   const sheet = await openRoutines(page);
@@ -213,6 +237,10 @@ test("a routine prepared or deleted on the other phone shows up here", async ({ 
   const row = fake.routines.add({ child_id: LEA.id, name: "Routine du matin" });
   fake.realtime.insert(row, "routines");
   await expect(sheet.getByRole("listitem")).toContainText("Routine du matin");
+
+  row.name = "Routine du réveil";
+  fake.realtime.update(row, "routines");
+  await expect(sheet.getByRole("listitem")).toContainText("Routine du réveil");
 
   fake.routines.list = [];
   fake.realtime.remove(row.id, "routines");
@@ -230,4 +258,27 @@ test("the sheet opens afresh on the list each time", async ({ page }) => {
   const again = await openRoutines(page);
   await again.getByRole("button", { name: "Nouvelle routine" }).click();
   await expect(form(page, "Nouvelle routine").getByLabel("Nom", { exact: true })).toHaveValue("");
+});
+
+test("a routine saved outside the app with too many gestures asks to remove some", async ({
+  page,
+}) => {
+  const fake = await signInToChild(page, {
+    routines: [
+      {
+        child_id: LEA.id,
+        tasks: Array.from({ length: MAX_ROUTINE_TASKS + 1 }, (_, i) => `Geste ${i + 1}`),
+      },
+    ],
+  });
+  const sheet = await openRoutines(page);
+  await sheet.getByRole("button", { name: new RegExp(`^${ROUTINE.name}`) }).click();
+  const edit = form(page, "Modifier la routine");
+  await expect(edit.getByText(`Retire des gestes : ${MAX_ROUTINE_TASKS} au plus.`)).toBeVisible();
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  expect(fake.routines.updated).toEqual([]);
+  await edit.getByRole("button", { name: "Retirer le geste 1" }).click();
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(sheet.getByRole("listitem")).toHaveCount(1);
+  expect(fake.routines.updated).toHaveLength(1);
 });

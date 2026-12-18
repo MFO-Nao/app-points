@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   areRoutineTasks,
+  gesturesText,
+  routineSummary,
   daysLabel,
   EVERY_DAY,
   hasDay,
@@ -87,5 +89,23 @@ describe("routine times", () => {
     expect(choices).toHaveLength(96);
     expect(choices[0]).toBe(0);
     expect(choices.at(-1)).toBe(1425);
+  });
+});
+
+describe("routine summary", () => {
+  it("says a routine in one line", () => {
+    expect(gesturesText(1)).toBe("1 geste");
+    expect(
+      routineSummary({
+        days: EVERY_DAY,
+        startsMinutes: 1140,
+        endsMinutes: 1260,
+        tasks: ["a", "b"],
+        points: 10,
+      }),
+    ).toBe("Tous les jours · 19 h – 21 h · 2 gestes · 10 points");
+    expect(
+      routineSummary({ days: 1, startsMinutes: 480, endsMinutes: 495, tasks: ["a"], points: 1 }),
+    ).toBe("Le lundi · 8 h – 8 h 15 · 1 geste · 1 point");
   });
 });

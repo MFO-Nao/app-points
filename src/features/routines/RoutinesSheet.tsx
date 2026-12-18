@@ -4,11 +4,10 @@ import { useState } from "react";
 import RoutineIcon from "@/components/routine/RoutineIcon";
 import BottomSheet from "@/components/ui/BottomSheet";
 import { PRIMARY } from "@/components/ui/formStyles";
-import { pointsText } from "@/components/ui/pointsText";
 import { MAX_ROUTINES } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
 import type { Routine, RoutineDraft } from "@/data/routinesRepository";
-import { daysLabel, timeLabel } from "@/domain/routine";
+import { routineSummary } from "@/domain/routine";
 import { DATA_MESSAGES } from "@/features/messages/dataMessages";
 import RoutineForm from "./RoutineForm";
 import { routinesOf, useRoutines } from "./RoutinesContext";
@@ -143,24 +142,24 @@ export default function RoutinesSheet({ child, open, onClose }: RoutinesSheetPro
           {mine.length > 0 && (
             <ul className="flex flex-col gap-2" aria-label="Routines">
               {mine.map((routine) => (
-                <li key={routine.id} className="bg-surface flex items-center gap-3 rounded-2xl p-3">
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white">
-                    <RoutineIcon icon={routine.icon} size={32} />
-                  </span>
-                  <div className="min-w-0 flex-1 text-left">
-                    <p className="truncate font-extrabold">{routine.name}</p>
-                    <p className="text-foreground/70 text-sm">
-                      {daysLabel(routine.days)} · {timeLabel(routine.startsMinutes)} –{" "}
-                      {timeLabel(routine.endsMinutes)} · {pointsText(routine.points)}
-                    </p>
-                  </div>
+                <li key={routine.id} className="bg-surface flex items-center gap-1 rounded-2xl">
                   <button
                     type="button"
                     onClick={() => show({ kind: "form", routine })}
-                    aria-label={`Modifier ${routine.name}`}
-                    className="min-h-11 shrink-0 px-1 font-bold underline underline-offset-4"
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-3 p-3 text-left active:scale-[0.98]"
                   >
-                    Modifier
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white">
+                      <RoutineIcon icon={routine.icon} size={32} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-extrabold">{routine.name}</span>
+                      <span className="text-foreground/70 block text-sm">
+                        {routineSummary(routine)}
+                      </span>
+                    </span>
+                    <span aria-hidden="true" className="text-foreground/50 text-2xl font-extrabold">
+                      ›
+                    </span>
                   </button>
                   <button
                     type="button"

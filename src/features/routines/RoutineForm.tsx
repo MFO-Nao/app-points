@@ -66,6 +66,7 @@ export default function RoutineForm({ routine, busy, error, onSave }: RoutineFor
 
   const nameError = tried && !isRoutineName(name);
   const taskErrors = tasks.map((task) => tried && !isRoutineTask(task));
+  const tooMany = tasks.length > MAX_ROUTINE_TASKS;
   const daysError = tried && !isDays(days);
   const timesError = tried && !isWindow(starts, ends);
 
@@ -83,6 +84,7 @@ export default function RoutineForm({ routine, busy, error, onSave }: RoutineFor
     setTried(true);
     // The first field that is wrong, to fix it at once.
     const badTask = tasks.findIndex((task) => !isRoutineTask(task));
+    if (tooMany) return;
     const wrong = !isRoutineName(name)
       ? "routine-name"
       : badTask >= 0
@@ -155,7 +157,7 @@ export default function RoutineForm({ routine, busy, error, onSave }: RoutineFor
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 font-bold">Tâches</legend>
+        <legend className="mb-2 font-bold">Gestes</legend>
         <ol className="flex flex-col gap-2">
           {lines.map(({ key, text: task }, index) => (
             <li key={key} className="flex flex-col gap-1">
@@ -166,7 +168,7 @@ export default function RoutineForm({ routine, busy, error, onSave }: RoutineFor
                   autoComplete="off"
                   autoCapitalize="sentences"
                   enterKeyHint="next"
-                  aria-label={`Tâche ${index + 1}`}
+                  aria-label={`Geste ${index + 1}`}
                   placeholder={index === 0 ? "Par exemple : se laver les dents" : undefined}
                   readOnly={busy}
                   value={task}
@@ -180,7 +182,7 @@ export default function RoutineForm({ routine, busy, error, onSave }: RoutineFor
                     type="button"
                     onClick={() => removeTask(index)}
                     disabled={busy}
-                    aria-label={`Retirer la tâche ${index + 1}`}
+                    aria-label={`Retirer le geste ${index + 1}`}
                     className="bg-surface flex size-11 shrink-0 items-center justify-center rounded-full text-2xl font-extrabold active:scale-95"
                   >
                     ×
@@ -189,12 +191,17 @@ export default function RoutineForm({ routine, busy, error, onSave }: RoutineFor
               </div>
               {taskErrors[index] && (
                 <p id={`routine-task-error-${index}`} role="alert" className={ERROR}>
-                  Écris la tâche, en {ROUTINE_TASK_MAX_LENGTH} caractères au plus.
+                  Écris le geste, en {ROUTINE_TASK_MAX_LENGTH} caractères au plus.
                 </p>
               )}
             </li>
           ))}
         </ol>
+        {tooMany && (
+          <p role="alert" className={ERROR}>
+            Retire des gestes : {MAX_ROUTINE_TASKS} au plus.
+          </p>
+        )}
         {tasks.length < MAX_ROUTINE_TASKS && (
           <button
             type="button"
@@ -202,7 +209,7 @@ export default function RoutineForm({ routine, busy, error, onSave }: RoutineFor
             disabled={busy}
             className="border-foreground/30 min-h-11 rounded-2xl border-2 border-dashed font-bold"
           >
-            + Ajouter une tâche
+            + Ajouter un geste
           </button>
         )}
       </fieldset>

@@ -114,3 +114,25 @@ export function daysLabel(days: number): string {
   const text = `${labels.slice(0, -1).join(", ")} et ${labels[labels.length - 1]}`;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** « 4 gestes », « 1 geste ». */
+export function gesturesText(count: number): string {
+  return `${count} ${count < 2 ? "geste" : "gestes"}`;
+}
+
+/** A routine in one line: « Tous les jours · 19 h – 21 h · 4 gestes · 10 points ». */
+export function routineSummary(routine: {
+  days: number;
+  startsMinutes: number;
+  endsMinutes: number;
+  tasks: readonly string[];
+  points: number;
+}): string {
+  const points = `${routine.points} ${routine.points < 2 ? "point" : "points"}`;
+  return [
+    daysLabel(routine.days),
+    `${timeLabel(routine.startsMinutes)} – ${timeLabel(routine.endsMinutes)}`,
+    gesturesText(routine.tasks.length),
+    points,
+  ].join(" · ");
+}
