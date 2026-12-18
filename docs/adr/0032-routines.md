@@ -22,6 +22,14 @@ Les parents veulent installer de petites habitudes qui reviennent : « la routin
 - Synchronisation : Realtime annonce les routines créées, modifiées et supprimées ; `routinesStore` relit la liste après une rafale, comme les missions (ADR 0027).
 - Interface : un bouton « Routines » sur la page de l’enfant ouvre une feuille avec la liste (nom, jours, heures, nombre de gestes, points) et « Nouvelle routine ». Toucher une routine l’ouvre pour la modifier. La feuille rouvre toujours sur la liste, sans rien garder d'une saisie abandonnée.
 
+### Faire sa routine (US-45)
+
+- Une case cochée est une ligne de `routine_ticks` : la routine, le jour du téléphone (« 2026-12-18 ») et le numéro du geste. Décocher supprime la ligne. La clé (routine, jour, geste) fait qu'un geste coché sur les deux téléphones ne compte qu'une fois.
+- La base accepte le jour du téléphone à un jour près du sien, quel que soit le fuseau, refuse un geste que la routine n'a pas, et efface les cases des jours plus anciens : la table reste petite. Changer les gestes d'une routine efface ses cases (`routines_forget_ticks`).
+- Ce qui est affiché se **dérive** de l'heure du téléphone par des fonctions pures (`isShowing`, `showingRoutines`, `nextRoutineChange`, `tickedIndexes` dans `src/domain/routine.ts`). Aucune tâche planifiée : la carte apparaît et disparaît d'elle-même, car l'écran relit l'heure juste après le prochain début ou la prochaine fin (`useNow`), et à minuit. À la fin, les cases non cochées restent en base sans rien dire ; le lendemain est un autre jour.
+- Une case se coche tout de suite à l'écran, puis s'enregistre ; si l'envoi échoue, elle se décoche et un message le dit.
+- La carte est sous la créature, œuf compris, et reste visible pendant le sommeil. Plusieurs routines s'empilent, la plus proche de sa fin en haut. Les cases sont des cases à cocher natives de 44 px : VoiceOver lit le geste et son état, puis « 2 gestes faits sur 4 ». L'accueil indique « Routine : 2/4 ».
+
 ## Conséquences
 
 - Les routines ne retirent jamais de points.

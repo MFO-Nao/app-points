@@ -40,6 +40,8 @@ export default function RoutinesProvider({ children }: { children: ReactNode }) 
       add: sync.add,
       update: sync.update,
       remove: sync.remove,
+      tick: sync.tick,
+      untick: sync.untick,
     }),
     [state, sync],
   );

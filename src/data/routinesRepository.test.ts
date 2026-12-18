@@ -29,12 +29,13 @@ function fakeClient(response: Response | Error) {
     select: vi.fn(() => ({ ...builder, ...thenable })),
     order: vi.fn(() => thenable),
     insert: vi.fn(() => builder),
+    upsert: vi.fn(() => thenable),
     update: vi.fn(() => builder),
     single: vi.fn(answer),
     delete: vi.fn(() => builder),
     eq: vi.fn(() => ({ ...builder, ...thenable })),
   };
-  const client = { from: vi.fn(() => builder) };
+  const client = { from: vi.fn(() => ({ ...builder, ...thenable })) };
   return { client, builder, repository: createRoutinesRepository(() => client as never) };
 }
 
@@ -171,6 +172,53 @@ describe("routinesRepository.deleteRoutine", () => {
   });
 });
 
+const TICK = { routineId: ROUTINE_ID, day: "2026-12-18", taskIndex: 1 };
+
+describe("routinesRepository ticks", () => {
+  it("reads the family's ticks", async () => {
+    const { client, builder, repository } = fakeClient(
+      ok([{ routine_id: ROUTINE_ID, day: "2026-12-18", task_index: 1 }]),
+    );
+    expect(await repository.listTicks()).toEqual({ ok: true, value: [TICK] });
+    expect(client.from).toHaveBeenCalledWith("routine_ticks");
+    expect(builder.select).toHaveBeenCalledWith("routine_id, day, task_index");
+    expect(
+      await fakeClient(
+        ok([{ routine_id: ROUTINE_ID, day: "18/12", task_index: 1 }]),
+      ).repository.listTicks(),
+    ).toEqual({ ok: false, reason: "unknown" });
+  });
+
+  it("ticks a gesture, once even when the other phone ticked it first", async () => {
+    const { builder, repository } = fakeClient(ok(null, 201));
+    expect(await repository.tick(TICK)).toEqual({ ok: true, value: undefined });
+    expect(builder.upsert).toHaveBeenCalledWith(
+      { routine_id: ROUTINE_ID, day: "2026-12-18", task_index: 1 },
+      { onConflict: "routine_id,day,task_index", ignoreDuplicates: true },
+    );
+  });
+
+  it("tells a gesture gone, or a tick that could not be sent", async () => {
+    expect(await fakeClient(failed(400, "routine_tick_gone")).repository.tick(TICK)).toEqual({
+      ok: false,
+      reason: "gone",
+    });
+    expect(await fakeClient(new Error("offline")).repository.tick(TICK)).toEqual({
+      ok: false,
+      reason: "network",
+    });
+  });
+
+  it("unticks a gesture", async () => {
+    const { builder, repository } = fakeClient(ok(null, 204));
+    expect(await repository.untick(TICK)).toEqual({ ok: true, value: undefined });
+    expect(builder.delete).toHaveBeenCalled();
+    expect(builder.eq).toHaveBeenCalledWith("routine_id", ROUTINE_ID);
+    expect(builder.eq).toHaveBeenCalledWith("day", "2026-12-18");
+    expect(builder.eq).toHaveBeenCalledWith("task_index", 1);
+  });
+});
+
 describe("routinesRepository.watchRoutines", () => {
   it("listens to the family's routines added, changed and deleted, and stops when asked", () => {
     const listeners: (() => void)[] = [];
@@ -204,7 +252,22 @@ describe("routinesRepository.watchRoutines", () => {
       expect.any(Function),
     );
     for (const listen of listeners) listen();
-    expect(listener).toHaveBeenCalledTimes(3);
+    expect(channel.on).toHaveBeenCalledWith(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "routine_ticks",
+        filter: `family_id=eq.${FAMILY}`,
+      },
+      expect.any(Function),
+    );
+    expect(channel.on).toHaveBeenCalledWith(
+      "postgres_changes",
+      { event: "DELETE", schema: "public", table: "routine_ticks" },
+      expect.any(Function),
+    );
+    expect(listener).toHaveBeenCalledTimes(5);
     onStatus?.("CHANNEL_ERROR");
     onStatus?.("SUBSCRIBED");
     expect(listener).toHaveBeenLastCalledWith("reconnected");

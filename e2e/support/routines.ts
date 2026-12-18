@@ -46,9 +46,14 @@ export type FakeRoutines = {
   lastRead: number;
   /** Makes the next requests to routines fail, as without a network, until set back to false. */
   offline: boolean;
+  /** The gestures ticked, as the database keeps them. */
+  ticks: FakeTick[];
   /** Adds a routine as if prepared elsewhere; returns the stored row. */
   add(routine: FakeRoutine): Row;
 };
+
+/** A gesture ticked on a day (« 2026-12-18 »), counted from 0. */
+export type FakeTick = { routine_id: string; day: string; task_index: number };
 
 const routineId = (n: number) => `00000000-0000-4000-9000-${String(n).padStart(12, "0")}`;
 
@@ -80,6 +85,7 @@ export async function fakeSupabaseRoutines(
     deleted: [],
     lastRead: 0,
     offline: false,
+    ticks: [],
     add(routine) {
       created++;
       const now = new Date().toISOString();
@@ -132,6 +138,39 @@ export async function fakeSupabaseRoutines(
     return route.fulfill({
       json: [...fake.list].sort((a, b) => a.created_at.localeCompare(b.created_at)).map(selected),
     });
+  });
+  await page.route("**/rest/v1/routine_ticks*", async (route) => {
+    if (fake.offline) return route.abort("internetdisconnected");
+    const request = route.request();
+    const params = new URL(request.url()).searchParams;
+    const eq = (name: string) => params.get(name)?.replace(/^eq\./, "");
+    if (request.method() === "POST") {
+      const body: FakeTick = request.postDataJSON();
+      const routine = fake.list.find(({ id }) => id === body.routine_id);
+      if (!routine || body.task_index >= routine.tasks.length) {
+        return route.fulfill({
+          status: 400,
+          json: { code: "P0001", message: "routine_tick_gone", details: null, hint: null },
+        });
+      }
+      // Like on conflict do nothing: ticked once, even from both phones.
+      const same = ({ routine_id, day, task_index }: FakeTick) =>
+        routine_id === body.routine_id && day === body.day && task_index === body.task_index;
+      if (!fake.ticks.some(same)) fake.ticks.push(body);
+      return route.fulfill({ status: 201 });
+    }
+    if (request.method() === "DELETE") {
+      fake.ticks = fake.ticks.filter(
+        ({ routine_id, day, task_index }) =>
+          !(
+            routine_id === eq("routine_id") &&
+            day === eq("day") &&
+            String(task_index) === eq("task_index")
+          ),
+      );
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill({ json: fake.ticks });
   });
   return fake;
 }

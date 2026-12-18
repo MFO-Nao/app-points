@@ -107,6 +107,7 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
     points.events.length = 0;
     missions.list.length = 0;
     routines.list = [];
+    routines.ticks = [];
     meals.list.length = 0;
     sleeps.list = [];
     return route.fulfill({ status: 204 });

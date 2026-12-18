@@ -7,7 +7,14 @@ import {
   type RoutineIconId,
 } from "@/config/game";
 import { isGiftPoints } from "@/domain/gift";
-import { areRoutineTasks, isDays, isRoutineName, isWindow, normalizeText } from "@/domain/routine";
+import {
+  areRoutineTasks,
+  isDays,
+  isRoutineName,
+  isWindow,
+  normalizeText,
+  type Tick,
+} from "@/domain/routine";
 import { fail, ok, parse, request, type DataFailure, type Result } from "./result";
 import { getSupabase } from "./supabaseClient";
 
@@ -32,6 +39,14 @@ export type RoutineDraft = {
 /** A routine as saved. `tasksChangedAt` is when its things to do last changed (ISO date). */
 export type Routine = RoutineDraft & { id: string; childId: string; tasksChangedAt: string };
 
+/** A gesture ticked on a day, on the phone's clock (« 2026-12-18 »), counted from 0. */
+export type RoutineTick = Tick;
+
+/** Ticking can also be refused: the routine or the gesture is gone, or the day is too far. */
+export type TickFailure = DataFailure | "gone";
+
+const TICK_RAISED = { routine_tick_gone: "gone", routine_tick_day: "unknown" } as const;
+
 /** Adding can also be refused by the database: the child has too many routines. */
 export type SaveFailure = DataFailure | "too-many" | "gone";
 
@@ -40,6 +55,7 @@ export const ROUTINES_RAISED: Readonly<Record<string, SaveFailure>> = {
   too_many_routines: "too-many",
   // The form already checks each thing to do: only a direct call meets this one.
   routine_task_invalid: "unknown",
+  ...TICK_RAISED,
 };
 
 /** Why the routines may have changed: on any phone, or unknown after the connection was down. */
@@ -53,6 +69,12 @@ export type RoutinesRepository = {
   addRoutine(childId: string, routine: RoutineDraft): Promise<Result<Routine, SaveFailure>>;
   /** Changes a routine; one deleted meanwhile on the other phone is « gone ». */
   updateRoutine(id: string, routine: RoutineDraft): Promise<Result<Routine, SaveFailure>>;
+  /** The family's ticks: the database keeps those of the last days only. */
+  listTicks(): Promise<Result<RoutineTick[]>>;
+  /** Ticks a gesture; one the other phone ticked first is ticked all the same. */
+  tick(tick: RoutineTick): Promise<Result<void, TickFailure>>;
+  /** Unticks a gesture; one already unticked is unticked all the same. */
+  untick(tick: RoutineTick): Promise<Result<void>>;
   /** Deletes a routine; one already gone is deleted too. No point moves. */
   deleteRoutine(id: string): Promise<Result<void>>;
   /** Calls `onChange` whenever the family's routines may have changed. Returns a stop function. */
@@ -88,6 +110,18 @@ const rowSchema = z
     startsMinutes: row.starts_minutes,
     endsMinutes: row.ends_minutes,
     tasksChangedAt: row.tasks_changed_at,
+  }));
+
+const tickSchema = z
+  .object({
+    routine_id: z.uuid(),
+    day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    task_index: z.number().int().min(0),
+  })
+  .transform((row): RoutineTick => ({
+    routineId: row.routine_id,
+    day: row.day,
+    taskIndex: row.task_index,
   }));
 
 /** True when the form let through only what the game allows: the database checks the rest. */
@@ -159,6 +193,41 @@ export function createRoutinesRepository(client: () => DataClient): RoutinesRepo
     );
   }
 
+  function listTicks(): Promise<Result<RoutineTick[]>> {
+    return request(
+      () => client().from("routine_ticks").select("routine_id, day, task_index"),
+      (data) => parse(z.array(tickSchema), data),
+    );
+  }
+
+  function tick({ routineId, day, taskIndex }: RoutineTick): Promise<Result<void, TickFailure>> {
+    return request(
+      () =>
+        client()
+          .from("routine_ticks")
+          // Ticked first on the other phone: it is ticked all the same.
+          .upsert(
+            { routine_id: routineId, day, task_index: taskIndex },
+            { onConflict: "routine_id,day,task_index", ignoreDuplicates: true },
+          ),
+      () => ok(undefined),
+      TICK_RAISED,
+    );
+  }
+
+  function untick({ routineId, day, taskIndex }: RoutineTick): Promise<Result<void>> {
+    return request(
+      () =>
+        client()
+          .from("routine_ticks")
+          .delete()
+          .eq("routine_id", routineId)
+          .eq("day", day)
+          .eq("task_index", taskIndex),
+      () => ok(undefined),
+    );
+  }
+
   function deleteRoutine(id: string): Promise<Result<void>> {
     return request(
       () => client().from("routines").delete().eq("id", id),
@@ -196,6 +265,20 @@ export function createRoutinesRepository(client: () => DataClient): RoutinesRepo
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "routines" }, () =>
         onChange("changed"),
       )
+      // A gesture ticked or unticked on the other phone.
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "routine_ticks",
+          filter: `family_id=eq.${familyId}`,
+        },
+        () => onChange("changed"),
+      )
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "routine_ticks" }, () =>
+        onChange("changed"),
+      )
       .subscribe((status) => {
         // Changes made while the connection was down are not replayed: read again once it is up.
         if (status === "SUBSCRIBED") onChange("reconnected");
@@ -205,7 +288,16 @@ export function createRoutinesRepository(client: () => DataClient): RoutinesRepo
     };
   }
 
-  return { listRoutines, addRoutine, updateRoutine, deleteRoutine, watchRoutines };
+  return {
+    listRoutines,
+    addRoutine,
+    updateRoutine,
+    deleteRoutine,
+    listTicks,
+    tick,
+    untick,
+    watchRoutines,
+  };
 }
 
 /** Shared repository for the app. */
