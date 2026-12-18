@@ -5,6 +5,7 @@ import type { Routine } from "@/data/routinesRepository";
 import { localDay, nextRoutineChange, showingRoutines, tickedIndexes } from "@/domain/routine";
 import { useNow } from "@/features/missions/useNow";
 import { routinesOf, ticksOf, useRoutines } from "./RoutinesContext";
+import { TICK_MESSAGES } from "./routinesMessages";
 
 /** A routine showing now, with the gestures ticked today. */
 export type ShownRoutine = { routine: Routine; ticked: readonly number[] };
@@ -19,25 +20,23 @@ export function useChildRoutines(childId: string) {
   const now = useNow((current) => nextRoutineChange(mine, current));
   const day = localDay(now);
   const ticks = ticksOf(routines.state);
-  const [error, setError] = useState<string | null>(null);
+  // Why the last tick of a routine could not be saved: it goes with the routine's card.
+  const [failure, setFailure] = useState<{ routineId: string; text: string } | null>(null);
 
   const shown: ShownRoutine[] = showingRoutines(mine, now).map((routine) => ({
     routine,
     ticked: tickedIndexes(ticks, routine, day),
   }));
 
+  const error =
+    failure && shown.some(({ routine }) => routine.id === failure.routineId) ? failure.text : null;
+
   async function toggle(routine: Routine, taskIndex: number) {
-    setError(null);
+    setFailure(null);
     const tick = { routineId: routine.id, day, taskIndex };
     const ticked = tickedIndexes(ticks, routine, day).includes(taskIndex);
     const result = ticked ? await routines.untick(tick) : await routines.tick(tick);
-    if (!result.ok) {
-      setError(
-        result.reason === "gone"
-          ? "Cette routine a changé sur l'autre téléphone."
-          : "La case n'a pas pu être enregistrée. Vérifie le réseau et réessaie.",
-      );
-    }
+    if (!result.ok) setFailure({ routineId: routine.id, text: TICK_MESSAGES[result.reason] });
   }
 
   return { shown, error, toggle };

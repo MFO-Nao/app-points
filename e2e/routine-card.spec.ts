@@ -150,3 +150,16 @@ test("the routine stays while the creature sleeps", async ({ page }) => {
   await box(page, ROUTINE.tasks[0]).click();
   await expect(box(page, ROUTINE.tasks[0])).toBeChecked();
 });
+
+test("a message about a tick goes with its card at the routine's end", async ({ page }) => {
+  const start = beforeEvening();
+  start.setMinutes(start.getMinutes() + 1);
+  const fake = await openAt(page, start);
+  await openChild(page);
+  fake.routines.offline = true;
+  await box(page, ROUTINE.tasks[0]).click();
+  await expect(page.locator("main:visible").getByRole("alert")).toBeVisible();
+  await page.clock.fastForward(2 * 60 * 60_000);
+  await expect(card(page)).toBeHidden();
+  await expect(page.locator("main:visible").getByRole("alert")).toHaveCount(0);
+});
