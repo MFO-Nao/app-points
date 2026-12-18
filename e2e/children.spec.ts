@@ -89,6 +89,28 @@ test("the new child appears on the home page with an egg of their color", async 
   await expect(zoe).toHaveAccessibleName(cardName("Zoé", 0));
 });
 
+test("a second egg starts from a fresh form, and can be created too", async ({ page }) => {
+  await signIn(page, { children: [] });
+  await page.getByRole("link", { name: "Ajouter un enfant" }).click();
+  await page.getByLabel("Prénom").fill("Zoé");
+  await eggs(page).getByRole("radio").last().click();
+  await colors(page).getByRole("radio", { name: "Corail" }).click();
+  await page.getByRole("button", { name: "Créer l'œuf" }).click();
+  await expect(page.getByRole("link", { name: /^Zoé/ })).toBeVisible();
+
+  // The page kept hidden by the router must not come back busy, with the first child's name.
+  await page.getByRole("link", { name: "Ajouter un enfant" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Nouvel œuf" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Créer l'œuf" })).toBeEnabled();
+  await expect(page.getByLabel("Prénom")).toHaveValue("");
+  await expect(colors(page).getByRole("radio", { name: PALETTES[0].label })).toBeChecked();
+  await expect(eggs(page).getByRole("radio").first()).toBeChecked();
+  await page.getByLabel("Prénom").fill("Tom");
+  await page.getByRole("button", { name: "Créer l'œuf" }).click();
+  await expect(page.getByRole("link", { name: /^Tom/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Zoé/ })).toBeVisible();
+});
+
 test("a family that already has the most children allowed is told so", async ({ page }) => {
   const children: FakeChild[] = Array.from({ length: CHILDREN_PER_FAMILY }, (_, i) => ({
     id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,

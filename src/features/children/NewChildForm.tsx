@@ -37,6 +37,12 @@ export default function NewChildForm() {
       return setError(NEW_CHILD_MESSAGES[result.reason]);
     }
     added(result.value);
+    // The router keeps this page, hidden, as it is (cacheComponents' Activity): the next egg starts
+    // from a fresh form, not from this one still busy.
+    setFirstName("");
+    setSpecies(SPECIES[0].id);
+    setColor(PALETTES[0].id);
+    setBusy(false);
     router.push("/");
   }
 

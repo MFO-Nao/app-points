@@ -34,3 +34,4 @@ Une note courte par décision structurante. Une décision remplacée reste list�
 | [0028](0028-care.md)                    | Soins : repas et cacas dérivés de l'heure, sommeil partagé, aucun point en jeu                       |
 | [0029](0029-gift-gauge.md)              | Des cadeaux sur la jauge : les accessoires du stade en paquets, la jauge de l'adulte vers le dernier |
 | [0030](0030-care-points.md)             | Un point pour chaque repas et chaque caca nettoyé, donné par la base, jamais annulé                  |
+| [0031](0031-hidden-pages.md)            | Les pages gardées cachées par le routeur : un formulaire se remet à zéro avant de partir             |
