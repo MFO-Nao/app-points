@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { theme } from "@/config/theme";
-import { FULL_HINT } from "./careMessages";
 
 /** The bowl of « Nourrir ». */
 const BOWL = (
@@ -57,7 +56,7 @@ const SUN = (
   </svg>
 );
 
-/** A round care button: an icon over a word. Unavailable, it stays in place, greyed. */
+/** A round care button of the scene (US-49): a 48 px disc, named below. Unavailable, it stays greyed. */
 function CareButton({
   icon,
   label,
@@ -81,9 +80,9 @@ function CareButton({
       aria-disabled={unavailable || busy}
       aria-busy={busy}
       aria-label={name}
-      className="bg-surface flex min-h-11 w-24 flex-col items-center gap-1 rounded-3xl pt-2 pb-1.5 font-bold active:scale-95 aria-disabled:opacity-45 aria-disabled:active:scale-100"
+      className="pointer-events-auto flex w-16 flex-col items-center gap-0.5 text-sm font-bold active:scale-95 aria-disabled:opacity-45 aria-disabled:active:scale-100"
     >
-      <span className="bg-foreground/10 grid h-11 w-11 place-items-center rounded-full">
+      <span className="bg-surface grid size-12 place-items-center rounded-full shadow-sm">
         {icon}
       </span>
       <span>{label}</span>
@@ -94,52 +93,50 @@ function CareButton({
 type Props = {
   /** The meals are read: until then, « Nourrir » waits, busy. */
   ready: boolean;
-  /** The meals could not be read: the row offers to read them again. */
+  /** The meals could not be read: « Nourrir » waits, and the scene says so below. */
   failed: boolean;
-  onReload: () => void;
   full: boolean;
   busy: boolean;
-  error: string | null;
   onFeed: () => void;
   /** The creature sleeps (US-41): « Nourrir » is hidden, and « Dormir » becomes « Réveiller ». */
   asleep: boolean;
   /** The sleeps are read: until then, « Dormir » waits, busy. */
   sleepReady: boolean;
-  sleepError: string | null;
   onSleep: () => void;
 };
 
 /**
- * The creature's care: « Nourrir » feeds it, then waits, greyed, while it is full (US-39);
- * « Dormir » puts it to bed, « Réveiller » wakes it up (US-41). Shown once the egg has hatched: an
- * egg needs no care.
+ * The creature's care, in its scene (US-49): « Nourrir » on the left feeds it, then waits, greyed,
+ * while it is full (US-39); « Dormir » on the right puts it to bed, and becomes « Réveiller » in
+ * the same place (US-41). Shown once the egg has hatched: an egg needs no care. What they say
+ * (full, errors) is written under the scene, by CareNotes.
  */
 export default function CareRow({
   ready,
   failed,
-  onReload,
   full,
   busy,
-  error,
   onFeed,
   asleep,
   sleepReady,
-  sleepError,
   onSleep,
 }: Props) {
   return (
-    <section aria-label="Soins" className="flex w-full flex-col items-center gap-2">
-      <div className="flex justify-center gap-3">
-        {!asleep && (
-          <CareButton
-            icon={BOWL}
-            label="Nourrir"
-            name={full ? "Nourrir, indisponible : ventre plein" : undefined}
-            unavailable={full}
-            busy={busy || (!ready && !failed)}
-            onPress={onFeed}
-          />
-        )}
+    <section
+      aria-label="Soins"
+      className="pointer-events-none absolute inset-x-0 top-[18%] z-10 flex justify-between"
+    >
+      {!asleep && (
+        <CareButton
+          icon={BOWL}
+          label="Nourrir"
+          name={full ? "Nourrir, indisponible : ventre plein" : undefined}
+          unavailable={full}
+          busy={busy || (!ready && !failed)}
+          onPress={onFeed}
+        />
+      )}
+      <span className="ml-auto">
         <CareButton
           icon={asleep ? SUN : MOON}
           label={asleep ? "Réveiller" : "Dormir"}
@@ -147,34 +144,7 @@ export default function CareRow({
           busy={!sleepReady}
           onPress={onSleep}
         />
-      </div>
-      {full && !asleep && (
-        <p aria-hidden="true" className="text-foreground/70 text-center font-bold">
-          {FULL_HINT}
-        </p>
-      )}
-      {failed && (
-        <p role="alert" className="text-danger text-center font-bold">
-          Les repas n&apos;ont pas pu être lus.{" "}
-          <button
-            type="button"
-            onClick={onReload}
-            className="min-h-11 underline underline-offset-4"
-          >
-            Réessayer
-          </button>
-        </p>
-      )}
-      {error && !asleep && (
-        <p role="alert" className="text-danger text-center font-bold">
-          {error}
-        </p>
-      )}
-      {sleepError && (
-        <p role="alert" className="text-danger text-center font-bold">
-          {sleepError}
-        </p>
-      )}
+      </span>
     </section>
   );
 }

@@ -31,6 +31,7 @@ import {
 import { wardrobeSeen } from "@/data/wardrobeSeen";
 import { useChildren } from "@/features/children/ChildrenContext";
 import CarePoints from "@/features/care/CarePoints";
+import CareNotes from "@/features/care/CareNotes";
 import CareRow from "@/features/care/CareRow";
 import { ateText, cleanedText, sleepText } from "@/features/care/careMessages";
 import NightSky from "@/features/care/NightSky";
@@ -282,6 +283,12 @@ export default function CreatureScreen({ child }: { child: Child }) {
           ‹
         </Link>
         <h1 className="text-3xl font-extrabold tracking-tight">{child.firstName}</h1>
+        <span
+          className="bg-surface rounded-full px-3 py-1 text-lg font-extrabold"
+          data-testid="total"
+        >
+          {shortPointsText(total ?? 0)}
+        </span>
         <Link
           href={`/enfants/${child.id}/historique`}
           className="-mr-3 ml-auto flex min-h-11 items-center px-3 font-bold underline underline-offset-4"
@@ -289,48 +296,112 @@ export default function CreatureScreen({ child }: { child: Child }) {
           Historique
         </Link>
       </header>
-      {missions.shown && (
-        <MissionBubble
-          key={missions.shown.id}
-          mission={missions.shown}
-          now={missions.now}
-          color={palette?.body ?? "currentColor"}
-          busy={missions.withdrawal.busy || missions.completion.busy || missions.relaunching.busy}
-          error={
-            missions.withdrawal.error ?? missions.completion.error ?? missions.relaunching.error
-          }
-          canRelaunch={missions.relaunching.allowed}
-          onRelaunch={missions.relaunching.onRelaunch}
-          bursting={missions.burst !== null}
-          onComplete={() => missions.completion.onComplete(total ?? 0)}
-          onWithdraw={missions.withdrawal.onWithdraw}
-          onBurstEnd={missions.completion.onBurstEnd}
+      {/* The scene (US-49): a fixed height, whatever shows in it. The creature takes the room left
+          under the bubble, its care on either side and its poops on the ground. */}
+      <div
+        data-testid="scene"
+        className="relative flex h-96 w-full flex-none flex-col items-center"
+      >
+        {missions.shown && (
+          <MissionBubble
+            key={missions.shown.id}
+            mission={missions.shown}
+            now={missions.now}
+            color={palette?.body ?? "currentColor"}
+            busy={missions.withdrawal.busy || missions.completion.busy || missions.relaunching.busy}
+            error={
+              missions.withdrawal.error ?? missions.completion.error ?? missions.relaunching.error
+            }
+            canRelaunch={missions.relaunching.allowed}
+            onRelaunch={missions.relaunching.onRelaunch}
+            bursting={missions.burst !== null}
+            onComplete={() => missions.completion.onComplete(total ?? 0)}
+            onWithdraw={missions.withdrawal.onWithdraw}
+            onBurstEnd={missions.completion.onBurstEnd}
+          />
+        )}
+        <div className="[container-type:size] relative flex min-h-0 w-full flex-1 items-end justify-center">
+          {/* An egg needs no care: its buttons come once it has hatched (and its hatching is shown). */}
+          {stage.id !== EGG.id && !hatching && (
+            <CareRow
+              ready={feeding.ready}
+              failed={feeding.failed}
+              full={feeding.full}
+              busy={feeding.busy}
+              onFeed={feeding.feed}
+              asleep={asleep}
+              sleepReady={sleeping.ready}
+              onSleep={sleeping.toggle}
+            />
+          )}
+          <div className="relative" style={{ width: "min(100%, 20rem, calc(100cqh * 280 / 260))" }}>
+            <Creature
+              ref={creature}
+              stage={hatching ? EGG.id : stage.id}
+              species={child.species}
+              color={child.color}
+              accessories={worn}
+              cracked={hatching || isAboutToHatch(total ?? 0, STAGES, EGG_CRACK_RATIO)}
+              asleep={asleep && !hatching ? child.firstName : null}
+              onTouch={() => playSound("tap")}
+              interactive
+              className="w-full"
+            />
+            {/* An egg is never fed, so has no poop; a hatching shows none either. */}
+            {stage.id !== EGG.id && !hatching && (
+              <Poops poops={poops.poops} onClean={poops.clean} onGone={poops.gone} />
+            )}
+            {careHold && <CarePoints key={careHold.key} points={careHold.points} />}
+          </div>
+        </div>
+      </div>
+      {stage.id !== EGG.id && !hatching && (
+        <CareNotes
+          failed={feeding.failed}
+          onReload={feeding.reload}
+          full={feeding.full}
+          error={feeding.error}
+          asleep={asleep}
+          sleepError={sleeping.error}
         />
       )}
-      <div className="relative w-full max-w-xs">
-        <Creature
-          ref={creature}
-          stage={hatching ? EGG.id : stage.id}
-          species={child.species}
-          color={child.color}
-          accessories={worn}
-          cracked={hatching || isAboutToHatch(total ?? 0, STAGES, EGG_CRACK_RATIO)}
-          asleep={asleep && !hatching ? child.firstName : null}
-          onTouch={() => playSound("tap")}
-          interactive
-          className="w-full"
-        />
-        {/* An egg is never fed, so has no poop; a hatching shows none either. */}
-        {stage.id !== EGG.id && !hatching && (
-          <Poops poops={poops.poops} onClean={poops.clean} onGone={poops.gone} />
-        )}
-        {careHold && <CarePoints key={careHold.key} points={careHold.points} />}
-      </div>
       {poops.error && (
         <p role="alert" className="text-danger text-center font-bold">
           {poops.error}
         </p>
       )}
+      {/* Three lines at most (US-49): the stage and where it leads, the gauge, the next gift. */}
+      <section aria-label="Progression" className="flex w-full flex-col gap-1.5">
+        <p className="flex items-baseline justify-between gap-3">
+          <span className="text-xl font-extrabold">{stage.label}</span>
+          {stageLine && (
+            <span
+              data-testid="remaining"
+              className={`text-right text-sm ${next ? "text-foreground/70 font-bold" : "font-extrabold"}`}
+            >
+              {stageLine}
+            </span>
+          )}
+        </p>
+        <ProgressGauge
+          ratio={gauge.ratio}
+          color={palette?.body ?? "currentColor"}
+          label={next ? `Progression vers ${next.label}` : "Progression"}
+          valueText={[giftLine, stageLine]
+            .filter(Boolean)
+            .map((line, index) =>
+              index === 0 ? line : line!.charAt(0).toLowerCase() + line!.slice(1),
+            )
+            .join(", ")}
+          gifts={gauge.gifts}
+          palette={palette}
+        />
+        {giftLine && (
+          <p data-testid="remaining" className="text-sm font-extrabold">
+            {giftLine}
+          </p>
+        )}
+      </section>
       <OtherMissions missions={missions.others} now={missions.now} onShow={missions.show} />
       {routines.shown.map(({ routine, ticked }) => (
         <RoutineCard
@@ -347,49 +418,6 @@ export default function CreatureScreen({ child }: { child: Child }) {
         <p role="alert" className="text-danger text-center font-bold">
           {routines.error}
         </p>
-      )}
-      <section aria-label="Progression" className="flex w-full flex-col gap-2">
-        <p className="flex items-baseline justify-between">
-          <span className="text-2xl font-extrabold">{stage.label}</span>
-          <span className="text-foreground/70 text-lg font-bold" data-testid="total">
-            {shortPointsText(total ?? 0)}
-          </span>
-        </p>
-        <ProgressGauge
-          ratio={gauge.ratio}
-          color={palette?.body ?? "currentColor"}
-          label={next ? `Progression vers ${next.label}` : "Progression"}
-          valueText={[giftLine, stageLine]
-            .filter(Boolean)
-            .map((line, index) =>
-              index === 0 ? line : line!.charAt(0).toLowerCase() + line!.slice(1),
-            )
-            .join(", ")}
-          gifts={gauge.gifts}
-          palette={palette}
-        />
-        <p className="mt-2 flex flex-col" data-testid="remaining">
-          {giftLine && <span className="font-extrabold">{giftLine}</span>}
-          {stageLine && (
-            <span className={next ? "text-foreground/70" : "font-extrabold"}>{stageLine}</span>
-          )}
-        </p>
-      </section>
-      {/* An egg needs no care: the row comes once it has hatched (and its hatching is shown). */}
-      {stage.id !== EGG.id && !hatching && (
-        <CareRow
-          ready={feeding.ready}
-          failed={feeding.failed}
-          onReload={feeding.reload}
-          full={feeding.full}
-          busy={feeding.busy}
-          error={feeding.error}
-          onFeed={feeding.feed}
-          asleep={asleep}
-          sleepReady={sleeping.ready}
-          sleepError={sleeping.error}
-          onSleep={sleeping.toggle}
-        />
       )}
       <p role="status" className="sr-only">
         {said && <span key={said.key}>{said.text}</span>}

@@ -50,7 +50,7 @@ const RING = 4;
 const RADIUS = 28;
 
 /**
- * The creature thinks of a mission: what to do, the points it promises and the time left, with a
+ * The creature thinks of a mission, compact at the top of its scene (US-49): what to do, the points it promises and the time left, with a
  * ring around the bubble that empties as time goes by. The child touches « Mission accomplie »; a
  * parent can withdraw it, after confirming. Once the time is over, the bubble deflates gently and
  * says so: no point moves, and a parent relaunches the mission or closes it.
@@ -122,7 +122,7 @@ export default function MissionBubble({
         data-bursting={bursting || undefined}
         data-expired={expired || undefined}
         onAnimationEnd={endBurst}
-        className={`bg-surface relative flex w-full flex-col items-center gap-1 rounded-[28px] px-5 pt-4 pb-3 text-center ${styles.bubble} ${bursting ? styles.burst : ""} ${expired ? styles.deflated : ""}`}
+        className={`bg-surface relative flex w-full flex-col items-center gap-1 rounded-[28px] px-4 pt-3 pb-1 text-center ${styles.bubble} ${bursting ? styles.burst : ""} ${expired ? styles.deflated : ""}`}
       >
         {size && (
           <svg
@@ -161,8 +161,10 @@ export default function MissionBubble({
             )}
           </svg>
         )}
-        <p className="text-xl font-extrabold [overflow-wrap:anywhere]">{mission.title}</p>
-        <p className="text-foreground/70 font-bold">
+        <p className="text-lg leading-tight font-extrabold [overflow-wrap:anywhere]">
+          {mission.title}
+        </p>
+        <p className="text-foreground/70 text-sm font-bold">
           <span data-testid="mission-points">{pointsText(mission.points)}</span>
           <span aria-hidden="true"> · </span>
           <span className="sr-only">, </span>
@@ -181,7 +183,7 @@ export default function MissionBubble({
                 aria-disabled={!canRelaunch || undefined}
                 aria-describedby={canRelaunch ? undefined : fullId}
                 onClick={canRelaunch ? onRelaunch : undefined}
-                className="mt-2 min-h-14 w-full rounded-2xl border-2 border-current text-lg font-extrabold active:scale-[0.98] disabled:opacity-60 aria-disabled:opacity-50 aria-disabled:active:scale-100"
+                className="mt-1.5 min-h-12 w-full rounded-2xl border-2 border-current text-lg font-extrabold active:scale-[0.98] disabled:opacity-60 aria-disabled:opacity-50 aria-disabled:active:scale-100"
               >
                 {busy ? "Un instant…" : "Relancer"}
               </button>
@@ -227,7 +229,7 @@ export default function MissionBubble({
                 type="button"
                 disabled={busy}
                 onClick={onComplete}
-                className="bg-foreground text-background mt-2 min-h-14 w-full rounded-2xl text-lg font-extrabold active:scale-[0.98] disabled:opacity-60"
+                className="bg-foreground text-background mt-1.5 min-h-12 w-full rounded-2xl text-lg font-extrabold active:scale-[0.98] disabled:opacity-60"
               >
                 {busy ? "Bravo…" : "Mission accomplie"}
               </button>
