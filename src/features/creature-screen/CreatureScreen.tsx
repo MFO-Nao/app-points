@@ -95,7 +95,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
   const [chosenRoutine, setChosenRoutine] = useState<string | null>(null);
   const [prepareOpen, setPrepareOpen] = useState(false);
-  const routineState = useRoutines().state;
+  const { state: routineState, reload: reloadRoutines } = useRoutines();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Shown one at a time: the new stage first, then each accessory in threshold order.
@@ -259,6 +259,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
   );
   const nothingWaits =
     missions.state.status === "ready" &&
+    routineState.status === "ready" &&
     !missions.shown &&
     missions.others.length === 0 &&
     routines.shown.length === 0;
@@ -447,6 +448,18 @@ export default function CreatureScreen({ child }: { child: Child }) {
             <button
               type="button"
               onClick={missions.reload}
+              className="min-h-11 underline underline-offset-4"
+            >
+              Réessayer
+            </button>
+          </p>
+        )}
+        {routineState.status === "failed" && (
+          <p role="alert" className="text-danger text-center font-bold">
+            Les routines n&apos;ont pas pu être lues.{" "}
+            <button
+              type="button"
+              onClick={reloadRoutines}
               className="min-h-11 underline underline-offset-4"
             >
               Réessayer

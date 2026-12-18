@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { doneText } from "../src/domain/routine";
-import { openChild } from "./support/auth";
+import { openChild, signIn } from "./support/auth";
 import { LEA } from "./support/children";
 import { inEvening, openAt } from "./support/evening";
 import { ROUTINE } from "./support/routines";
@@ -101,4 +101,19 @@ test("the whole screen, for the eye", async ({ page }) => {
   await openChild(page);
   await expect(unfolded(page)).toHaveCount(1);
   await page.screenshot({ path: test.info().outputPath("now.png"), fullPage: true });
+});
+
+test("routines that could not be read say so in « Maintenant », never « Rien en attente »", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.route("**/rest/v1/routines*", (route) => route.fulfill({ status: 500, json: {} }));
+  // Read again, failing this time.
+  await page.reload();
+  await openChild(page);
+  await expect(now(page).getByRole("alert")).toContainText("Les routines n'ont pas pu être lues.", {
+    timeout: 15_000,
+  });
+  await expect(now(page)).not.toContainText("Rien en attente");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
