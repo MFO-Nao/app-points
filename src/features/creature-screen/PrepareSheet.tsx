@@ -37,7 +37,7 @@ export default function PrepareSheet({ open, items, onClose }: PrepareSheetProps
                 onClick={() => {
                   if (!blocked) onOpen();
                 }}
-                className="bg-background flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 text-left text-lg font-extrabold active:scale-[0.98] aria-disabled:opacity-60 aria-disabled:active:scale-100"
+                className="bg-foreground/5 flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 text-left text-lg font-extrabold active:scale-[0.98] aria-disabled:opacity-60 aria-disabled:active:scale-100"
               >
                 <span aria-hidden="true">{label}</span>
                 <span

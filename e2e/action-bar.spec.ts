@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { MAX_RUNNING_MISSIONS, POOP_DELAY_MINUTES } from "../src/config/game";
 import { runningCountText } from "../src/domain/mission";
-import { openChild } from "./support/auth";
+import { openChild, signIn } from "./support/auth";
 import { LEA } from "./support/children";
 import { inEvening, openAt } from "./support/evening";
 import { openPrepare } from "./support/prepare";
@@ -61,9 +61,10 @@ test("« ＋ » tells the missions running and the routines, and opens their she
     running > 0 ? runningCountText(running) : "Aucune en cours",
   );
   await expect(sheet.getByRole("button", { name: "Routines" })).toHaveAccessibleDescription(
-    "2 routines",
+    "2 aujourd'hui",
   );
-  await launch.click();
+  // Announced as disabled, it stays in reach of VoiceOver: a tap only does nothing.
+  await launch.dispatchEvent("click");
   await expect(sheet).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Lancer une mission" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -81,6 +82,44 @@ test("a child without missions nor routines sees both lines all the same", async
     sheet.getByRole("button", { name: "Lancer une mission" }),
   ).toHaveAccessibleDescription("Aucune en cours");
   await expect(sheet.getByRole("button", { name: "Routines" })).toHaveAccessibleDescription(
-    "Aucune routine",
+    "Aucune aujourd'hui",
   );
+});
+
+test("« ＋ » counts only the routines of the day", async ({ page }) => {
+  const start = inEvening();
+  const today = (start.getDay() + 6) % 7;
+  await openAt(page, start, {
+    routines: [
+      { child_id: LEA.id },
+      { child_id: LEA.id, name: "Pas aujourd'hui", days: 127 & ~(1 << today) },
+    ],
+  });
+  await openChild(page);
+  const sheet = await openPrepare(page);
+  await expect(sheet.getByRole("button", { name: "Routines" })).toHaveAccessibleDescription(
+    "1 aujourd'hui",
+  );
+});
+
+test("« Lancer une mission » says the missions could not be read, and does nothing", async ({
+  page,
+}) => {
+  // The page's own clock: the read is tried again before it is said to have failed.
+  await signIn(page);
+  await page.route("**/rest/v1/missions*", (route) => route.fulfill({ status: 500, json: {} }));
+  // Read again, failing this time.
+  await page.reload();
+  await openChild(page);
+  await expect(page.getByText("Les missions n'ont pas pu être lues.")).toBeVisible({
+    timeout: 15_000,
+  });
+  const sheet = await openPrepare(page);
+  const launch = sheet.getByRole("button", { name: "Lancer une mission" });
+  await expect(launch).toHaveAttribute("aria-disabled", "true");
+  await expect(launch).toHaveAccessibleDescription("Les missions n'ont pas pu être lues.");
+  // Announced as disabled, it stays in reach of VoiceOver: a tap only does nothing.
+  await launch.dispatchEvent("click");
+  await expect(sheet).toBeVisible();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });

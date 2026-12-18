@@ -195,10 +195,18 @@ export function untilText(endsMinutes: number): string {
   return `jusqu'à ${timeLabel(endsMinutes)}`;
 }
 
-/** How many routines a child has, as the « ＋ » sheet tells it: « Aucune routine », « 2 routines ». */
-export function routinesCountText(count: number): string {
-  if (count === 0) return "Aucune routine";
-  return `${count} ${count < 2 ? "routine" : "routines"}`;
+/** The routines that come back on the day of `date`, on the phone's clock. */
+export function routinesOfDay<T extends Pick<RoutineTiming, "days">>(
+  routines: readonly T[],
+  date: Date,
+): T[] {
+  const day = weekDayOf(date);
+  return routines.filter(({ days }) => hasDay(days, day));
+}
+
+/** How many routines come back today, as the « ＋ » sheet tells it: « 2 aujourd'hui ». */
+export function todayRoutinesText(count: number): string {
+  return count === 0 ? "Aucune aujourd'hui" : `${count} aujourd'hui`;
 }
 
 /** « 2 gestes faits sur 4 », as VoiceOver tells the progress. */

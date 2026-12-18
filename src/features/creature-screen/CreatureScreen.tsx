@@ -44,7 +44,7 @@ import RoutineCard from "@/features/routines/RoutineCard";
 import RoutinesSheet from "@/features/routines/RoutinesSheet";
 import { useChildRoutines } from "@/features/routines/useChildRoutines";
 import { routinesOf, useRoutines } from "@/features/routines/RoutinesContext";
-import { routinesCountText } from "@/domain/routine";
+import { routinesOfDay, todayRoutinesText } from "@/domain/routine";
 import ActionBar from "./ActionBar";
 import PrepareSheet from "./PrepareSheet";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
@@ -412,9 +412,15 @@ export default function CreatureScreen({ child }: { child: Child }) {
           {
             label: "Lancer une mission",
             state: missions.running > 0 ? runningCountText(missions.running) : "Aucune en cours",
-            blocked: missions.full
-              ? `${runningCountText(missions.running)} : c'est le maximum. Attends qu'une mission se termine.`
-              : null,
+            // Read first: until then, how many run is not known.
+            blocked:
+              missions.state.status === "failed"
+                ? "Les missions n'ont pas pu être lues."
+                : missions.state.status !== "ready"
+                  ? "Chargement…"
+                  : missions.full
+                    ? `${runningCountText(missions.running)} : c'est le maximum. Attends qu'une mission se termine.`
+                    : null,
             onOpen: () => {
               setPrepareOpen(false);
               missions.sheet.onOpen();
@@ -422,7 +428,14 @@ export default function CreatureScreen({ child }: { child: Child }) {
           },
           {
             label: "Routines",
-            state: routinesCountText(routinesOf(routineState, child.id).length),
+            state:
+              routineState.status === "ready"
+                ? todayRoutinesText(
+                    routinesOfDay(routinesOf(routineState, child.id), missions.now).length,
+                  )
+                : routineState.status === "failed"
+                  ? "Les routines n'ont pas pu être lues."
+                  : "Chargement…",
             onOpen: () => {
               setPrepareOpen(false);
               setRoutinesOpen(true);
