@@ -35,6 +35,9 @@ export type FakePointEvent = {
   given_at?: string;
   /** The mission these points rewarded (US-37). */
   mission_id?: string | null;
+  /** The routine these points rewarded, and the phone's day it was finished (US-46). */
+  routine_id?: string | null;
+  routine_day?: string | null;
 };
 
 type Row = Required<FakePointEvent>;
@@ -48,6 +51,8 @@ export type FakePoints = {
   lastRead: number;
   /** Adds a point as if given elsewhere; returns the stored row. */
   add(event: FakePointEvent): Row;
+  /** Called for each point undone, as the database's triggers are (US-46). */
+  onRemoved?: (event: Row) => void;
 };
 
 const eventId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -75,6 +80,8 @@ export async function fakeSupabasePoints(
         category_id: "free",
         reason: event.category_id ? null : GIFT.reason,
         mission_id: null,
+        routine_id: null,
+        routine_day: null,
         given_by: event.given_by === undefined ? parentId : event.given_by,
         // Spread one millisecond apart, so the order is the order of creation.
         given_at: event.given_at ?? new Date(Date.now() + created).toISOString(),
@@ -117,6 +124,7 @@ export async function fakeSupabasePoints(
           Date.now() - Date.parse(event.given_at) < UNDO_WINDOW_MINUTES * 60_000,
       );
       const removed = index >= 0 ? fake.events.splice(index, 1) : [];
+      for (const event of removed) fake.onRemoved?.(event);
       return route.fulfill({ json: removed.map((event) => ({ id: event.id })) });
     }
     // History: one child's points, newest first, one page at a time.

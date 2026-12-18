@@ -15,6 +15,7 @@ import {
   normalizeText,
   type Tick,
 } from "@/domain/routine";
+import { EVENT_COLUMNS, eventRowSchema, type PointEvent } from "./pointsRepository";
 import { fail, ok, parse, request, type DataFailure, type Result } from "./result";
 import { getSupabase } from "./supabaseClient";
 
@@ -47,21 +48,32 @@ export type TickFailure = DataFailure | "gone";
 
 const TICK_RAISED = { routine_tick_gone: "gone", routine_tick_day: "unknown" } as const;
 
+/** Unticking can also be refused: the routine is finished, its points given (US-46). */
+export type UntickFailure = DataFailure | "done";
+
+const UNTICK_RAISED = { routine_done: "done" } as const;
+
 /** Adding can also be refused by the database: the child has too many routines. */
 export type SaveFailure = DataFailure | "too-many" | "gone";
 
-/** Messages the database raises about routines, as the app tells them. */
-export const ROUTINES_RAISED: Readonly<Record<string, SaveFailure>> = {
+/** What saving a routine may meet in the database, as the app tells it. */
+const SAVE_RAISED: Readonly<Record<string, SaveFailure>> = {
   too_many_routines: "too-many",
   // The form already checks each thing to do: only a direct call meets this one.
   routine_task_invalid: "unknown",
   ...TICK_RAISED,
 };
 
+/** Messages the database raises about routines, as the app tells them. */
+export const ROUTINES_RAISED: Readonly<Record<string, SaveFailure | UntickFailure>> = {
+  ...SAVE_RAISED,
+  ...UNTICK_RAISED,
+};
+
 /** Why the routines may have changed: on any phone, or unknown after the connection was down. */
 export type RoutinesChange = "changed" | "reconnected";
 
-type DataClient = Pick<SupabaseClient, "from" | "channel" | "removeChannel">;
+type DataClient = Pick<SupabaseClient, "from" | "rpc" | "channel" | "removeChannel">;
 
 export type RoutinesRepository = {
   /** The family's routines, the earliest first. */
@@ -71,10 +83,13 @@ export type RoutinesRepository = {
   updateRoutine(id: string, routine: RoutineDraft): Promise<Result<Routine, SaveFailure>>;
   /** The family's ticks: the database keeps those of the last days only. */
   listTicks(): Promise<Result<RoutineTick[]>>;
-  /** Ticks a gesture; one the other phone ticked first is ticked all the same. */
-  tick(tick: RoutineTick): Promise<Result<void, TickFailure>>;
+  /**
+   * Ticks a gesture; one the other phone ticked first is ticked all the same. The last one
+   * finishes the routine: the points it gave come back, once a day (US-46), else null.
+   */
+  tick(tick: RoutineTick): Promise<Result<PointEvent | null, TickFailure>>;
   /** Unticks a gesture; one already unticked is unticked all the same. */
-  untick(tick: RoutineTick): Promise<Result<void>>;
+  untick(tick: RoutineTick): Promise<Result<void, UntickFailure>>;
   /** Deletes a routine; one already gone is deleted too. No point moves. */
   deleteRoutine(id: string): Promise<Result<void>>;
   /** Calls `onChange` whenever the family's routines may have changed. Returns a stop function. */
@@ -172,7 +187,7 @@ export function createRoutinesRepository(client: () => DataClient): RoutinesRepo
           .select(COLUMNS)
           .single(),
       (data) => parse(rowSchema, data),
-      ROUTINES_RAISED,
+      SAVE_RAISED,
     );
   }
 
@@ -189,7 +204,7 @@ export function createRoutinesRepository(client: () => DataClient): RoutinesRepo
         if (!rows.ok) return rows;
         return rows.value.length === 0 ? fail("gone") : ok(rows.value[0]);
       },
-      ROUTINES_RAISED,
+      SAVE_RAISED,
     );
   }
 
@@ -200,22 +215,30 @@ export function createRoutinesRepository(client: () => DataClient): RoutinesRepo
     );
   }
 
-  function tick({ routineId, day, taskIndex }: RoutineTick): Promise<Result<void, TickFailure>> {
+  function tick({
+    routineId,
+    day,
+    taskIndex,
+  }: RoutineTick): Promise<Result<PointEvent | null, TickFailure>> {
+    // The database finds the points and the name: the app only names the gesture.
     return request(
       () =>
         client()
-          .from("routine_ticks")
-          // Ticked first on the other phone: it is ticked all the same.
-          .upsert(
-            { routine_id: routineId, day, task_index: taskIndex },
-            { onConflict: "routine_id,day,task_index", ignoreDuplicates: true },
-          ),
-      () => ok(undefined),
+          .rpc("tick_routine", { routine: routineId, day, task: taskIndex })
+          .select(EVENT_COLUMNS),
+      (data) => {
+        const given = parse(z.array(eventRowSchema).max(1), data);
+        return given.ok ? ok(given.value[0] ?? null) : given;
+      },
       TICK_RAISED,
     );
   }
 
-  function untick({ routineId, day, taskIndex }: RoutineTick): Promise<Result<void>> {
+  function untick({
+    routineId,
+    day,
+    taskIndex,
+  }: RoutineTick): Promise<Result<void, UntickFailure>> {
     return request(
       () =>
         client()
@@ -225,6 +248,7 @@ export function createRoutinesRepository(client: () => DataClient): RoutinesRepo
           .eq("day", day)
           .eq("task_index", taskIndex),
       () => ok(undefined),
+      UNTICK_RAISED,
     );
   }
 

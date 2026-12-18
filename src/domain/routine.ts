@@ -200,6 +200,11 @@ export function doneText(done: number, total: number): string {
   return `${done} ${done < 2 ? "geste fait" : "gestes faits"} sur ${total}`;
 }
 
+/** What a finished routine says until its end (US-46): « Bravo Léo ! Routine du soir terminée · +10 points ». */
+export function finishedText(firstName: string, name: string, points: number): string {
+  return `Bravo ${firstName} ! ${name} terminée · +${pointsText(points)}`;
+}
+
 /** A gesture ticked on a day, as the database keeps it. */
 export type Tick = { routineId: string; day: string; taskIndex: number };
 

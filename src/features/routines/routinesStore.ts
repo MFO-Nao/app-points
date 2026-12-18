@@ -7,7 +7,9 @@ import type {
   RoutinesRepository,
   SaveFailure,
   TickFailure,
+  UntickFailure,
 } from "@/data/routinesRepository";
+import type { PointEvent } from "@/data/pointsRepository";
 import { observable, realClock, type Clock, type Observable } from "@/features/sync/observable";
 
 export type RoutinesState =
@@ -37,9 +39,9 @@ export type RoutinesSync = Observable<RoutinesState> & {
    * Ticks a gesture at once, then saves it; if it could not be, it is unticked again. One gone
    * on the other phone leads to a fresh read.
    */
-  tick(tick: RoutineTick): Promise<Result<void, TickFailure>>;
+  tick(tick: RoutineTick): Promise<Result<PointEvent | null, TickFailure>>;
   /** Unticks a gesture at once, then saves it; if it could not be, it is ticked again. */
-  untick(tick: RoutineTick): Promise<Result<void>>;
+  untick(tick: RoutineTick): Promise<Result<void, UntickFailure>>;
 };
 
 type Options = {

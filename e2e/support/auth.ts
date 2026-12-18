@@ -82,13 +82,19 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
   const children = await fakeSupabaseChildren(page, data.children ?? [LEA]);
   const points = await fakeSupabasePoints(page, user.id, data.points);
   const missions = await fakeSupabaseMissions(page, points, data.missions);
-  const routines = await fakeSupabaseRoutines(page, data.routines);
+  const routines = await fakeSupabaseRoutines(page, points, data.routines);
   // Like the database (US-43): a meal or a poop cleaned gives its points with it.
   const meals = await fakeSupabaseMeals(page, data.meals, (child_id, category_id, earned) =>
     points.add({ child_id, category_id, points: earned }),
   );
   const sleeps = await fakeSupabaseSleeps(page, data.sleeps);
   const realtime = await fakeSupabaseRealtime(page);
+  // Like the database (US-46): undoing a routine's points unticks its last gesture.
+  points.onRemoved = ({ id, routine_id, routine_day }) => {
+    if (!routine_id || !routine_day) return;
+    routines.untickLast(routine_id, routine_day);
+    realtime.remove(id, "routine_ticks");
+  };
   const fake: FakeAuth = {
     codeRequests: [],
     resets: 0,

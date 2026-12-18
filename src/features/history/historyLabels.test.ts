@@ -13,6 +13,13 @@ describe("reasonLabel", () => {
     );
   });
 
+  it("tells the points of a routine finished by its name, and lets them be undone", () => {
+    expect(reasonLabel({ reason: "Routine du soir", categoryId: "routine" })).toBe(
+      "Routine : routine du soir",
+    );
+    expect(isUndoableKind({ categoryId: "routine" })).toBe(true);
+  });
+
   it("is the category of points given before, or « Autre » when it is unknown", () => {
     for (const { id, label } of PAST_CATEGORIES) {
       expect(reasonLabel({ reason: null, categoryId: id })).toBe(label);
