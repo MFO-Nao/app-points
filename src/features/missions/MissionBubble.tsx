@@ -8,7 +8,7 @@ import {
   type AnimationEvent,
   type CSSProperties,
 } from "react";
-import { pointsText } from "@/components/ui/pointsText";
+import { pointsText } from "@/domain/pointsText";
 import { missionStatus, remainingRatio, remainingText } from "@/domain/mission";
 import type { TimedMission } from "./missionTimes";
 import styles from "./mission-bubble.module.css";

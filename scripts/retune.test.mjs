@@ -17,6 +17,10 @@ const game = ({
   poop = "180",
   poops = "3",
   care = "1",
+  routines = "3",
+  tasks = "8",
+  starts = "1140",
+  ends = "1260",
 } = {}) => `
 export const STAGES = [${stages
   .split(", ")
@@ -35,6 +39,10 @@ export const MEAL_FULL_MINUTES = ${full};
 export const POOP_DELAY_MINUTES = ${poop};
 export const MAX_VISIBLE_POOPS = ${poops};
 export const CARE_POINTS = ${care};
+export const MAX_ROUTINES = ${routines};
+export const MAX_ROUTINE_TASKS = ${tasks};
+export const DEFAULT_ROUTINE_START_MINUTES = ${starts};
+export const DEFAULT_ROUTINE_END_MINUTES = ${ends};
 `;
 
 describe("retune", () => {
@@ -117,6 +125,23 @@ describe("retune", () => {
     expect(retune(game({ care: "10" })).changes.CARE_POINTS).toBe(9);
   });
 
+  it("picks another most of routines and tasks, and other default hours", () => {
+    expect(retune(game()).changes).toMatchObject({
+      MAX_ROUTINES: 2,
+      MAX_ROUTINE_TASKS: 7,
+      DEFAULT_ROUTINE_START_MINUTES: 1080,
+      DEFAULT_ROUTINE_END_MINUTES: 1245,
+    });
+    expect(retune(game({ routines: "1", tasks: "1" })).changes).toMatchObject({
+      MAX_ROUTINES: 2,
+      MAX_ROUTINE_TASKS: 2,
+    });
+    expect(retune(game({ starts: "0", ends: "30" })).changes).toMatchObject({
+      DEFAULT_ROUTINE_START_MINUTES: 15,
+      DEFAULT_ROUTINE_END_MINUTES: 45,
+    });
+  });
+
   it("fails clearly when the file has another shape", () => {
     const cases = [
       [game().replace("export const STAGES", "export const LEVELS"), "STAGES not found"],
@@ -142,6 +167,9 @@ describe("retune", () => {
       [game({ poops: "many" }), "MAX_VISIBLE_POOPS must be a plain number"],
       [game({ care: "11" }), "CARE_POINTS must be a whole number from 1 to 10"],
       [game({ care: "0" }), "CARE_POINTS must be a whole number from 1 to 10"],
+      [game({ starts: "1140", ends: "1100" }), "must be quarter hours of a day"],
+      [game({ starts: "1150" }), "must be quarter hours of a day"],
+      [game({ ends: "1440" }), "must be quarter hours of a day"],
     ];
     for (const [source, message] of cases) {
       expect(() => retune(source), message).toThrow(RetuneError);

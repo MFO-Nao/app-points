@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { STAGES, type SpeciesId } from "../../src/config/game";
-import { pointsText, shortPointsText } from "../../src/components/ui/pointsText";
+import { pointsText, shortPointsText } from "../../src/domain/pointsText";
 import { progressFor } from "../../src/domain/progress";
 
 /** Fake Supabase data API for the family's children: list, add, and save an outfit. */

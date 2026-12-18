@@ -4,6 +4,7 @@ import { EXISTING_FAMILY, fakeSupabaseFamily, type FakeAccount, type FakeFamily 
 import { fakeSupabaseMeals, type FakeMeal, type FakeMeals } from "./meals";
 import { fakeSupabaseSleeps, type FakeSleep, type FakeSleeps } from "./sleeps";
 import { fakeSupabaseMissions, type FakeMission, type FakeMissions } from "./missions";
+import { fakeSupabaseRoutines, type FakeRoutine, type FakeRoutines } from "./routines";
 import { fakeSupabasePoints, type FakePointEvent, type FakePoints } from "./points";
 import { fakeSupabaseRealtime, type FakeRealtime } from "./realtime";
 
@@ -49,6 +50,7 @@ export type FakeAuth = {
   children: FakeChildren;
   points: FakePoints;
   missions: FakeMissions;
+  routines: FakeRoutines;
   meals: FakeMeals;
   sleeps: FakeSleeps;
   realtime: FakeRealtime;
@@ -56,13 +58,14 @@ export type FakeAuth = {
 
 /**
  * What the fake Supabase holds: the parent's family (null for none), its children, points,
- * missions, meals and sleeps.
+ * missions, routines, meals and sleeps.
  */
 export type FakeData = {
   family?: FakeFamily | null;
   children?: FakeChild[];
   points?: FakePointEvent[];
   missions?: FakeMission[];
+  routines?: FakeRoutine[];
   meals?: FakeMeal[];
   sleeps?: FakeSleep[];
 };
@@ -79,6 +82,7 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
   const children = await fakeSupabaseChildren(page, data.children ?? [LEA]);
   const points = await fakeSupabasePoints(page, user.id, data.points);
   const missions = await fakeSupabaseMissions(page, points, data.missions);
+  const routines = await fakeSupabaseRoutines(page, data.routines);
   // Like the database (US-43): a meal or a poop cleaned gives its points with it.
   const meals = await fakeSupabaseMeals(page, data.meals, (child_id, category_id, earned) =>
     points.add({ child_id, category_id, points: earned }),
@@ -92,6 +96,7 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
     children,
     points,
     missions,
+    routines,
     meals,
     sleeps,
     realtime,
@@ -101,6 +106,7 @@ export async function fakeSupabaseAuth(page: Page, data: FakeData = {}): Promise
     children.list.length = 0;
     points.events.length = 0;
     missions.list.length = 0;
+    routines.list = [];
     meals.list.length = 0;
     sleeps.list = [];
     return route.fulfill({ status: 204 });
@@ -153,7 +159,7 @@ export async function openChild(page: Page, firstName = LEA.first_name) {
 
 /**
  * Waits for the app to listen to Realtime, and for the reads it makes once its channels are joined:
- * the children, then the points, the missions, the meals and the sleeps. A change made by the test in between could show
+ * the children, then the points, the missions, the routines, the meals and the sleeps. A change made by the test in between could show
  * a mix of both.
  */
 export async function listening(fake: FakeAuth) {
@@ -161,6 +167,8 @@ export async function listening(fake: FakeAuth) {
   await expect.poll(() => fake.points.lastRead > fake.realtime.joinedAt("point_events")).toBe(true);
   await expect.poll(() => fake.realtime.joined("missions")).toBeGreaterThan(0);
   await expect.poll(() => fake.missions.lastRead > fake.realtime.joinedAt("missions")).toBe(true);
+  await expect.poll(() => fake.realtime.joined("routines")).toBeGreaterThan(0);
+  await expect.poll(() => fake.routines.lastRead > fake.realtime.joinedAt("routines")).toBe(true);
   await expect.poll(() => fake.realtime.joined("meals")).toBeGreaterThan(0);
   await expect.poll(() => fake.meals.lastRead > fake.realtime.joinedAt("meals")).toBe(true);
   await expect.poll(() => fake.realtime.joined("sleeps")).toBeGreaterThan(0);

@@ -14,7 +14,7 @@ type Filter = { id: number; event: string; table: string };
 type Joined = { topic: string; joinRef: string | null; filters: Filter[]; at: number };
 
 /** The tables the app listens to. */
-export type RealtimeTable = "point_events" | "missions" | "meals" | "sleeps";
+export type RealtimeTable = "point_events" | "missions" | "routines" | "meals" | "sleeps";
 
 export type FakeRealtime = {
   /** Sends a new row (of point_events by default) to every channel listening to it. */

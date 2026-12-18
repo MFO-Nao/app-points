@@ -846,6 +846,73 @@ Qualité :
 
 Hors périmètre : points pour le sommeil, bonus de régularité, perte de points pour un soin oublié.
 
+## Itération 16 · Routines
+
+Le parent prépare des routines pour un enfant, par exemple « Routine du soir » : une petite liste de gestes (se laver les dents, mettre son pyjama, lire une histoire), les jours où elle revient, une heure d'apparition et une heure de fin, et des points. À l'heure dite, la routine apparaît sous la créature ; l'enfant coche chaque geste fait. La dernière case cochée fait danser la créature dans une pluie d'étoiles, et les points arrivent. Maquette : `docs/reference/routines.html`.
+
+Règles de la fonctionnalité :
+
+- Une routine ne retire jamais de points. Une routine pas finie à l'heure de fin disparaît sans rien dire ni retirer ; le lendemain, tout est à refaire.
+- Une routine rapporte ses points au plus une fois par jour où elle revient, ce que la base garantit.
+- Le toucher de l'enfant sur le téléphone du parent suffit. Le parent garde l'annulation sous 5 minutes depuis l'historique, comme pour un don ou une mission.
+- Les jours et les heures sont ceux du téléphone, à l'heure locale de la famille.
+- Le maximum de routines par enfant, le maximum de gestes, les points proposés par défaut et la liste des images sont des valeurs de jeu, dans `game.ts`.
+
+### US-44 Préparer les routines d'un enfant
+
+En tant que parent, je veux créer, modifier et supprimer les routines de mon enfant, afin de l'aider à prendre de bonnes habitudes.
+
+- Sur la page d'un enfant, un bouton « Routines » ouvre une feuille : la liste de ses routines (nom, jours, heures, nombre de gestes, points) et un bouton « Nouvelle routine ».
+- Une routine a :
+  - un nom obligatoire, de 1 à 30 caractères ;
+  - une image, choisie parmi 12 pictogrammes dessinés pour l'app (lune, soleil, brosse à dents, bain, pyjama, livre, cartable, repas, ranger, câlin, étoile, sport), la lune par défaut. La liste est dans `game.ts` ; la base refuse une image inconnue. L'image se voit dans la liste du parent, sur la carte de la routine et sur « Bravo ! ». Elle est décorative pour VoiceOver, qui lit le nom de la routine ;
+  - de 1 à 8 gestes, chacun de 1 à 40 caractères, dans l'ordre choisi ; un geste s'ajoute et se retire ;
+  - des jours de la semaine, tous cochés par défaut (un seul jour coché : la routine revient chaque semaine) ;
+  - une heure d'apparition et une heure de fin, au quart d'heure, le même jour, la fin après l'apparition (19 h – 21 h par défaut) ;
+  - des points, choisis comme pour un don.
+- Une saisie incorrecte affiche un message clair sous le champ concerné, et rien n'est enregistré.
+- Un enfant a au plus 3 routines, maximum lu dans `game.ts`. Au-delà, « Nouvelle routine » explique pourquoi il est indisponible.
+- Toucher une routine de la liste l'ouvre pour la modifier. Une modification vaut dès maintenant ; si les gestes changent, les cases du jour repartent vides.
+- Supprimer une routine demande confirmation. Les points déjà gagnés restent.
+- Une routine créée, modifiée ou supprimée apparaît sur l'autre téléphone sans recharger.
+- Les routines sont en base avec RLS : seuls les parents de la famille les lisent et les écrivent. La base refuse un nom ou un geste vide ou trop long, une image inconnue, des points hors limites, des heures incohérentes et aucun jour. Les maximums de gestes et de routines sont des valeurs de jeu vérifiées par l'app ; la base tient seulement un filet plus large, 20 gestes et 20 routines par enfant, comme pour les missions (ADR 0021, 0032). La remise à zéro et la suppression du dernier compte les effacent.
+
+Qualité : un test e2e crée une routine, la retrouve sur le second téléphone, la modifie puis la supprime ; des tests de la base couvrent les refus.
+
+Hors périmètre : une routine pour plusieurs enfants à la fois, copier une routine, une routine qui passe minuit, des modèles de routines tout prêts.
+
+### US-45 Faire sa routine
+
+En tant qu'enfant, je veux voir ma routine à l'heure où elle commence et cocher chaque geste que j'ai fait, afin de savoir où j'en suis.
+
+- Un jour où elle revient, de l'heure d'apparition à l'heure de fin, la routine apparaît sous la créature dans une carte : son image, son nom, ses points, « jusqu'à 21 h », et une case par geste.
+- Une case se coche d'un toucher, et se décoche d'un autre tant que la routine n'est pas finie. Les cases font au moins 44 px.
+- Les cases cochées apparaissent sur l'autre téléphone sans recharger, et restent cochées si l'app se ferme.
+- La carte apparaît et disparaît d'elle-même à l'heure, même si l'écran reste ouvert. À l'heure de fin, les cases non cochées sont oubliées, sans message de reproche.
+- Plusieurs routines en même temps s'empilent, la plus proche de sa fin d'abord.
+- L'œuf peut avoir des routines. La carte reste visible quand la créature dort.
+- VoiceOver lit chaque geste avec son état (« Se laver les dents, coché »), et le nombre de gestes faits.
+- Sur l'accueil, la carte de l'enfant indique une routine en cours (« Routine : 2/4 »).
+- Le jour et l'heure se calculent dans une fonction pure de `src/domain`, testée autour des heures d'apparition et de fin, et d'un jour sans routine.
+
+Qualité : un test e2e avance l'horloge, voit la routine apparaître, coche deux cases, les retrouve sur le second téléphone, puis la voit disparaître à l'heure de fin.
+
+### US-46 Routine terminée
+
+En tant qu'enfant, je veux une belle récompense quand j'ai coché toute ma routine, afin d'avoir envie de la refaire demain.
+
+- La dernière case cochée termine la routine : des étoiles jaillissent de la carte, la créature danse, un son de réussite joue (si les sons sont activés), et « +10 » s'envole. L'œuf oscille de joie.
+- Les points promis s'ajoutent ensuite au total ; les célébrations habituelles suivent (nouvel accessoire, nouveau stade), l'une après l'autre, sur les deux téléphones.
+- Jusqu'à l'heure de fin, la carte dit « Bravo Léo ! Routine du soir terminée · +10 points ».
+- Les points apparaissent dans l'historique : « Routine : routine du soir ». Le parent peut les annuler sous 5 minutes : la dernière case se décoche, et la routine peut être finie de nouveau.
+- La base garantit les points une seule fois par routine et par jour, même si les deux téléphones cochent la dernière case en même temps.
+- Si l'envoi échoue, la case reste décochée et un message propose de réessayer.
+- Les animations n'utilisent que `transform` et `opacity` ; avec « Réduire les animations », un simple fondu.
+
+Qualité : un test e2e coche toutes les cases, voit l'animation et le total monter des points promis, retrouve la ligne dans l'historique, puis l'annule.
+
+Hors périmètre : bonus pour plusieurs jours de suite, statistiques, rappels ou notifications.
+
 ## Référence : seuils
 
 | Seuil | Événement                 |

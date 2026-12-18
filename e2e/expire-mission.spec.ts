@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MAX_RUNNING_MISSIONS, MISSION_DURATIONS_MINUTES } from "../src/config/game";
-import { shortPointsText } from "../src/components/ui/pointsText";
+import { shortPointsText } from "../src/domain/pointsText";
 import { remainingText } from "../src/domain/mission";
 import { listening, signIn, signInToChild } from "./support/auth";
 import { LEA } from "./support/children";

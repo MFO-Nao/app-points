@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { pointsText, shortPointsText } from "../src/components/ui/pointsText";
+import { pointsText, shortPointsText } from "../src/domain/pointsText";
 import { DEFAULT_POINTS_PER_GIFT, MAX_POINTS_PER_GIFT, STAGES } from "../src/config/game";
 import { REASON_MAX_LENGTH } from "../src/domain/gift";
 import { signInToChild, type FakeAuth } from "./support/auth";
