@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { POOP_DELAY_MINUTES } from "../src/config/game";
+import { MAX_RUNNING_MISSIONS, POOP_DELAY_MINUTES } from "../src/config/game";
 import { runningCountText } from "../src/domain/mission";
 import { openChild } from "./support/auth";
 import { LEA } from "./support/children";
@@ -48,11 +48,18 @@ test("« Donner des points » stays under the thumb, even with everything at onc
 test("« ＋ » tells the missions running and the routines, and opens their sheets", async ({
   page,
 }) => {
-  await openAt(page, inEvening(), EVERYTHING);
+  // Fewer missions than the most, so another can be launched.
+  const running = Math.min(EVERYTHING.missions.length, MAX_RUNNING_MISSIONS - 1);
+  await openAt(page, inEvening(), {
+    ...EVERYTHING,
+    missions: EVERYTHING.missions.slice(0, running),
+  });
   await openChild(page);
   let sheet = await openPrepare(page);
   const launch = sheet.getByRole("button", { name: "Lancer une mission" });
-  await expect(launch).toHaveAccessibleDescription(runningCountText(2));
+  await expect(launch).toHaveAccessibleDescription(
+    running > 0 ? runningCountText(running) : "Aucune en cours",
+  );
   await expect(sheet.getByRole("button", { name: "Routines" })).toHaveAccessibleDescription(
     "2 routines",
   );
