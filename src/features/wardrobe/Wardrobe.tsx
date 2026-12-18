@@ -36,7 +36,8 @@ export default function Wardrobe({ childName, total, worn, onToggle, error }: Wa
   const group = groups.find(({ slot }) => slot.id === openSlot);
   return (
     <section aria-labelledby="wardrobe-title" className="flex w-full flex-col gap-3">
-      <h2 id="wardrobe-title" className="text-lg font-bold">
+      {/* The sheet is titled « Garde-robe »: the name stays for VoiceOver. */}
+      <h2 id="wardrobe-title" className="sr-only">
         Accessoires
       </h2>
       {error && (

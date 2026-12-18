@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import Creature, { type CreatureHandle } from "@/components/creature/Creature";
 import { PRIMARY } from "@/components/ui/formStyles";
 import { pointsText, shortPointsText } from "@/domain/pointsText";
@@ -18,11 +18,17 @@ import {
 } from "@/config/game";
 import type { Child } from "@/data/childrenRepository";
 import type { Gift } from "@/data/pointsRepository";
-import { accessoriesCrossed } from "@/domain/accessories";
+import { accessoriesCrossed, unlockedAccessories } from "@/domain/accessories";
 import { runningCountText } from "@/domain/mission";
 import { giftGauge } from "@/domain/giftGauge";
 import { isAboutToHatch, progressFor, stagesToCelebrate } from "@/domain/progress";
-import { toggleAccessory, wornAccessories } from "@/domain/wardrobe";
+import {
+  accessoriesCountText,
+  hasNewAccessories,
+  toggleAccessory,
+  wornAccessories,
+} from "@/domain/wardrobe";
+import { wardrobeSeen } from "@/data/wardrobeSeen";
 import { useChildren } from "@/features/children/ChildrenContext";
 import CarePoints from "@/features/care/CarePoints";
 import CareRow from "@/features/care/CareRow";
@@ -51,7 +57,7 @@ import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { DATA_MESSAGES } from "@/features/messages/dataMessages";
 import { POINTS_GIVE_MESSAGES } from "@/features/points/pointsMessages";
 import { playSound } from "@/features/sound/soundPlayer";
-import Wardrobe from "@/features/wardrobe/Wardrobe";
+import WardrobeSheet from "@/features/wardrobe/WardrobeSheet";
 import { WARDROBE_MESSAGES } from "@/features/wardrobe/wardrobeMessages";
 
 /** A celebration waiting to be shown, once the ones before it are closed; `rise` numbers the
@@ -83,6 +89,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const [wardrobeError, setWardrobeError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [routinesOpen, setRoutinesOpen] = useState(false);
+  const [wardrobeOpen, setWardrobeOpen] = useState(false);
   const [prepareOpen, setPrepareOpen] = useState(false);
   const routineState = useRoutines().state;
   const [sending, setSending] = useState(false);
@@ -146,6 +153,17 @@ export default function CreatureScreen({ child }: { child: Child }) {
           : careHold
             ? careHold.totalBefore
             : saved;
+  const unlockedCount = unlockedAccessories(total ?? 0, ACCESSORIES).length;
+  // What is new since the wardrobe was last opened on this phone gets a dot on « ＋ ».
+  const unlockedSeen = useSyncExternalStore(
+    wardrobeSeen.subscribe,
+    () => wardrobeSeen.seen(child.id),
+    () => null,
+  );
+  const newAccessories = hasNewAccessories(unlockedCount, unlockedSeen);
+  useEffect(() => {
+    if (wardrobeOpen) wardrobeSeen.mark(child.id, unlockedCount);
+  }, [wardrobeOpen, child.id, unlockedCount]);
   const [seen, setSeen] = useState(total);
   const [reactions, setReactions] = useState(0);
   if (total !== seen) {
@@ -376,13 +394,6 @@ export default function CreatureScreen({ child }: { child: Child }) {
       <p role="status" className="sr-only">
         {said && <span key={said.key}>{said.text}</span>}
       </p>
-      <Wardrobe
-        childName={child.firstName}
-        total={total ?? 0}
-        worn={worn}
-        onToggle={(id) => void toggle(id)}
-        error={wardrobeError}
-      />
       {missions.completion.notice && (
         <p role="alert" className="text-danger text-center font-bold">
           {missions.completion.notice}
@@ -403,7 +414,8 @@ export default function CreatureScreen({ child }: { child: Child }) {
       <ActionBar
         onGive={openSheet}
         onPrepare={() => setPrepareOpen(true)}
-        prepareLabel="Préparer : mission, routines"
+        prepareLabel={`Préparer : mission, routines, garde-robe${newAccessories ? ", du nouveau" : ""}`}
+        dot={newAccessories}
       />
       <PrepareSheet
         open={prepareOpen}
@@ -441,7 +453,34 @@ export default function CreatureScreen({ child }: { child: Child }) {
               setRoutinesOpen(true);
             },
           },
+          {
+            label: "Garde-robe",
+            state: newAccessories
+              ? `${accessoriesCountText(unlockedCount)}, nouveau`
+              : accessoriesCountText(unlockedCount),
+            blocked:
+              total === null
+                ? "Chargement…"
+                : unlockedCount === 0
+                  ? "Les accessoires arrivent avec les points"
+                  : null,
+            dot: newAccessories,
+            onOpen: () => {
+              setPrepareOpen(false);
+              setWardrobeError(null);
+              setWardrobeOpen(true);
+            },
+          },
         ]}
+      />
+      <WardrobeSheet
+        open={wardrobeOpen}
+        onClose={() => setWardrobeOpen(false)}
+        childName={child.firstName}
+        total={total ?? 0}
+        worn={worn}
+        onToggle={(id) => void toggle(id)}
+        error={wardrobeError}
       />
       <LaunchMissionSheet
         open={missions.sheet.open}

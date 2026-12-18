@@ -70,3 +70,16 @@ export function wardrobeSlots<S extends { readonly id: string }, A extends Wardr
     .map((slot) => ({ slot, accessories: unlocked.filter((one) => one.slot === slot.id) }))
     .filter((group) => group.accessories.length > 0);
 }
+
+/** How many accessories are unlocked, as the « ＋ » sheet tells it: « 1 accessoire », « 3 accessoires ». */
+export function accessoriesCountText(count: number): string {
+  return `${count} ${count < 2 ? "accessoire" : "accessoires"}`;
+}
+
+/**
+ * Whether accessories were unlocked since the wardrobe was last opened on this phone (`seen`, the
+ * number unlocked then). Never opened on this phone: as soon as one is unlocked.
+ */
+export function hasNewAccessories(unlocked: number, seen: number | null): boolean {
+  return unlocked > (seen ?? 0);
+}

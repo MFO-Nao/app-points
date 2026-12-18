@@ -36,3 +36,4 @@ Une note courte par décision structurante. Une décision remplacée reste list�
 | [0030](0030-care-points.md)             | Un point pour chaque repas et chaque caca nettoyé, donné par la base, jamais annulé                  |
 | [0031](0031-hidden-pages.md)            | Les pages gardées cachées par le routeur : un formulaire se remet à zéro avant de partir             |
 | [0032](0032-routines.md)                | Routines : heures du téléphone, jours en bits, images et maximums du jeu, jamais de points retirés   |
+| [0033](0033-creature-screen-layout.md)  | Un écran de créature rangé : barre d'action fixe, « ＋ » pour préparer, garde-robe en feuille        |

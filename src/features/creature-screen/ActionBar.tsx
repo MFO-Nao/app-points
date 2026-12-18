@@ -1,17 +1,21 @@
 "use client";
 
+import NewDot from "./NewDot";
+
 type ActionBarProps = {
   onGive: () => void;
   onPrepare: () => void;
-  /** What « ＋ » opens, read by VoiceOver: « Préparer : mission, routines ». */
+  /** What « ＋ » opens, read by VoiceOver: « Préparer : mission, routines, garde-robe ». */
   prepareLabel: string;
+  /** Something new behind « ＋ » (an accessory unlocked), shown as a dot. */
+  dot: boolean;
 };
 
 /**
  * The actions under the thumb (US-47), fixed at the bottom of the creature's screen while it
  * scrolls: giving points first, and « ＋ » for what the parent prepares.
  */
-export default function ActionBar({ onGive, onPrepare, prepareLabel }: ActionBarProps) {
+export default function ActionBar({ onGive, onPrepare, prepareLabel, dot }: ActionBarProps) {
   return (
     <div
       data-testid="action-bar"
@@ -28,9 +32,14 @@ export default function ActionBar({ onGive, onPrepare, prepareLabel }: ActionBar
         type="button"
         onClick={onPrepare}
         aria-label={prepareLabel}
-        className="flex min-h-14 min-w-14 items-center justify-center rounded-2xl border-2 border-current text-3xl font-extrabold active:scale-[0.98]"
+        className="relative flex min-h-14 min-w-14 items-center justify-center rounded-2xl border-2 border-current text-3xl font-extrabold active:scale-[0.98]"
       >
         <span aria-hidden="true">+</span>
+        {dot && (
+          <span className="absolute -top-1.5 -right-1.5">
+            <NewDot />
+          </span>
+        )}
       </button>
     </div>
   );

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { toggleAccessory, wardrobeSlots, wornAccessories } from "./wardrobe";
+import {
+  accessoriesCountText,
+  hasNewAccessories,
+  toggleAccessory,
+  wardrobeSlots,
+  wornAccessories,
+} from "./wardrobe";
 
 const BOW = { id: "bow", threshold: 60, slot: "forehead" };
 const BEANIE = { id: "beanie", threshold: 100, slot: "head" };
@@ -67,5 +73,26 @@ describe("wardrobeSlots", () => {
       { slot: HEAD, accessories: [BEANIE, CROWN] },
       { slot: FOREHEAD, accessories: [BOW, FLOWER] },
     ]);
+  });
+});
+
+describe("accessoriesCountText", () => {
+  it("counts the accessories unlocked", () => {
+    expect(accessoriesCountText(1)).toBe("1 accessoire");
+    expect(accessoriesCountText(3)).toBe("3 accessoires");
+  });
+});
+
+describe("hasNewAccessories", () => {
+  it("tells accessories unlocked since the wardrobe was last opened", () => {
+    expect(hasNewAccessories(2, 1)).toBe(true);
+    expect(hasNewAccessories(2, 2)).toBe(false);
+    // Locked again by a point undone: nothing new.
+    expect(hasNewAccessories(1, 2)).toBe(false);
+  });
+
+  it("tells any accessory when the wardrobe was never opened on this phone", () => {
+    expect(hasNewAccessories(1, null)).toBe(true);
+    expect(hasNewAccessories(0, null)).toBe(false);
   });
 });
