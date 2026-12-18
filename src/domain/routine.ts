@@ -136,3 +136,87 @@ export function routineSummary(routine: {
     pointsText(routine.points),
   ].join(" · ");
 }
+
+/** When a routine comes back and shows. */
+export type RoutineTiming = { days: number; startsMinutes: number; endsMinutes: number };
+
+/** The day of a date on the phone's clock, as the database keeps it: « 2026-12-18 ». */
+export function localDay(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Minutes since midnight on the phone's clock. */
+export function minutesOf(date: Date): number {
+  return date.getHours() * 60 + date.getMinutes();
+}
+
+/** True on a day the routine comes back, from its start until just before its end. */
+export function isShowing(routine: RoutineTiming, now: Date): boolean {
+  const minutes = minutesOf(now);
+  return (
+    hasDay(routine.days, weekDayOf(now)) &&
+    minutes >= routine.startsMinutes &&
+    minutes < routine.endsMinutes
+  );
+}
+
+/** The routines showing now, the one ending first on top. */
+export function showingRoutines<T extends RoutineTiming>(routines: readonly T[], now: Date): T[] {
+  return routines
+    .filter((routine) => isShowing(routine, now))
+    .sort((a, b) => a.endsMinutes - b.endsMinutes);
+}
+
+/**
+ * When the routines on screen next change: a start or an end later today, otherwise midnight,
+ * when another day may bring others. Null without routines.
+ */
+export function nextRoutineChange(routines: readonly RoutineTiming[], now: Date): Date | null {
+  if (routines.length === 0) return null;
+  const minutes = minutesOf(now);
+  const today = weekDayOf(now);
+  const later = routines
+    .filter((routine) => hasDay(routine.days, today))
+    .flatMap((routine) => [routine.startsMinutes, routine.endsMinutes])
+    .filter((time) => time > minutes);
+  const at = new Date(now);
+  if (later.length === 0) {
+    at.setHours(24, 0, 0, 0);
+    return at;
+  }
+  const next = Math.min(...later);
+  at.setHours(Math.floor(next / 60), next % 60, 0, 0);
+  return at;
+}
+
+/** « jusqu'à 21 h ». */
+export function untilText(endsMinutes: number): string {
+  return `jusqu'à ${timeLabel(endsMinutes)}`;
+}
+
+/** « 2 gestes faits sur 4 », as VoiceOver tells the progress. */
+export function doneText(done: number, total: number): string {
+  return `${done} ${done < 2 ? "geste fait" : "gestes faits"} sur ${total}`;
+}
+
+/** A gesture ticked on a day, as the database keeps it. */
+export type Tick = { routineId: string; day: string; taskIndex: number };
+
+/** The gestures of a routine ticked on a day, in order; ticks of gestures it lost are ignored. */
+export function tickedIndexes(
+  ticks: readonly Tick[],
+  routine: { id: string; tasks: readonly string[] },
+  day: string,
+): number[] {
+  const indexes = ticks
+    .filter((tick) => tick.routineId === routine.id && tick.day === day)
+    .map(({ taskIndex }) => taskIndex)
+    .filter((index) => index < routine.tasks.length);
+  return [...new Set(indexes)].sort((a, b) => a - b);
+}
+
+/** « Routine : 2/4 », on the home page. */
+export function routineProgressText(done: number, total: number): string {
+  return `Routine : ${done}/${total}`;
+}

@@ -11,8 +11,9 @@ const AFTER_END_MS = 50;
 /**
  * The current time, read again every few seconds, so a countdown moves on its own, and right after
  * `nextChange` (the next mission's end), so every phone shows a mission over at the same moment.
+ * `nextChange` may also be read from the current time (the next start or end of a routine).
  */
-export function useNow(nextChange: Date | null = null): Date {
+export function useNow(nextChange: Date | null | ((now: Date) => Date | null) = null): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), NOW_TICK_MS);
@@ -26,7 +27,7 @@ export function useNow(nextChange: Date | null = null): Date {
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
-  const next = nextChange?.getTime();
+  const next = (typeof nextChange === "function" ? nextChange(now) : nextChange)?.getTime();
   useEffect(() => {
     if (next === undefined) return;
     const timer = setTimeout(

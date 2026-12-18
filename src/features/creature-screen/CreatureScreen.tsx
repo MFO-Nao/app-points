@@ -40,7 +40,9 @@ import LaunchMissionSheet from "@/features/missions/LaunchMissionSheet";
 import MissionBubble from "@/features/missions/MissionBubble";
 import OtherMissions from "@/features/missions/OtherMissions";
 import { useChildMissions } from "@/features/missions/useChildMissions";
+import RoutineCard from "@/features/routines/RoutineCard";
 import RoutinesSheet from "@/features/routines/RoutinesSheet";
+import { useChildRoutines } from "@/features/routines/useChildRoutines";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { DATA_MESSAGES } from "@/features/messages/dataMessages";
 import { POINTS_GIVE_MESSAGES } from "@/features/points/pointsMessages";
@@ -73,6 +75,7 @@ export default function CreatureScreen({ child }: { child: Child }) {
   const { state, reload, give: givePoints, earned } = usePoints();
   const { dress } = useChildren();
   const missions = useChildMissions(child.id);
+  const routines = useChildRoutines(child.id);
   const [wardrobeError, setWardrobeError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [routinesOpen, setRoutinesOpen] = useState(false);
@@ -298,6 +301,19 @@ export default function CreatureScreen({ child }: { child: Child }) {
         </p>
       )}
       <OtherMissions missions={missions.others} now={missions.now} onShow={missions.show} />
+      {routines.shown.map(({ routine, ticked }) => (
+        <RoutineCard
+          key={routine.id}
+          routine={routine}
+          ticked={ticked}
+          onToggle={(index) => void routines.toggle(routine, index)}
+        />
+      ))}
+      {routines.error && (
+        <p role="alert" className="text-danger text-center font-bold">
+          {routines.error}
+        </p>
+      )}
       <section aria-label="Progression" className="flex w-full flex-col gap-2">
         <p className="flex items-baseline justify-between">
           <span className="text-2xl font-extrabold">{stage.label}</span>

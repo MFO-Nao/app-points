@@ -13,6 +13,14 @@ import { asleepOf } from "@/features/care/sleepsStore";
 import { missionsOf, useMissions } from "@/features/missions/MissionsContext";
 import { runningOf } from "@/features/missions/missionTimes";
 import { useNow } from "@/features/missions/useNow";
+import {
+  localDay,
+  nextRoutineChange,
+  routineProgressText,
+  showingRoutines,
+  tickedIndexes,
+} from "@/domain/routine";
+import { routinesOf, ticksOf, useRoutines } from "@/features/routines/RoutinesContext";
 import { totalOf, usePoints } from "@/features/points/PointsContext";
 import { DATA_MESSAGES } from "@/features/messages/dataMessages";
 import ChildCard from "./ChildCard";
@@ -27,7 +35,16 @@ export default function ChildrenScreen() {
   // The meals tell which creatures have a poop waiting: none while they are read.
   const meals = digestedMeals(useMeals().state);
   const sleeps = useSleeps().state;
-  const now = useNow();
+  // Routines are a bonus too: the one showing now, the soonest ending, with its progress.
+  const routines = useRoutines().state;
+  const allRoutines = routines.status === "ready" ? routines.routines : [];
+  const now = useNow((current) => nextRoutineChange(allRoutines, current));
+  const routineOf = (childId: string) => {
+    const [first] = showingRoutines(routinesOf(routines, childId), now);
+    if (!first) return null;
+    const done = tickedIndexes(ticksOf(routines), first, localDay(now)).length;
+    return routineProgressText(done, first.tasks.length);
+  };
 
   if (state.status === "loading" || points.state.status === "loading") {
     return <main className="flex-1" aria-busy="true" />;
@@ -74,6 +91,7 @@ export default function ChildrenScreen() {
                   child={child}
                   total={totalOf(totals, child.id)}
                   missions={runningOf(missionsOf(missions.state, child.id), now).length}
+                  routine={routineOf(child.id)}
                   asleep={asleepOf(sleeps, child.id)}
                   poop={
                     visiblePoops(meals, child.id, now, POOP_DELAY_MINUTES, MAX_VISIBLE_POOPS)

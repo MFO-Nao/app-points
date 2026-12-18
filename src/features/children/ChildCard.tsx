@@ -16,6 +16,8 @@ type ChildCardProps = {
   total: number;
   /** How many missions the child has running. */
   missions: number;
+  /** The routine showing now, with its progress (« Routine : 2/4 »), or none (US-45). */
+  routine?: string | null;
   /** A poop waits by the creature, to be cleaned (US-40). */
   poop?: boolean;
   /** The creature sleeps (US-41): a little moon. The home stays in day mode. */
@@ -58,6 +60,7 @@ export default function ChildCard({
   missions,
   poop = false,
   asleep = false,
+  routine = null,
 }: ChildCardProps) {
   const { stage, next, pointsToNext } = progressFor(total, STAGES);
   const gauge = giftGauge(total, STAGES, ACCESSORIES);
@@ -75,7 +78,7 @@ export default function ChildCard({
   return (
     <Link
       href={`/enfants/${child.id}`}
-      aria-label={`${child.firstName}, ${stage.label.toLowerCase()}, ${pointsText(total)}. ${remaining}${running ? `. ${running}` : ""}${poopWaits ? ". Un caca à nettoyer" : ""}${sleeps ? ". Dort" : ""}`}
+      aria-label={`${child.firstName}, ${stage.label.toLowerCase()}, ${pointsText(total)}. ${remaining}${running ? `. ${running}` : ""}${routine ? `. ${routine}` : ""}${poopWaits ? ". Un caca à nettoyer" : ""}${sleeps ? ". Dort" : ""}`}
       className="bg-surface relative flex min-h-11 flex-col items-center gap-1 rounded-3xl px-3 pt-3 pb-4 active:scale-[0.98]"
     >
       {(poopWaits || sleeps) && (
@@ -117,6 +120,14 @@ export default function ChildCard({
           data-testid="missions-running"
         >
           {running}
+        </span>
+      )}
+      {routine && (
+        <span
+          className="border-foreground/30 mt-1 rounded-full border-2 px-3 py-0.5 text-xs font-bold"
+          data-testid="routine-progress"
+        >
+          {routine}
         </span>
       )}
     </Link>

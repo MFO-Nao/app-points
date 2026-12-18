@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   areRoutineTasks,
+  routineProgressText,
+  tickedIndexes,
+  doneText,
+  isShowing,
+  localDay,
+  minutesOf,
+  nextRoutineChange,
+  showingRoutines,
+  untilText,
   gesturesText,
   routineSummary,
   daysLabel,
@@ -107,5 +116,73 @@ describe("routine summary", () => {
     expect(
       routineSummary({ days: 1, startsMinutes: 480, endsMinutes: 495, tasks: ["a"], points: 1 }),
     ).toBe("Le lundi · 8 h – 8 h 15 · 1 geste · 1 point");
+  });
+});
+
+describe("routine on the clock", () => {
+  // Friday 18 December 2026, on the phone's clock.
+  const at = (hours: number, minutes = 0, date = 18) => new Date(2026, 11, date, hours, minutes);
+  const evening = { days: EVERY_DAY, startsMinutes: 1140, endsMinutes: 1260 };
+  const weekEnd = { days: (1 << 5) | (1 << 6), startsMinutes: 480, endsMinutes: 540 };
+
+  it("names the phone's day", () => {
+    expect(localDay(at(23, 59))).toBe("2026-12-18");
+    expect(localDay(new Date(2026, 0, 5))).toBe("2026-01-05");
+    expect(minutesOf(at(19, 15))).toBe(1155);
+  });
+
+  it("shows a routine from its start until just before its end, on its days", () => {
+    expect(isShowing(evening, at(18, 59))).toBe(false);
+    expect(isShowing(evening, at(19))).toBe(true);
+    expect(isShowing(evening, at(20, 59))).toBe(true);
+    expect(isShowing(evening, at(21))).toBe(false);
+    // Friday is not a day of the week-end routine; Saturday is.
+    expect(isShowing(weekEnd, at(8, 30))).toBe(false);
+    expect(isShowing(weekEnd, at(8, 30, 19))).toBe(true);
+  });
+
+  it("stacks the routines showing, the one ending first on top", () => {
+    const late = { ...evening, endsMinutes: 1320, name: "late" };
+    const soon = { ...evening, name: "soon" };
+    expect(
+      showingRoutines([late, soon, weekEnd], at(20)).map(({ endsMinutes }) => endsMinutes),
+    ).toEqual([1260, 1320]);
+    expect(showingRoutines([late, soon], at(10))).toEqual([]);
+  });
+
+  it("knows when the routines on screen next change", () => {
+    expect(nextRoutineChange([], at(10))).toBeNull();
+    expect(nextRoutineChange([evening, weekEnd], at(10))).toEqual(at(19));
+    expect(nextRoutineChange([evening], at(19, 30))).toEqual(at(21));
+    // Nothing more today: at midnight, another day begins.
+    expect(nextRoutineChange([evening], at(21))).toEqual(new Date(2026, 11, 19));
+    expect(nextRoutineChange([weekEnd], at(7))).toEqual(new Date(2026, 11, 19));
+  });
+
+  it("tells the end and the progress", () => {
+    expect(untilText(1260)).toBe("jusqu'à 21 h");
+    expect(doneText(0, 4)).toBe("0 geste fait sur 4");
+    expect(doneText(2, 4)).toBe("2 gestes faits sur 4");
+  });
+});
+
+describe("routine ticks", () => {
+  const routine = { id: "r", tasks: ["Dents", "Pyjama", "Livre"] };
+  const tick = (taskIndex: number, day = "2026-12-18", routineId = "r") => ({
+    routineId,
+    day,
+    taskIndex,
+  });
+
+  it("reads the gestures ticked today, once each, in order, for this routine only", () => {
+    expect(
+      tickedIndexes(
+        [tick(2), tick(0), tick(0), tick(1, "2026-12-17"), tick(1, "2026-12-18", "other"), tick(5)],
+        routine,
+        "2026-12-18",
+      ),
+    ).toEqual([0, 2]);
+    expect(tickedIndexes([], routine, "2026-12-18")).toEqual([]);
+    expect(routineProgressText(2, 4)).toBe("Routine : 2/4");
   });
 });

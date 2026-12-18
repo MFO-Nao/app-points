@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { fail, ok, type Result } from "@/data/result";
-import type { Routine, RoutineDraft, RoutinesChange, SaveFailure } from "@/data/routinesRepository";
+import type {
+  Routine,
+  RoutineDraft,
+  RoutineTick,
+  RoutinesChange,
+  SaveFailure,
+  TickFailure,
+} from "@/data/routinesRepository";
 import { deferred, fakeClock, settle } from "@/features/sync/testing";
 import { createRoutinesStore, REFRESH_DELAY_MS } from "./routinesStore";
 
@@ -22,6 +29,8 @@ const routine = (id: string, name = DRAFT.name): Routine => ({
   tasksChangedAt: "2026-12-18T10:00:00.000Z",
 });
 
+const TICK: RoutineTick = { routineId: "a", day: "2026-12-18", taskIndex: 0 };
+
 function setup() {
   const reads: ReturnType<typeof deferred<Result<Routine[]>>>[] = [];
   let onChange: (change: RoutinesChange) => void = () => {};
@@ -37,6 +46,9 @@ function setup() {
       ok(routine(id, "Le soir")),
     ),
     deleteRoutine: vi.fn(async (): Promise<Result<void>> => ok(undefined)),
+    listTicks: vi.fn(async (): Promise<Result<RoutineTick[]>> => ok([])),
+    tick: vi.fn(async (): Promise<Result<void, TickFailure>> => ok(undefined)),
+    untick: vi.fn(async (): Promise<Result<void>> => ok(undefined)),
     watchRoutines: vi.fn((_familyId: string, listener: (change: RoutinesChange) => void) => {
       onChange = listener;
       return stopWatching;
@@ -151,6 +163,55 @@ describe("routinesStore", () => {
 
     const fresh = setup();
     await fresh.store.add(LEA, DRAFT);
+    await fresh.store.tick(TICK);
     expect(fresh.store.getState()).toEqual({ status: "loading" });
+  });
+
+  it("tells a failed read of the ticks", async () => {
+    const { store, reads, repository } = setup();
+    repository.listTicks.mockResolvedValueOnce(fail("network"));
+    void store.load(false);
+    await settle();
+    reads[0].resolve(ok([routine("a")]));
+    await settle();
+    expect(store.getState()).toEqual({ status: "failed", reason: "network" });
+  });
+
+  it("ticks a gesture at once, and unticks it again when it could not be saved", async () => {
+    const { store, repository } = await loaded([routine("a")]);
+    const ticks = () => {
+      const state = store.getState();
+      return state.status === "ready" ? state.ticks : null;
+    };
+    let answer: (result: Result<void, TickFailure>) => void = () => {};
+    repository.tick.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const ticking = store.tick(TICK);
+    expect(ticks()).toEqual([TICK]);
+    answer(ok(undefined));
+    expect(await ticking).toEqual(ok(undefined));
+    // Ticked twice (a quick double tap): kept once.
+    await store.tick(TICK);
+    expect(ticks()).toEqual([TICK]);
+
+    repository.untick.mockResolvedValueOnce(fail("network"));
+    expect(await store.untick(TICK)).toEqual(fail("network"));
+    expect(ticks()).toEqual([TICK]);
+    await store.untick(TICK);
+    expect(ticks()).toEqual([]);
+
+    repository.tick.mockResolvedValueOnce(fail("network"));
+    expect(await store.tick(TICK)).toEqual(fail("network"));
+    expect(ticks()).toEqual([]);
+    expect(repository.listRoutines).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads again when the gesture is gone on the other phone", async () => {
+    const { store, repository, reads } = await loaded([routine("a")]);
+    repository.tick.mockResolvedValueOnce(fail("gone"));
+    const ticking = store.tick(TICK);
+    await settle();
+    reads[1].resolve(ok([]));
+    expect(await ticking).toEqual(fail("gone"));
+    expect(names(store.getState())).toEqual([]);
   });
 });
