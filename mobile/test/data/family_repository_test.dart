@@ -157,6 +157,12 @@ void main() {
     expect(requests, hasLength(1));
   });
 
+  test('an answer whose id is not a family id is not found either', () async {
+    final (:repository, :requests) = setUp_((request) => json(request, 200, {'id': 'family-1'}));
+    expect((await repository.createFamily() as Failed).failure, FamilyFailure.notFound);
+    expect(requests, hasLength(1));
+  });
+
   test('a full family, or no answer, is told apart', () async {
     final (:repository, requests: _) = setUp_(
       (request) => json(request, 400, {'code': 'P0001', 'message': 'family_full'}),

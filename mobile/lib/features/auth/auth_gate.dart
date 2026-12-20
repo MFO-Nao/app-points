@@ -12,6 +12,11 @@ class AuthGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Signed out from anywhere (another phone deleted the account, the session expired): close the
+    // pages opened over the app, so the sign-in screen shows.
+    ref.listen(sessionProvider, (_, next) {
+      if (next.value is! SignedIn) Navigator.of(context).popUntil((route) => route.isFirst);
+    });
     return switch (ref.watch(sessionProvider).value) {
       null || SessionLoading() => const Scaffold(
         body: Center(child: CircularProgressIndicator(semanticsLabel: 'Chargement')),

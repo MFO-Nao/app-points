@@ -98,7 +98,7 @@ class SupabaseFamilyRepository implements FamilyRepository {
       _attempt(() async {
         final joined = await _client.rpc<Object?>(function, params: params);
         // An unknown code answers an empty family rather than an error (abuse_limits migration).
-        if (joined case {'id': final String _}) {
+        if (joined case {'id': final String id} when _uuid.hasMatch(id)) {
           return switch (await loadMyFamily()) {
             Ok(value: final Family family) => Ok(family),
             Ok() => const Failed(FamilyFailure.unknown),

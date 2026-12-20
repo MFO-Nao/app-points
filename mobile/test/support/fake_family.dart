@@ -16,6 +16,9 @@ class FakeFamilyRepository implements FamilyRepository {
   /// The failure the next request returns, once.
   FamilyFailure? next;
 
+  /// The failure the next read of the family returns, once, whatever [next] says.
+  FamilyFailure? nextRead;
+
   /// Held until completed, to see the screen while it waits.
   Completer<void>? hold;
 
@@ -31,6 +34,9 @@ class FakeFamilyRepository implements FamilyRepository {
   @override
   Future<FamilyResult<Family?>> loadMyFamily() {
     loads++;
+    final failure = nextRead;
+    nextRead = null;
+    if (failure != null) return Future.value(Failed(failure));
     return _answer(() => family);
   }
 

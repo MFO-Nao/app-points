@@ -57,6 +57,20 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
     }
   }
 
+  /// Creates the family. When an earlier touch created it but its answer was lost, the server says
+  /// the parent is already in a family: read that family and show its code, as the web app does.
+  Future<FamilyResult<Family>> _create(FamilyRepository repository) async {
+    final result = await repository.createFamily();
+    if (result case Failed(failure: FamilyFailure.alreadyInFamily)) {
+      return switch (await repository.loadMyFamily()) {
+        Ok(value: final Family family) => Ok(family),
+        Ok() => const Failed(FamilyFailure.unknown),
+        Failed(:final failure) => Failed(failure),
+      };
+    }
+    return result;
+  }
+
   void _goTo(_Step step) => setState(() {
     _step = step;
     _error = null;
@@ -115,7 +129,9 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
                       const SizedBox(height: 16),
                       PrimaryButton(
                         label: _busy ? 'Création…' : 'Créer notre famille',
-                        onPressed: _busy ? null : () => _run(repository.createFamily, create: true),
+                        onPressed: _busy
+                            ? null
+                            : () => _run(() => _create(repository), create: true),
                       ),
                       const SizedBox(height: 12),
                       SecondaryButton(

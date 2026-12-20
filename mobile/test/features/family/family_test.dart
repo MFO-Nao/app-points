@@ -34,6 +34,41 @@ void main() {
     expect(find.text("Donne ce code à l'autre parent pour qu'il rejoigne la famille."), findsOne);
   });
 
+  testWidgets('a family created by a touch whose answer was lost is shown, not refused', (
+    tester,
+  ) async {
+    final (auth: _, :family) = await openApp(
+      tester,
+      auth: signedIn(),
+      family: FakeFamilyRepository(),
+    );
+    // The server created it, but the app never heard back.
+    family
+      ..family = aFamily
+      ..next = FamilyFailure.alreadyInFamily;
+    await tap(tester, 'Créer notre famille');
+    expect(find.text('Ta famille est créée'), findsOneWidget);
+    expect(find.text('ABC234'), findsOneWidget);
+    expect(find.text("Tu fais déjà partie d'une famille."), findsNothing);
+  });
+
+  testWidgets('when that family cannot be read back, the screen says why', (tester) async {
+    final (auth: _, :family) = await openApp(
+      tester,
+      auth: signedIn(),
+      family: FakeFamilyRepository(),
+    );
+    family.next = FamilyFailure.alreadyInFamily;
+    family.nextRead = FamilyFailure.network;
+    await tap(tester, 'Créer notre famille');
+    expect(find.text('Pas de connexion. Vérifie le réseau et réessaie.'), findsOneWidget);
+
+    // Already in a family, yet none to read: an unknown failure.
+    family.next = FamilyFailure.alreadyInFamily;
+    await tap(tester, 'Créer notre famille');
+    expect(find.text('Un problème est survenu. Réessaie dans un instant.'), findsOneWidget);
+  });
+
   testWidgets("a parent joins the other parent's family with its code", (tester) async {
     await openApp(tester, auth: signedIn(), family: FakeFamilyRepository());
     await askToJoin(tester, ' xyz-789 ');
@@ -126,6 +161,19 @@ void main() {
     expect(button('Code copié'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     expect(button('Copier le code'), findsOneWidget);
+  });
+
+  testWidgets('a session lost while the settings are open goes back to the sign-in screen', (
+    tester,
+  ) async {
+    final (:auth, family: _) = await openApp(tester, auth: signedIn());
+    await openSettings(tester);
+    // Signed out from elsewhere: the account was deleted from the other phone.
+    await auth.signOut();
+    await tester.pumpAndSettle();
+    expect(button('Recevoir un code par e-mail'), findsOneWidget);
+    expect(find.text('Réglages'), findsNothing);
+    expect(find.text('ABC234'), findsNothing);
   });
 
   testWidgets('another parent signing in on this phone reads their own family', (tester) async {
