@@ -38,6 +38,8 @@ npm run check:config  # types, tests et e2e avec d'autres valeurs de jeu
 npx supabase migration new <nom>
 ```
 
+App native Flutter (`mobile/`, ADR 0034) : commandes dans `mobile/README.md` (`dart format`, `flutter analyze --fatal-infos`, `flutter test --coverage`, `tool/check_coverage.dart`, `scripts/game-json.mjs --check`). La CI les lance aussi, et construit l'app Android et l'app iOS (sur macOS).
+
 Une story n'est terminée que si lint, typecheck, test, test:e2e, build et check:config passent. La CI (`.github/workflows/ci.yml`) les lance sur chaque PR et bloque la fusion si l'une échoue.
 
 Hook pre-commit : refuse un `game.ts` aux valeurs de test, formate, vérifie les types. Jamais de `--no-verify`.
@@ -54,6 +56,7 @@ src/features/    #   par fonctionnalité (give-points/, history/…)
 src/components/  #   creature/, ui/ (boutons, feuilles, jauges), brand/
 src/config/      # game.ts (valeurs de jeu), theme.ts (miroir dans globals.css), security.ts
 e2e/  scripts/  supabase/migrations/ (RLS incluse)  supabase/tests/ (PGlite)
+mobile/          # app native Flutter : lib/domain, lib/data (seul accès à Supabase), lib/features, lib/components, lib/config/game.dart (miroir de game.ts)
 docs/adr/        # décisions, index README.md ; docs/reference/ : maquettes
 public/          # vide : manifeste et icônes générés par code (ADR 0002)
 ```
