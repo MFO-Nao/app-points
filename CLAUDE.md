@@ -58,7 +58,7 @@ docs/adr/        # décisions, index README.md ; docs/reference/ : maquettes
 public/          # vide : manifeste et icônes générés par code (ADR 0002)
 ```
 
-Détail des fonctionnalités dans les ADR (index : `docs/adr/README.md`) : créature et espèces 0003, 0016, 0017 (`/demo/creature`) ; accessoires, garde-robe et cadeaux sur la jauge 0012, 0013, 0029 ; sons 0014 ; connexion et famille 0006, 0007 ; enfants 0008 ; points, synchronisation et historique 0009, 0010, 0011, 0018, 0025 ; effacement 0019 ; sécurité et limites 0020, 0021 ; missions 0027 ; soins (repas, cacas, sommeil) 0028, et leurs points 0030 ; routines 0032 ; écran de la créature (barre fixe, « ＋ », garde-robe en feuille, scène, « Maintenant ») 0033.
+Détail des fonctionnalités dans les ADR (index : `docs/adr/README.md`) : créature et espèces 0003, 0016, 0017 (`/demo/creature`) ; accessoires, garde-robe et cadeaux sur la jauge 0012, 0013, 0029 ; sons 0014 ; connexion et famille 0006, 0007 ; enfants 0008 ; points, synchronisation et historique 0009, 0010, 0011, 0018, 0025 ; effacement 0019 ; sécurité et limites 0020, 0021 ; missions 0027 ; soins (repas, cacas, sommeil) 0028, et leurs points 0030 ; routines 0032 ; écran de la créature (barre fixe, « ＋ », garde-robe en feuille, scène, « Maintenant ») 0033 ; refonte native en Flutter (`mobile/`, itérations 18 à 28) 0034, et sa connexion Apple et Google 0035.
 
 ## Conventions
 
