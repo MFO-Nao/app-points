@@ -99,6 +99,10 @@ void main() {
       expect(failureOf(const AuthException('')), AuthFailure.network);
       expect(failureOf(const AuthException('', statusCode: '0')), AuthFailure.network);
       expect(failureOf(const AuthException('', statusCode: '500')), AuthFailure.unknown);
+      expect(
+        failureOf(const AuthException('', statusCode: '422', code: 'identity_already_exists')),
+        AuthFailure.alreadyLinked,
+      );
     });
 
     test('anything else never got an answer', () {
@@ -206,6 +210,52 @@ void main() {
     expect(server.body(0), containsPair('provider', 'google'));
   });
 
+  test(
+    'linking Google sends its ID token for the signed-in account, which Google then opens',
+    () async {
+      final (:repository, :server, google: _) = setUp_(
+        answer: (request) => json(200, {
+          ...session('parent@example.com'),
+          'user': {
+            ...(session('parent@example.com')['user']! as Map<String, Object>),
+            'identities': [
+              for (final provider in ['email', 'google'])
+                {
+                  'id': provider,
+                  'identity_id': '$provider-identity',
+                  'user_id': '00000000-0000-0000-0000-000000000001',
+                  'provider': provider,
+                  'identity_data': <String, Object>{},
+                },
+            ],
+          },
+        }),
+      );
+      await repository.verifyCode('parent@example.com', '123456');
+      final states = <SessionState>[];
+      final listening = repository.states().listen(states.add);
+
+      expect(await repository.linkGoogle(), isA<Ok<void, AuthFailure>>());
+      final request = server.requests.last;
+      expect(request.url.queryParameters['grant_type'], 'id_token');
+      expect(request.headers['Authorization'], 'Bearer access');
+      expect(server.body(1), containsPair('link_identity', true));
+      expect(server.body(1), containsPair('id_token', 'google-id-token'));
+      await pumpEventQueue();
+      expect(states.last, const SignedIn('parent@example.com', google: true));
+      await listening.cancel();
+    },
+  );
+
+  test('a Google account that opens another account cannot be linked', () async {
+    final (:repository, :server, google: _) = setUp_(
+      answer: (_) =>
+          json(422, {'error_code': 'identity_already_exists', 'msg': 'Identity is already linked'}),
+    );
+    expect((await repository.linkGoogle() as Failed).failure, AuthFailure.alreadyLinked);
+    expect(server.requests, hasLength(1));
+  });
+
   test('closing the Google window, or Google failing, sends nothing', () async {
     final (:repository, :server, :google) = setUp_(googleFailure: GoogleTokenFailure.canceled);
     expect((await repository.signInWithGoogle() as Failed).failure, AuthFailure.canceled);
@@ -221,6 +271,7 @@ void main() {
     expect(await repository.sendCode('parent@example.com'), isA<Failed<void, AuthFailure>>());
     expect(await repository.verifyCode('a@b.c', '123456'), isA<Failed<void, AuthFailure>>());
     expect(await repository.signInWithGoogle(), isA<Failed<void, AuthFailure>>());
+    expect(await repository.linkGoogle(), isA<Failed<void, AuthFailure>>());
     await repository.signOut();
   });
 }

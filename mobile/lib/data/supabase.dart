@@ -14,6 +14,10 @@ const _anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 /// Whether the app was built with a Supabase project.
 bool get supabaseConfigured => _url.isNotEmpty && _anonKey.isNotEmpty;
 
+/// No silent retries: a read that fails says « Pas de connexion » within 15 s, and the parent
+/// retries with « Réessayer ». PostgREST would otherwise try 4 times, a minute without an answer.
+const postgrestOptions = PostgrestClientOptions(retryEnabled: false);
+
 /// Opens the Supabase client once, before the app starts. The session is kept on the phone and
 /// refreshed by itself; a request gives up after 15 s.
 Future<void> initSupabase() async {
@@ -22,6 +26,7 @@ Future<void> initSupabase() async {
     url: _url,
     publishableKey: _anonKey,
     httpClient: TimeoutClient(http.Client()),
+    postgrestOptions: postgrestOptions,
   );
 }
 
