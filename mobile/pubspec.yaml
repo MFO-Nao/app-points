@@ -19,6 +19,8 @@ dependencies:
   flutter_riverpod: ^3.5.0
   # Sign-in, database and Realtime, used from lib/data only.
   supabase_flutter: ^2.18.5
+  google_sign_in: ^7.2.0
+  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:
