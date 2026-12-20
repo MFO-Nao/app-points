@@ -28,7 +28,7 @@ svg{width:100%;display:block}
 @media (max-width:700px){.tracks,.pair{grid-template-columns:1fr}.row{flex-wrap:wrap}.row figure{flex:1 1 30%}}
 </style></head><body>
 <h1>Atelier de la créature native</h1>
-<p class="lead">Maquettes de la US-54, à regarder ensemble avant de dessiner la créature en Flutter (US-55). Les trois espèces, les cinq stades, les œufs et les six palettes de <code>game.ts</code>, en deux pistes. Les mêmes silhouettes dans les deux : seule la finition change.</p>
+<p class="lead"><b>Piste retenue : B (ADR 0036).</b> Maquettes de la US-54, regardées ensemble avant de dessiner la créature en Flutter (US-55). Les trois espèces, les cinq stades, les œufs et les six palettes de <code>game.ts</code>, en deux pistes. Les mêmes silhouettes dans les deux : seule la finition change.</p>
 
 <div class="tracks">
   <section class="track">
@@ -59,8 +59,8 @@ svg{width:100%;display:block}
 
 <div class="switch" role="group" aria-label="Piste montrée en détail">
   <span><b>Toutes les maquettes :</b></span>
-  <button type="button" data-track="A" aria-pressed="true">Piste A · Fidèle</button>
-  <button type="button" data-track="B" aria-pressed="false">Piste B · Plus riche</button>
+  <button type="button" data-track="A" aria-pressed="false">Piste A · Fidèle</button>
+  <button type="button" data-track="B" aria-pressed="true">Piste B · Plus riche</button>
 </div>
 <div id="out"></div>
 
@@ -356,6 +356,6 @@ function render(t) {
   for (const b of document.querySelectorAll("[data-track]")) b.setAttribute("aria-pressed", String(b.dataset.track === t));
 }
 for (const b of document.querySelectorAll("[data-track]")) b.addEventListener("click", () => render(b.dataset.track));
-render(new URLSearchParams(location.search).get("piste") === "B" ? "B" : "A");
+render(new URLSearchParams(location.search).get("piste") === "A" ? "A" : "B");
 </script>
 </body></html>

@@ -39,3 +39,4 @@ Une note courte par décision structurante. Une décision remplacée reste list�
 | [0033](0033-creature-screen-layout.md)  | Un écran de créature rangé : barre fixe, « ＋ », garde-robe en feuille, scène, « Maintenant »        |
 | [0034](0034-flutter-rewrite.md)         | Une application native en Flutter dans `mobile/`, même base Supabase, app web gelée                  |
 | [0035](0035-native-sign-in.md)          | App native : connexion avec Apple ou Google, code par e-mail en secours, liaison des comptes         |
+| [0036](0036-native-creature-design.md)  | Dessin de la créature native : silhouettes du web, ombres doubles, autocollant blanc, yeux colorés   |
