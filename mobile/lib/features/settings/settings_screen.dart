@@ -8,6 +8,7 @@ import '../../data/auth_repository.dart';
 import '../../data/family_repository.dart';
 import '../../data/result.dart';
 import '../auth/auth_messages.dart';
+import '../demo/creature_demo_screen.dart';
 import '../family/family_code_card.dart';
 
 /// The parent's settings: the family code, the accounts that open this account, signing out.
@@ -95,6 +96,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             if (_error != null) ...[const SizedBox(height: 12), ErrorText(_error!)],
             const SizedBox(height: 32),
             SecondaryButton(label: 'Se déconnecter', onPressed: _signOut),
+            const SizedBox(height: 16),
+            const CreatureDemoLink(),
           ],
         ),
       ),
