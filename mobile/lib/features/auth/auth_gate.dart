@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/auth_repository.dart';
+import '../demo/creature_demo_screen.dart';
 import '../family/family_gate.dart';
 import '../home/home_screen.dart';
 import 'sign_in_screen.dart';
@@ -33,9 +34,17 @@ class AuthGate extends ConsumerWidget {
         body: Center(
           child: Padding(
             padding: EdgeInsets.all(24),
-            child: Text(
-              "Cette version de l'app n'est reliée à aucun serveur : la connexion est impossible.",
-              textAlign: TextAlign.center,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  "Cette version de l'app n'est reliée à aucun serveur : la connexion est impossible.",
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: 16),
+                // Builds without a server still show the creatures (US-55).
+                CreatureDemoLink(),
+              ],
             ),
           ),
         ),

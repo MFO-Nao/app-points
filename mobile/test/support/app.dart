@@ -39,6 +39,7 @@ Finder button(String label) => find.ancestor(
 
 Future<void> tap(WidgetTester tester, String label) async {
   await tester.ensureVisible(button(label));
+  await tester.pumpAndSettle();
   await tester.tap(button(label));
   await tester.pumpAndSettle();
 }
