@@ -995,7 +995,7 @@ Règles de la refonte :
 En tant que développeur, je veux une application Flutter prête à grandir, afin de construire chaque brique sur un socle vérifié.
 
 - `mobile/` contient un projet Flutter « Éclo » (Android et iOS), avec le nom, l'icône provisoire et la couleur de fond de l'app web.
-- Trois dossiers : `lib/domain/` (Dart pur), `lib/data/` (seul accès à Supabase) et `lib/features/` et `lib/components/` (interface). Une règle d'analyse refuse un import qui franchit une frontière.
+- Trois dossiers : `lib/domain/` (Dart pur), `lib/data/` (seul accès à Supabase) et `lib/features/` et `lib/components/` (interface). Un test d'architecture refuse un import qui franchit une frontière.
 - Riverpod pour l'état ; `supabase_flutter` configuré avec l'URL et la clé `anon`, passées à la compilation, jamais dans le dépôt.
 - `lib/config/game.dart` reprend les valeurs de `src/config/game.ts`, et un test compare les deux fichiers.
 - La CI lance, sur chaque PR qui touche `mobile/` : format, analyse, tests avec couverture, build Android, build iOS sur macOS. Elle bloque la fusion si l'une échoue.
