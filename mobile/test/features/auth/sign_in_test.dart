@@ -1,36 +1,12 @@
 import 'dart:async';
 
-import 'package:eclo/app.dart';
 import 'package:eclo/data/auth_repository.dart';
 import 'package:eclo/features/auth/auth_messages.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/app.dart';
 import '../../support/fake_auth.dart';
-
-Future<FakeAuthRepository> openApp(WidgetTester tester, {FakeAuthRepository? auth}) async {
-  final fake = auth ?? FakeAuthRepository();
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(fake)],
-      child: const EcloApp(),
-    ),
-  );
-  await tester.pumpAndSettle();
-  return fake;
-}
-
-Finder button(String label) => find.ancestor(
-  of: find.text(label),
-  matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
-);
-
-Future<void> tap(WidgetTester tester, String label) async {
-  await tester.ensureVisible(button(label));
-  await tester.tap(button(label));
-  await tester.pumpAndSettle();
-}
 
 Future<void> askCode(WidgetTester tester, [String email = ' Parent@Example.com ']) async {
   await tap(tester, 'Recevoir un code par e-mail');
@@ -58,20 +34,20 @@ void main() {
   });
 
   testWidgets('a parent signs in with the code received by e-mail', (tester) async {
-    final auth = await openApp(tester);
+    final (:auth, family: _) = await openApp(tester);
     await askCode(tester);
     expect(auth.sent, [' Parent@Example.com ']);
     expect(find.text('Un code à 6 chiffres a été envoyé à Parent@Example.com.'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '123 456');
     await tap(tester, 'Se connecter');
-    expect(find.text('Connecté avec parent@example.com'), findsOneWidget);
+    await expectSignedIn(tester, 'parent@example.com');
   });
 
   testWidgets('a wrong address or a wrong code says so, and lets the parent try again', (
     tester,
   ) async {
-    final auth = await openApp(tester);
+    final (:auth, family: _) = await openApp(tester);
     auth.next = AuthFailure.invalidEmail;
     await askCode(tester, 'parent');
     expect(find.text('Cette adresse e-mail ne semble pas valide.'), findsOneWidget);
@@ -91,11 +67,11 @@ void main() {
     expect(find.textContaining('Ce code est faux'), findsNothing);
     await tester.enterText(find.byType(TextField), '123456');
     await tap(tester, 'Se connecter');
-    expect(find.text('Connecté avec parent@example.com'), findsOneWidget);
+    await expectSignedIn(tester, 'parent@example.com');
   });
 
   testWidgets('too many requests, or no network, are explained', (tester) async {
-    final auth = await openApp(tester);
+    final (:auth, family: _) = await openApp(tester);
     auth.next = AuthFailure.rateLimited;
     await askCode(tester);
     expect(
@@ -111,7 +87,7 @@ void main() {
   });
 
   testWidgets('the buttons wait while a request is on its way', (tester) async {
-    final auth = await openApp(tester);
+    final (:auth, family: _) = await openApp(tester);
     auth.hold = Completer<void>();
     await tap(tester, 'Recevoir un code par e-mail');
     await tester.enterText(find.byType(TextField), 'parent@example.com');
@@ -147,7 +123,7 @@ void main() {
   testWidgets('a parent signs in with Google; closing the Google window says nothing', (
     tester,
   ) async {
-    final auth = await openApp(tester);
+    final (:auth, family: _) = await openApp(tester);
     auth.next = AuthFailure.canceled;
     await tap(tester, 'Se connecter avec Google');
     expect(button('Se connecter avec Google'), findsOneWidget);
@@ -156,12 +132,13 @@ void main() {
     }
 
     await tap(tester, 'Se connecter avec Google');
-    expect(find.text('Connecté avec parent@gmail.test'), findsOneWidget);
+    await expectSignedIn(tester, 'parent@gmail.test');
   });
 
   testWidgets('« Se déconnecter » goes back to the sign-in screen', (tester) async {
     await openApp(tester, auth: FakeAuthRepository(initial: const SignedIn('parent@example.com')));
-    expect(find.text('Connecté avec parent@example.com'), findsOneWidget);
+    await expectSignedIn(tester, 'parent@example.com');
+    await openSettings(tester);
     await tap(tester, 'Se déconnecter');
     expect(button('Recevoir un code par e-mail'), findsOneWidget);
   });

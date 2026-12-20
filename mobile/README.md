@@ -35,7 +35,7 @@ Sur un téléphone Android branché en USB (options pour les développeurs, déb
    ```
 
    L'APK de la CI est signé par une autre clé, qui change à chaque build : la connexion Google se teste avec `flutter run`, jusqu'à la clé de publication (US-67).
-4. Dans Supabase, Authentication, Sign In / Providers, **Google** : l'activer, avec l'ID et le secret du client Web.
+4. Dans Supabase, Authentication, Sign In / Providers, **Google** : l'activer, avec l'ID et le secret du client Web. Pour lier Google à un compte existant (réglages de l'app), activer aussi **Allow manual linking**, dans la même page.
 5. Dans `env.json`, `GOOGLE_WEB_CLIENT_ID` reçoit l'ID du client Web. `GOOGLE_IOS_CLIENT_ID` attend le client iOS (US-66) : sans lui, l'iPhone ne propose que le code par e-mail.
 
 Sans `GOOGLE_WEB_CLIENT_ID`, le bouton Google n'apparaît pas.

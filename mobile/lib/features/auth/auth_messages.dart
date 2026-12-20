@@ -8,6 +8,7 @@ String? authMessage(AuthFailure failure) => switch (failure) {
   AuthFailure.rateLimited =>
     "Trop de demandes d'affilée. Attends quelques minutes avant de réessayer.",
   AuthFailure.canceled => null,
+  AuthFailure.alreadyLinked => 'Ce compte Google ouvre déjà un autre compte Éclo.',
   AuthFailure.network => 'Pas de connexion. Vérifie le réseau et réessaie.',
   AuthFailure.unknown => 'Un problème est survenu. Réessaie dans un instant.',
 };

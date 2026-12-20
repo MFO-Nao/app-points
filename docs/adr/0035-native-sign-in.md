@@ -14,6 +14,7 @@ L'app web connecte les parents par un code à 6 chiffres reçu par e-mail (ADR 0
   - « Se connecter avec Google », sur Android et sur iPhone (`google_sign_in`, puis `signInWithIdToken`) ;
   - le code à 6 chiffres par e-mail, en secours, comme sur l'app web, qui ne change pas.
 - **Lier un compte existant.** Un parent déjà connecté (par e-mail) lie Apple ou Google à son compte dans les réglages (`linkIdentity`). Ensuite, il se connecte avec Apple ou Google et retrouve sa famille, ses enfants et ses points. Sans cette liaison, « Masquer mon adresse e-mail » d'Apple donnerait une adresse relais, et Supabase créerait un nouveau compte, vide.
+- **La liaison passe par le jeton de Google** (`linkIdentityWithIdToken`), comme la connexion. Elle demande « Allow manual linking » dans Supabase. Un compte Google qui ouvre déjà un autre compte Éclo ne se lie pas : l'app le dit. Un compte Google dont l'adresse vérifiée est celle d'un compte e-mail existant l'ouvre directement : Supabase lie seul deux identités à la même adresse.
 - **Le code famille ne change pas** : il sert à rejoindre la famille de l'autre parent, quelle que soit la façon de se connecter.
 - **Supabase vérifie le jeton de Google** : il doit être émis pour l'un des identifiants clients déclarés dans Supabase. Pas de nonce : `google_sign_in` 7 ne le renouvelle pas à chaque connexion, et Supabase l'accepte absent.
 - **Le bouton Google n'apparaît que si l'app connaît ses identifiants clients** (passés à la compilation, comme l'URL de Supabase) : sur iPhone, il attend la US-66.
