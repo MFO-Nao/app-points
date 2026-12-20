@@ -19,7 +19,9 @@ dependencies:
   flutter_riverpod: ^3.5.0
   # Sign-in, database and Realtime, used from lib/data only.
   supabase_flutter: ^2.18.5
+  # The phone's Google account, for « Se connecter avec Google » (ADR 0035); lib/data only.
   google_sign_in: ^7.2.0
+  # Already used by Supabase: its client, wrapped to give up after 15 s; lib/data only.
   http: ^1.7.0
 
 dev_dependencies:

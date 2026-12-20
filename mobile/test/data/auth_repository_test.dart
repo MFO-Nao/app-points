@@ -29,6 +29,7 @@ class FakeGoogle implements GoogleIdTokens {
 
   GoogleTokenFailure? failure;
   var signedOut = false;
+  var signOutFails = false;
 
   @override
   bool get available => true;
@@ -40,7 +41,10 @@ class FakeGoogle implements GoogleIdTokens {
   }
 
   @override
-  Future<void> signOut() async => signedOut = true;
+  Future<void> signOut() async {
+    if (signOutFails) throw StateError('Google is not reachable');
+    signedOut = true;
+  }
 }
 
 http.Response json(int status, Object body) =>
@@ -144,6 +148,22 @@ void main() {
     await pumpEventQueue();
     expect(google.signedOut, isTrue);
     expect(states, [const SignedOut(), const SignedIn('parent@example.com'), const SignedOut()]);
+    await listening.cancel();
+  });
+
+  test('signing out works even when Google fails to forget the account', () async {
+    final (:repository, server: _, :google) = setUp_(
+      answer: (request) => request.url.path.endsWith('/verify')
+          ? json(200, session('parent@example.com'))
+          : throw http.ClientException('offline'),
+    );
+    google.signOutFails = true;
+    await repository.verifyCode('parent@example.com', '123456');
+    final states = <SessionState>[];
+    final listening = repository.states().listen(states.add);
+    await repository.signOut();
+    await pumpEventQueue();
+    expect(states.last, const SignedOut());
     await listening.cancel();
   });
 

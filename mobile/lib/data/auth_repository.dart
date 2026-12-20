@@ -141,12 +141,16 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {
+    // Supabase first: it forgets the session on this phone before calling the server.
     try {
-      await _google.signOut();
       await _auth.signOut();
     } catch (_) {
       // Signed out on this phone even if the network call fails.
     }
+    // Then the Google account, so the next sign-in asks which one; never blocks signing out.
+    try {
+      await _google.signOut();
+    } catch (_) {}
   }
 }
 

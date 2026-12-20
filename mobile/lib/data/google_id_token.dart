@@ -56,7 +56,9 @@ class PhoneGoogleIdTokens implements GoogleIdTokens {
 
   @override
   Future<void> signOut() async {
-    if (_ready == null) return;
+    // Also after a restart, when Google was not used yet in this run.
+    if (!available) return;
+    await _initialize();
     await GoogleSignIn.instance.signOut();
   }
 }
