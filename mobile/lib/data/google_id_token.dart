@@ -34,10 +34,16 @@ class PhoneGoogleIdTokens implements GoogleIdTokens {
     _ => false,
   };
 
-  Future<void> _initialize() => _ready ??= GoogleSignIn.instance.initialize(
-    clientId: defaultTargetPlatform == TargetPlatform.iOS ? _iosClientId : null,
-    serverClientId: _webClientId,
-  );
+  /// Once per run; a failed start is forgotten, so the next touch tries again.
+  Future<void> _initialize() => _ready ??= GoogleSignIn.instance
+      .initialize(
+        clientId: defaultTargetPlatform == TargetPlatform.iOS ? _iosClientId : null,
+        serverClientId: _webClientId,
+      )
+      .catchError((Object error) {
+        _ready = null;
+        throw error;
+      });
 
   @override
   Future<String> idToken() async {
