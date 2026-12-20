@@ -55,6 +55,13 @@ class FakeAuthRepository implements AuthRepository {
   Future<AuthResult> signInWithGoogle() => _answer(() => _signIn('parent@gmail.test'));
 
   @override
+  Future<AuthResult> linkGoogle() => _answer(() {
+    final email = (_state as SignedIn).email;
+    _state = SignedIn(email, google: true);
+    _changes.add(_state);
+  });
+
+  @override
   Future<void> signOut() async {
     _state = const SignedOut();
     _changes.add(_state);

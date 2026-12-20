@@ -1,0 +1,58 @@
+import 'package:eclo/app.dart';
+import 'package:eclo/data/auth_repository.dart';
+import 'package:eclo/data/family_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fake_auth.dart';
+import 'fake_family.dart';
+
+const aFamily = Family(id: 'family-1', code: 'ABC234', parentCount: 1);
+
+/// The app, with a sign-in and a family that need no network.
+Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
+  WidgetTester tester, {
+  FakeAuthRepository? auth,
+  FakeFamilyRepository? family,
+}) async {
+  final fakeAuth = auth ?? FakeAuthRepository();
+  final fakeFamily = family ?? FakeFamilyRepository(family: aFamily);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(fakeAuth),
+        familyRepositoryProvider.overrideWithValue(fakeFamily),
+      ],
+      child: const EcloApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return (auth: fakeAuth, family: fakeFamily);
+}
+
+/// The button showing [label].
+Finder button(String label) => find.ancestor(
+  of: find.text(label),
+  matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
+);
+
+Future<void> tap(WidgetTester tester, String label) async {
+  await tester.ensureVisible(button(label));
+  await tester.tap(button(label));
+  await tester.pumpAndSettle();
+}
+
+Future<void> openSettings(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Réglages'));
+  await tester.pumpAndSettle();
+}
+
+/// The signed-in parent, as the settings show it; back to the home screen afterwards.
+Future<void> expectSignedIn(WidgetTester tester, String email) async {
+  expect(find.text('Ta famille'), findsOneWidget);
+  await openSettings(tester);
+  expect(find.text('Connecté avec $email'), findsOneWidget);
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+}

@@ -25,16 +25,20 @@ final class SignedOut extends SessionState {
 }
 
 final class SignedIn extends SessionState {
-  const SignedIn(this.email);
+  const SignedIn(this.email, {this.google = false});
 
   /// The parent's address; empty when the account has none to show.
   final String email;
 
-  @override
-  bool operator ==(Object other) => other is SignedIn && other.email == email;
+  /// Whether a Google account opens this account too (ADR 0035).
+  final bool google;
 
   @override
-  int get hashCode => email.hashCode;
+  bool operator ==(Object other) =>
+      other is SignedIn && other.email == email && other.google == google;
+
+  @override
+  int get hashCode => Object.hash(email, google);
 }
 
 /// The app was built without a Supabase project.
@@ -43,8 +47,16 @@ final class SignInUnavailable extends SessionState {
 }
 
 /// What can go wrong, in terms the screen can explain. [canceled]: the parent closed the Google
-/// window, nothing to say.
-enum AuthFailure { invalidEmail, invalidCode, rateLimited, canceled, network, unknown }
+/// window, nothing to say. [alreadyLinked]: the Google account already opens another account.
+enum AuthFailure {
+  invalidEmail,
+  invalidCode,
+  rateLimited,
+  canceled,
+  alreadyLinked,
+  network,
+  unknown,
+}
 
 typedef AuthResult = Result<void, AuthFailure>;
 
@@ -59,6 +71,9 @@ abstract interface class AuthRepository {
   Future<AuthResult> verifyCode(String email, String code);
   Future<AuthResult> signInWithGoogle();
 
+  /// Links the phone's Google account to the signed-in account, so it opens it too.
+  Future<AuthResult> linkGoogle();
+
   /// Signs out on this phone, even without network.
   Future<void> signOut();
 }
@@ -66,6 +81,7 @@ abstract interface class AuthRepository {
 /// [error] in terms of [AuthFailure], like the web app's authRepository.
 AuthFailure failureOf(Object error) {
   if (error is! AuthException) return AuthFailure.network;
+  if (error.code == 'identity_already_exists') return AuthFailure.alreadyLinked;
   final status = error.statusCode;
   if (status == '429' || (error.code?.contains('rate_limit') ?? false)) {
     return AuthFailure.rateLimited;
@@ -84,8 +100,12 @@ class SupabaseAuthRepository implements AuthRepository {
   final GoTrueClient _auth;
   final GoogleIdTokens _google;
 
-  static SessionState _stateOf(Session? session) =>
-      session == null ? const SignedOut() : SignedIn(session.user.email ?? '');
+  static SessionState _stateOf(Session? session) {
+    if (session == null) return const SignedOut();
+    final user = session.user;
+    final providers = user.identities?.map((identity) => identity.provider) ?? const [];
+    return SignedIn(user.email ?? '', google: providers.contains('google'));
+  }
 
   @override
   Stream<SessionState> states() async* {
@@ -126,8 +146,8 @@ class SupabaseAuthRepository implements AuthRepository {
     );
   }
 
-  @override
-  Future<AuthResult> signInWithGoogle() async {
+  /// Asks the phone for a Google ID token, then hands it to [send].
+  Future<AuthResult> _withGoogle(Future<void> Function(String token) send) async {
     final String token;
     try {
       token = await _google.idToken();
@@ -136,8 +156,18 @@ class SupabaseAuthRepository implements AuthRepository {
         failure == GoogleTokenFailure.canceled ? AuthFailure.canceled : AuthFailure.unknown,
       );
     }
-    return _attempt(() => _auth.signInWithIdToken(provider: OAuthProvider.google, idToken: token));
+    return _attempt(() => send(token));
   }
+
+  @override
+  Future<AuthResult> signInWithGoogle() => _withGoogle(
+    (token) => _auth.signInWithIdToken(provider: OAuthProvider.google, idToken: token),
+  );
+
+  @override
+  Future<AuthResult> linkGoogle() => _withGoogle(
+    (token) => _auth.linkIdentityWithIdToken(provider: OAuthProvider.google, idToken: token),
+  );
 
   @override
   Future<void> signOut() async {
@@ -173,6 +203,9 @@ class UnavailableAuthRepository implements AuthRepository {
 
   @override
   Future<AuthResult> signInWithGoogle() async => const Failed(AuthFailure.unknown);
+
+  @override
+  Future<AuthResult> linkGoogle() async => const Failed(AuthFailure.unknown);
 
   @override
   Future<void> signOut() async {}
