@@ -974,6 +974,213 @@ En tant qu'enfant, je veux voir en une liste courte ce que je peux faire mainten
 
 Qualité : un e2e avec deux missions et deux routines vérifie l'ordre, le dépliage d'une seule routine et que l'écran ne dépasse pas 1,3 hauteur d'iPhone.
 
+## Refonte native en Flutter (itérations 18 à 28)
+
+Éclo est réécrite en Flutter pour paraître sur l'App Store et sur Google Play (ADR 0034). La connexion passe à Apple et Google (ADR 0035). L'app Flutter vit dans `mobile/` et partage `supabase/` avec l'app web.
+
+Règles de la refonte :
+
+- Aucune nouvelle fonctionnalité : l'app web en production est la référence. Seuls changent la connexion (ADR 0035) et le dessin de la créature, décidé ensemble.
+- Les règles du jeu restent celles de ce document et des ADR : points qui ne baissent jamais, stade et accessoires dérivés, valeurs de jeu dans `mobile/lib/config/game.dart` (miroir de `game.ts`), espèce cachée avant l'éclosion.
+- Chaque story traduit en Dart les règles du domaine dont elle a besoin, avec leurs tests (couverture 100 % sur `lib/domain`).
+- L'écran de la créature suit dès le départ la disposition de l'ADR 0033 : scène, « Maintenant », barre fixe et « ＋ ».
+- Cibles tactiles de 44 points minimum ; textes lus par VoiceOver et TalkBack ; animations fluides.
+- La base ne change que si l'app web reste compatible.
+- Chaque brique se termine par un **test ensemble** sur téléphone, avant la brique suivante.
+
+## Itération 18 · Le socle Flutter
+
+### US-51 Créer l'application Flutter
+
+En tant que développeur, je veux une application Flutter prête à grandir, afin de construire chaque brique sur un socle vérifié.
+
+- `mobile/` contient un projet Flutter « Éclo » (Android et iOS), avec le nom, l'icône provisoire et la couleur de fond de l'app web.
+- Trois dossiers : `lib/domain/` (Dart pur), `lib/data/` (seul accès à Supabase) et `lib/features/` et `lib/components/` (interface). Une règle d'analyse refuse un import qui franchit une frontière.
+- Riverpod pour l'état ; `supabase_flutter` configuré avec l'URL et la clé `anon`, passées à la compilation, jamais dans le dépôt.
+- `lib/config/game.dart` reprend les valeurs de `src/config/game.ts`, et un test compare les deux fichiers.
+- La CI lance, sur chaque PR qui touche `mobile/` : format, analyse, tests avec couverture, build Android, build iOS sur macOS. Elle bloque la fusion si l'une échoue.
+- CLAUDE.md décrit les commandes Flutter et la structure de `mobile/`.
+
+Test ensemble : l'app s'installe sur un téléphone Android et affiche l'écran d'accueil d'Éclo.
+
+## Itération 19 · Connexion et famille
+
+### US-52 Se connecter
+
+En tant que parent, je veux me connecter avec Google ou avec un code reçu par e-mail, afin d'entrer dans l'app comme dans une application classique.
+
+- L'écran d'accueil propose « Se connecter avec Google » et « Recevoir un code par e-mail ». « Se connecter avec Apple » arrive à la US-66.
+- Le code à 6 chiffres suit les règles de l'app web : format vérifié, renvoi possible, message clair si le code est faux ou expiré.
+- La session reste ouverte après fermeture de l'app et se rafraîchit seule ; une requête bloquée abandonne après 15 s avec « Pas de connexion » et « Réessayer ».
+- « Se déconnecter » ramène à l'écran d'accueil.
+
+Test ensemble : connexion avec Google sur ton téléphone, puis avec le code par e-mail ; l'app rouverte reste connectée.
+
+### US-53 Retrouver sa famille et lier son compte
+
+En tant que parent, je veux retrouver ma famille et lier mon compte Google à mon compte existant, afin de garder mes enfants et leurs points.
+
+- Un parent sans famille crée une famille ou rejoint celle de l'autre parent avec le code famille, comme sur l'app web.
+- Dans les réglages, un parent connecté par e-mail lie son compte Google (puis Apple à la US-66). Ensuite, se connecter avec Google ouvre le même compte, avec sa famille.
+- Le code famille s'affiche et se copie.
+- Un compte Google qui n'est lié à rien crée un nouveau parent, sans famille.
+
+Test ensemble : tu te connectes par e-mail, tu lies Google, tu te reconnectes avec Google et tu retrouves tes enfants.
+
+## Itération 20 · La créature
+
+### US-54 Atelier de design de la créature
+
+En tant que famille, je veux choisir ensemble le dessin de la créature native, afin qu'elle reste reconnaissable et gagne en finesse.
+
+- Maquettes dans `docs/reference/` : les trois espèces aux cinq stades, les œufs, les palettes, avec au moins deux pistes de rendu (fidèle à `creature-v3.html`, ou plus riche grâce à Flutter).
+- La piste choisie, et ce qui change par rapport à l'app web, sont notés dans une ADR.
+- Rien d'imité d'un personnage existant.
+
+Test ensemble : on choisit la piste sur les maquettes. Cette story ne se fait pas en autonomie.
+
+### US-55 Dessiner la créature
+
+En tant qu'enfant, je veux voir ma créature dans l'app native, afin de la reconnaître.
+
+- La créature est dessinée en Flutter (`CustomPainter`) selon la piste choisie : trois espèces, cinq stades, une palette par enfant, les trois œufs.
+- Une page de démonstration montre toutes les combinaisons, comme `/demo/creature`.
+- Avant l'éclosion, seul le type d'œuf est montré et lu par VoiceOver.
+
+Test ensemble : on parcourt la page de démonstration sur ton téléphone.
+
+### US-56 Animer la créature
+
+En tant qu'enfant, je veux que ma créature vive, afin d'avoir envie de la toucher.
+
+- La créature respire et cligne des yeux ; l'œuf oscille.
+- Un toucher la fait sauter avec des cœurs.
+- Avec « Réduire les animations » activé, elle reste immobile, sans perdre les retours.
+
+Test ensemble : tu touches la créature de chaque espèce.
+
+## Itération 21 · Enfants
+
+### US-57 Voir et ajouter ses enfants
+
+En tant que parent, je veux voir mes enfants et en ajouter un, afin que chacun ait sa créature.
+
+- L'accueil liste les enfants de la famille, avec leur créature et leur total.
+- « Ajouter un enfant » demande le prénom, la couleur et le type d'œuf, définitifs, avec les mêmes limites que l'app web (20 enfants).
+- Les enfants ajoutés sur l'autre téléphone apparaissent en direct.
+
+Test ensemble : tu retrouves tes enfants, et un enfant de test ajouté sur l'émulateur apparaît sur ton téléphone.
+
+## Itération 22 · Points
+
+### US-58 Donner des points et voir grandir
+
+En tant que parent, je veux donner des points depuis l'écran d'un enfant, afin de récompenser un bon comportement.
+
+- L'écran de l'enfant suit l'ADR 0033 : en-tête avec le total, scène, progression, « Maintenant » (vide pour l'instant), barre fixe avec « Donner des points » et « ＋ ».
+- « Donner des points » ouvre la même feuille que l'app web (motifs, montants du jeu).
+- Le total, le stade et la jauge sont dérivés des points ; une évolution et une éclosion sont célébrées.
+
+Test ensemble : tu donnes des points à un enfant de test jusqu'à l'éclosion.
+
+### US-59 Synchroniser et consulter l'historique
+
+En tant que parent, je veux voir les points donnés sur l'autre téléphone et pouvoir annuler une erreur, afin de tenir les comptes à deux.
+
+- Les points donnés sur l'autre téléphone, ou sur l'app web, arrivent en direct.
+- L'historique liste les points de l'enfant avec leur motif et leur donneur.
+- Un point se retire dans les 5 minutes après l'avoir donné, jamais au-delà.
+
+Test ensemble : tu donnes des points sur l'app web, ton téléphone les affiche ; tu en annules un.
+
+## Itération 23 · Accessoires
+
+### US-60 Débloquer et habiller
+
+En tant qu'enfant, je veux débloquer des accessoires et habiller ma créature, afin de la rendre unique.
+
+- Les accessoires se débloquent aux paliers du jeu, et leurs cadeaux apparaissent sur la jauge.
+- La garde-robe s'ouvre depuis « ＋ » dans une feuille ; un point signale les accessoires nouveaux.
+- La créature porte ses accessoires partout où elle apparaît.
+
+Test ensemble : un enfant de test débloque un accessoire et le porte.
+
+## Itération 24 · Missions
+
+### US-61 Lancer et accomplir une mission
+
+En tant que parent, je veux lancer une mission et la valider, afin de motiver un effort précis.
+
+- Mêmes règles que les US-36 à 38 : lancer depuis « ＋ », bulle au-dessus de la créature, « ✓ Fait » dans « Maintenant », temps qui passe sans retrait de points, relancer ou fermer.
+- Les missions de l'autre téléphone arrivent en direct.
+
+Test ensemble : une mission lancée sur l'app web est accomplie sur ton téléphone.
+
+## Itération 25 · Soins
+
+### US-62 Nourrir, nettoyer, faire dormir
+
+En tant qu'enfant, je veux prendre soin de ma créature, afin de m'en occuper chaque jour.
+
+- Mêmes règles que les US-39 à 41 et 43 : repas, cacas à nettoyer, sommeil et nuit, un point par soin dans les limites du jeu.
+- Nourrir et Dormir sont dans la scène, comme sur l'app web.
+
+Test ensemble : une journée de soins sur un enfant de test.
+
+## Itération 26 · Routines
+
+### US-63 Préparer et faire ses routines
+
+En tant que famille, je veux les routines dans l'app native, afin de garder nos habitudes.
+
+- Mêmes règles que les US-44 à 46 et 50 : préparer depuis « ＋ », routines du jour dans « Maintenant », une seule dépliée, gestes cochés, « Bravo » et points.
+
+Test ensemble : la routine du soir faite sur ton téléphone.
+
+## Itération 27 · Réglages
+
+### US-64 Les réglages
+
+En tant que parent, je veux les mêmes réglages que sur l'app web, afin de garder la main sur nos données.
+
+- Sons activés ou coupés, gardés sur le téléphone.
+- Remettre à zéro et supprimer son compte, avec les mêmes confirmations et les mêmes règles que l'ADR 0019.
+- Comptes liés (US-53) visibles.
+
+Test ensemble : sur un compte de test, remise à zéro puis suppression.
+
+## Itération 28 · Natif et publication
+
+### US-65 Les touches natives
+
+En tant que parent, je veux une app qui se comporte comme une vraie application, afin de l'utiliser naturellement.
+
+- Une vibration légère au toucher de la créature et quand des points sont donnés, coupée si le téléphone la coupe.
+- Le code famille se partage par la feuille de partage du téléphone.
+- Icône et écran de lancement définitifs.
+
+Test ensemble : sur ton téléphone Android, puis sur ton iPhone par TestFlight.
+
+### US-66 Se connecter avec Apple
+
+En tant que parent sur iPhone, je veux me connecter avec Apple, afin d'utiliser mon compte habituel.
+
+- « Se connecter avec Apple » sur iPhone, et liaison d'un compte existant dans les réglages (US-53).
+- Supprimer son compte révoque aussi le jeton Apple, par une Edge Function Supabase.
+- Demande le compte développeur Apple.
+
+Test ensemble : connexion avec Apple sur ton iPhone, et liaison à ton compte.
+
+### US-67 Publier
+
+En tant que famille, je veux installer Éclo depuis les stores, afin de ne plus passer par Safari.
+
+- Politique de confidentialité publique, et fiches de confidentialité des stores remplies (catégorie pour les parents, pas « Enfants »).
+- L'app passe le test fermé de Google Play, puis la revue d'Apple.
+- Une ADR décide de l'avenir de l'app web.
+
+Test ensemble : tu installes Éclo depuis l'App Store et depuis Google Play.
+
 ## Référence : seuils
 
 | Seuil | Événement                 |

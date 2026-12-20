@@ -37,3 +37,5 @@ Une note courte par décision structurante. Une décision remplacée reste list�
 | [0031](0031-hidden-pages.md)            | Les pages gardées cachées par le routeur : un formulaire se remet à zéro avant de partir             |
 | [0032](0032-routines.md)                | Routines : heures du téléphone, jours en bits, images et maximums du jeu, jamais de points retirés   |
 | [0033](0033-creature-screen-layout.md)  | Un écran de créature rangé : barre fixe, « ＋ », garde-robe en feuille, scène, « Maintenant »        |
+| [0034](0034-flutter-rewrite.md)         | Une application native en Flutter dans `mobile/`, même base Supabase, app web gelée                  |
+| [0035](0035-native-sign-in.md)          | App native : connexion avec Apple ou Google, code par e-mail en secours, liaison des comptes         |
