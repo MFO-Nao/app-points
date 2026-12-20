@@ -1,0 +1,310 @@
+{
+  "ACCESSORIES": [
+    {
+      "id": "bow",
+      "label": "Nœud",
+      "threshold": 60,
+      "slot": "forehead"
+    },
+    {
+      "id": "bowtie",
+      "label": "Nœud papillon",
+      "threshold": 80,
+      "slot": "neck"
+    },
+    {
+      "id": "glasses",
+      "label": "Lunettes rondes",
+      "threshold": 100,
+      "slot": "eyes"
+    },
+    {
+      "id": "cap",
+      "label": "Casquette",
+      "threshold": 125,
+      "slot": "head"
+    },
+    {
+      "id": "beanie",
+      "label": "Bonnet",
+      "threshold": 200,
+      "slot": "head"
+    },
+    {
+      "id": "sunglasses",
+      "label": "Lunettes de soleil",
+      "threshold": 240,
+      "slot": "eyes"
+    },
+    {
+      "id": "flower",
+      "label": "Fleur",
+      "threshold": 280,
+      "slot": "forehead"
+    },
+    {
+      "id": "bandana",
+      "label": "Foulard",
+      "threshold": 340,
+      "slot": "neck"
+    },
+    {
+      "id": "ladybug",
+      "label": "Coccinelle",
+      "threshold": 450,
+      "slot": "forehead"
+    },
+    {
+      "id": "scarf",
+      "label": "Écharpe",
+      "threshold": 500,
+      "slot": "neck"
+    },
+    {
+      "id": "heart-glasses",
+      "label": "Lunettes cœur",
+      "threshold": 570,
+      "slot": "eyes"
+    },
+    {
+      "id": "crown",
+      "label": "Couronne",
+      "threshold": 650,
+      "slot": "head"
+    },
+    {
+      "id": "hero-mask",
+      "label": "Masque de héros",
+      "threshold": 725,
+      "slot": "eyes"
+    },
+    {
+      "id": "star",
+      "label": "Étoile",
+      "threshold": 900,
+      "slot": "forehead"
+    },
+    {
+      "id": "medal",
+      "label": "Médaille",
+      "threshold": 1050,
+      "slot": "neck"
+    },
+    {
+      "id": "wizard-hat",
+      "label": "Chapeau magique",
+      "threshold": 1200,
+      "slot": "head"
+    }
+  ],
+  "CARE_POINTS": 1,
+  "DEFAULT_POINTS_PER_GIFT": 10,
+  "DEFAULT_ROUTINE_END_MINUTES": 1260,
+  "DEFAULT_ROUTINE_START_MINUTES": 1140,
+  "EGG_CRACK_RATIO": 0.6666666666666666,
+  "FOODS": [
+    {
+      "id": "fish",
+      "label": "Poisson"
+    },
+    {
+      "id": "berry",
+      "label": "Baie"
+    },
+    {
+      "id": "pepper",
+      "label": "Piment doux"
+    }
+  ],
+  "MAX_POINTS_PER_GIFT": 50,
+  "MAX_ROUTINES": 3,
+  "MAX_ROUTINE_TASKS": 8,
+  "MAX_RUNNING_MISSIONS": 3,
+  "MAX_VISIBLE_POOPS": 3,
+  "MEAL_FULL_MINUTES": 120,
+  "MISSION_DURATIONS_MINUTES": [
+    30,
+    60,
+    1440,
+    4320,
+    10080
+  ],
+  "PALETTES": [
+    {
+      "id": "mint",
+      "label": "Menthe",
+      "body": "#5dcaa5",
+      "dark": "#0f6e56",
+      "light": "#e1f5ee"
+    },
+    {
+      "id": "lavender",
+      "label": "Lavande",
+      "body": "#afa9ec",
+      "dark": "#534ab7",
+      "light": "#eeedfe"
+    },
+    {
+      "id": "coral",
+      "label": "Corail",
+      "body": "#f0997b",
+      "dark": "#993c1d",
+      "light": "#faece7"
+    },
+    {
+      "id": "sky",
+      "label": "Ciel",
+      "body": "#85b7eb",
+      "dark": "#185fa5",
+      "light": "#e6f1fb"
+    },
+    {
+      "id": "sun",
+      "label": "Soleil",
+      "body": "#fac775",
+      "dark": "#854f0b",
+      "light": "#faeeda"
+    },
+    {
+      "id": "pink",
+      "label": "Rose",
+      "body": "#ed93b1",
+      "dark": "#993556",
+      "light": "#fbeaf0"
+    }
+  ],
+  "PAST_CATEGORIES": [
+    {
+      "id": "tidy-room",
+      "label": "Ranger sa chambre"
+    },
+    {
+      "id": "first-time-listening",
+      "label": "Écouter du premier coup"
+    },
+    {
+      "id": "heart",
+      "label": "Coup de cœur"
+    }
+  ],
+  "POOP_DELAY_MINUTES": 180,
+  "ROUTINE_ICONS": [
+    {
+      "id": "moon",
+      "label": "Lune"
+    },
+    {
+      "id": "sun",
+      "label": "Soleil"
+    },
+    {
+      "id": "toothbrush",
+      "label": "Brosse à dents"
+    },
+    {
+      "id": "bath",
+      "label": "Bain"
+    },
+    {
+      "id": "pajamas",
+      "label": "Pyjama"
+    },
+    {
+      "id": "book",
+      "label": "Livre"
+    },
+    {
+      "id": "bag",
+      "label": "Cartable"
+    },
+    {
+      "id": "plate",
+      "label": "Repas"
+    },
+    {
+      "id": "toys",
+      "label": "Ranger"
+    },
+    {
+      "id": "heart",
+      "label": "Câlin"
+    },
+    {
+      "id": "star",
+      "label": "Étoile"
+    },
+    {
+      "id": "sport",
+      "label": "Sport"
+    }
+  ],
+  "SLOTS": [
+    {
+      "id": "head",
+      "label": "Tête"
+    },
+    {
+      "id": "eyes",
+      "label": "Yeux"
+    },
+    {
+      "id": "neck",
+      "label": "Cou"
+    },
+    {
+      "id": "forehead",
+      "label": "Front"
+    }
+  ],
+  "SPECIES": [
+    {
+      "id": "feline",
+      "label": "Félin",
+      "eggLabel": "Œuf tigré",
+      "reveal": "C'est un félin !",
+      "food": "fish"
+    },
+    {
+      "id": "dragon",
+      "label": "Dragon",
+      "eggLabel": "Œuf à écailles",
+      "reveal": "C'est un dragon !",
+      "food": "pepper"
+    },
+    {
+      "id": "fawn",
+      "label": "Faon",
+      "eggLabel": "Œuf tacheté",
+      "reveal": "C'est un faon !",
+      "food": "berry"
+    }
+  ],
+  "STAGES": [
+    {
+      "id": "egg",
+      "label": "Œuf",
+      "threshold": 0
+    },
+    {
+      "id": "baby",
+      "label": "Bébé",
+      "threshold": 30
+    },
+    {
+      "id": "small",
+      "label": "Petit",
+      "threshold": 150
+    },
+    {
+      "id": "big",
+      "label": "Grand",
+      "threshold": 400
+    },
+    {
+      "id": "adult",
+      "label": "Adulte",
+      "threshold": 800
+    }
+  ],
+  "UNDO_WINDOW_MINUTES": 5
+}

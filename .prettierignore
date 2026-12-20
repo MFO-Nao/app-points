@@ -9,3 +9,6 @@ next-env.d.ts
 docs/reference/
 supabase/.temp/
 supabase/.branches/
+
+# The Flutter app (ADR 0034) is formatted by `dart format`.
+mobile/
