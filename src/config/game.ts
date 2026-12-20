@@ -9,6 +9,8 @@
 // - the egg cracks part of the way to hatching (EGG_CRACK_RATIO between 0 and 1).
 // Stages and unlocked accessories are derived from the total: nothing stored needs updating.
 // Only UNDO_WINDOW_MINUTES is also written in the database (see its comment).
+// The Flutter app mirrors every value in mobile/lib/config/game.dart (ADR 0034): change it the same
+// way, then run `node scripts/game-json.mjs`; the CI fails while the two differ.
 
 /** Creature stages, in growth order. `threshold` is the total of points needed to reach the stage. */
 export const STAGES = [

@@ -16,6 +16,7 @@ permissions:
 env:
   NEXT_PUBLIC_SUPABASE_URL: https://e2e-test.supabase.co
   NEXT_PUBLIC_SUPABASE_ANON_KEY: e2e-test-anon-key
+  FLUTTER_VERSION: 3.50.3
 
 # The checks run side by side (US-30). The last job keeps the name that main's branch protection
 # requires, and passes only when every other one did.
@@ -96,9 +97,88 @@ jobs:
       - name: Game values only in game.ts
         run: npm run check:config
 
+  # The Flutter app (ADR 0034). Its version is pinned here, the same on every machine.
+  mobile:
+    name: "Flutter: format, analysis, tests"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: game.dart says what game.ts says
+        run: node ../scripts/game-json.mjs --check
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test tool
+      - name: Analysis
+        run: flutter analyze --fatal-infos
+      - name: Tests
+        run: flutter test --coverage
+      - name: Every line of lib/domain covered
+        run: dart run tool/check_coverage.dart
+
+  mobile-android:
+    name: "Flutter: Android build"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Signed with the debug key until publishing (US-67): good to install on a test phone.
+      - name: Build the Android app
+        run: flutter build apk --release
+      - name: Keep the app to install on a phone
+        uses: actions/upload-artifact@v7
+        with:
+          name: eclo-android
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
+  # Builds for iOS on macOS (free for a public repository), without signing: TestFlight comes with
+  # the Apple developer account (ADR 0034).
+  mobile-ios:
+    name: "Flutter: iOS build"
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build the iOS app
+        run: flutter build ios --release --no-codesign
+
   all-checks:
     name: Lint, types, tests, build
-    needs: [quality, unit, e2e, game-values]
+    needs: [quality, unit, e2e, game-values, mobile, mobile-android, mobile-ios]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2

@@ -1,7 +1,7 @@
 // App identity and interface colours (not game values: the per-child
 // creature palettes belong in src/config/game.ts).
 // Keep `background`, `foreground`, `danger`, `surface` and `night` in sync with src/app/globals.css,
-// which cannot import TypeScript.
+// which cannot import TypeScript, and with mobile/lib/config/theme.dart, for the Flutter app.
 
 export const APP_NAME = "Éclo";
 export const APP_DESCRIPTION = "Fais grandir ta créature grâce à tes bons comportements.";

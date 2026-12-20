@@ -1,0 +1,43 @@
+name: eclo
+description: "Éclo : des points pour faire grandir une créature"
+publish_to: "none"
+
+# build-name+build-number: versionName and versionCode on Android, CFBundleShortVersionString and
+# CFBundleVersion on iOS.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Material widgets, out of the Flutter framework since 3.47 (package:flutter/material.dart is
+  # deprecated).
+  material_ui: ^1.1.0
+  # App state, testable without the interface (ADR 0034).
+  flutter_riverpod: ^3.5.0
+  # Sign-in, database and Realtime, used from lib/data only.
+  supabase_flutter: ^2.18.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  # Writes the launcher icons from assets/icon (`dart run flutter_launcher_icons`).
+  flutter_launcher_icons: ^0.14.4
+  # Paths in test/architecture_test.dart.
+  path: ^1.9.1
+
+flutter:
+  uses-material-design: true
+
+# The launcher icon, the egg of the web app's icon (US-51).
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon/icon.png
+  remove_alpha_ios: true
+  background_color_ios: "#fff8f0"
+  adaptive_icon_background: "#fff8f0"
+  adaptive_icon_foreground: assets/icon/maskable.png
