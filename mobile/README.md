@@ -18,7 +18,27 @@ cp env.example.json env.json   # URL et clé anon de Supabase, jamais commité
 flutter run --dart-define-from-file=env.json
 ```
 
-Sans `env.json`, l'app démarre sans Supabase.
+Sans `env.json`, l'app démarre sans Supabase et dit que la connexion est impossible.
+
+Sur un téléphone Android branché en USB (options pour les développeurs, débogage USB activé), `flutter run` installe l'app et la relance à chaque modification.
+
+## Connexion avec Google (ADR 0035)
+
+À régler une fois, dans les consoles, jamais dans le dépôt :
+
+1. Sur [Google Cloud](https://console.cloud.google.com), créer un projet « Éclo », puis l'écran de consentement OAuth : application externe, nom « Éclo », portées `openid`, `email` et `profile`. Tant qu'elle est « en test », seuls les comptes ajoutés comme testeurs peuvent se connecter.
+2. Créer un identifiant client OAuth de type **Application Web** : son ID et son secret vont dans Supabase.
+3. Créer un identifiant client OAuth de type **Android** : nom de package `io.github.mfonao.eclo`, et l'empreinte SHA-1 de la clé qui signe l'app. Pour la clé de débogage du PC :
+
+   ```powershell
+   & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android
+   ```
+
+   L'APK de la CI est signé par une autre clé, qui change à chaque build : la connexion Google se teste avec `flutter run`, jusqu'à la clé de publication (US-67).
+4. Dans Supabase, Authentication, Sign In / Providers, **Google** : l'activer, avec l'ID et le secret du client Web.
+5. Dans `env.json`, `GOOGLE_WEB_CLIENT_ID` reçoit l'ID du client Web. `GOOGLE_IOS_CLIENT_ID` attend le client iOS (US-66) : sans lui, l'iPhone ne propose que le code par e-mail.
+
+Sans `GOOGLE_WEB_CLIENT_ID`, le bouton Google n'apparaît pas.
 
 ## Vérifier
 

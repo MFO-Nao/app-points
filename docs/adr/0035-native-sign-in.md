@@ -15,6 +15,8 @@ L'app web connecte les parents par un code à 6 chiffres reçu par e-mail (ADR 0
   - le code à 6 chiffres par e-mail, en secours, comme sur l'app web, qui ne change pas.
 - **Lier un compte existant.** Un parent déjà connecté (par e-mail) lie Apple ou Google à son compte dans les réglages (`linkIdentity`). Ensuite, il se connecte avec Apple ou Google et retrouve sa famille, ses enfants et ses points. Sans cette liaison, « Masquer mon adresse e-mail » d'Apple donnerait une adresse relais, et Supabase créerait un nouveau compte, vide.
 - **Le code famille ne change pas** : il sert à rejoindre la famille de l'autre parent, quelle que soit la façon de se connecter.
+- **Supabase vérifie le jeton de Google** : il doit être émis pour l'un des identifiants clients déclarés dans Supabase. Pas de nonce : `google_sign_in` 7 ne le renouvelle pas à chaque connexion, et Supabase l'accepte absent.
+- **Le bouton Google n'apparaît que si l'app connaît ses identifiants clients** (passés à la compilation, comme l'URL de Supabase) : sur iPhone, il attend la US-66.
 - **Aucun secret dans l'app** : seule la clé `anon`. Les identifiants des fournisseurs (Services ID et clé Apple, client OAuth Google) se règlent dans le tableau de bord de Supabase et dans les consoles d'Apple et de Google, jamais dans le dépôt.
 
 ## Conséquences
