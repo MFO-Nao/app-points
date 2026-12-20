@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../components/creature/creature.dart';
 import '../../components/ui/buttons.dart';
 import '../../config/game.dart';
+import '../../config/theme.dart';
 
 /// Every creature: each species from its egg to the adult, then its egg and its adult in each
 /// palette, like the web app's /demo/creature page.
@@ -96,7 +97,7 @@ class _Figure extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: const Color(0xFFF3EBE0),
+      color: EcloColors.creatureBackdrop,
       borderRadius: BorderRadius.circular(16),
     ),
     child: Padding(

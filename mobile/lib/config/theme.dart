@@ -15,6 +15,9 @@ abstract final class EcloColors {
   static const egg = Color(0xFF5DCAA5);
   static const eggSpot = Color(0xFF0F6E56);
   static const eggShine = Color(0xFFE1F5EE);
+
+  /// Behind a creature shown on its own, so its white sticker outline shows (native app only).
+  static const creatureBackdrop = Color(0xFFF3EBE0);
 }
 
 /// The app's look: flat colors on the cream background, round shapes, no shadows.

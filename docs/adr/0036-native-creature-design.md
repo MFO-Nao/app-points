@@ -24,7 +24,7 @@ La famille a choisi la piste B.
   - **Joues** : un peu plus colorées, piquées de trois points de lumière.
   - **Un détail par espèce** : le bout de la queue clair pour le félin, des écailles sur la queue pour le dragon, une ombre douce sous les taches pour le faon.
 - **Toujours des aplats** : ni dégradé, ni flou, ni texture. Le style rond et doux de CLAUDE.md reste la règle.
-- **En Flutter**, un `CustomPainter` par espèce reprend les chemins de `creature-v3.html`. Les ombres sont des croissants découpés dans la forme, comme sur le web. Les valeurs de forme vivent avec le dessin, les couleurs dans `game.dart`.
+- **En Flutter**, chaque espèce reprend les chemins de `creature-atelier.html` en une liste d'aplats, peinte par un seul `CustomPainter`. Les ombres sont des croissants découpés dans la forme, comme sur le web. Les valeurs de forme vivent avec le dessin, les couleurs dans `game.dart`.
 - **L'app web garde la piste A** : elle est gelée pendant la refonte (ADR 0034). Les deux apps montrent donc une créature un peu différente, mais reconnaissable.
 
 ## Conséquences

@@ -103,7 +103,8 @@ void paintMarks(Canvas canvas, List<Mark> marks) {
 }
 
 /// Paints a white sticker outline [width] wide around everything [marks] cover (ADR 0036): each
-/// fill and line, drawn white and wider, before the drawing itself.
+/// opaque fill and line, drawn white and wider, before the drawing itself. The width stays the same
+/// inside scaled groups, as a dilation of the whole drawing would make it.
 void paintSticker(Canvas canvas, List<Mark> marks, double width, Color color) {
   final paint = Paint()
     ..style = PaintingStyle.stroke
@@ -113,6 +114,9 @@ void paintSticker(Canvas canvas, List<Mark> marks, double width, Color color) {
   final fill = Paint()..color = color;
   for (final mark in marks) {
     switch (mark) {
+      // A see-through mark lies on the body, which is outlined already.
+      case Fill(:final opacity) || Stroke(:final opacity) when opacity < 1:
+        break;
       case Fill(:final path):
         canvas
           ..drawPath(path, fill)
@@ -124,10 +128,12 @@ void paintSticker(Canvas canvas, List<Mark> marks, double width, Color color) {
         break;
       case Group(:final moves, :final children):
         canvas.save();
+        var scale = 1.0;
         for (final move in moves) {
           _apply(canvas, move);
+          if (move case Scale(:final x)) scale *= x.abs();
         }
-        paintSticker(canvas, children, width, color);
+        paintSticker(canvas, children, width / scale, color);
         canvas.restore();
     }
   }
