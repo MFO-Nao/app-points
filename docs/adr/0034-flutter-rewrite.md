@@ -1,6 +1,6 @@
 # 0034 · Une application native en Flutter pour les stores
 
-- Statut : proposée
+- Statut : acceptée
 - Date : 2026-12-20
 
 ## Contexte

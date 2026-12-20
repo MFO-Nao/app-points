@@ -1,6 +1,6 @@
 # 0035 · Se connecter avec Apple ou Google dans l'app native
 
-- Statut : proposée
+- Statut : acceptée
 - Date : 2026-12-20
 
 ## Contexte
