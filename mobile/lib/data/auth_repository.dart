@@ -1,0 +1,190 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../domain/auth.dart';
+import 'google_id_token.dart';
+import 'result.dart';
+import 'supabase.dart';
+
+// Signing in (ADR 0035): with Google, or with a 6-digit code sent by e-mail, as on the web app
+// (ADR 0006). Supabase keeps the session on the phone and refreshes it.
+
+/// Where the parent stands.
+sealed class SessionState {
+  const SessionState();
+}
+
+final class SessionLoading extends SessionState {
+  const SessionLoading();
+}
+
+final class SignedOut extends SessionState {
+  const SignedOut();
+}
+
+final class SignedIn extends SessionState {
+  const SignedIn(this.email);
+
+  /// The parent's address; empty when the account has none to show.
+  final String email;
+
+  @override
+  bool operator ==(Object other) => other is SignedIn && other.email == email;
+
+  @override
+  int get hashCode => email.hashCode;
+}
+
+/// The app was built without a Supabase project.
+final class SignInUnavailable extends SessionState {
+  const SignInUnavailable();
+}
+
+/// What can go wrong, in terms the screen can explain. [canceled]: the parent closed the Google
+/// window, nothing to say.
+enum AuthFailure { invalidEmail, invalidCode, rateLimited, canceled, network, unknown }
+
+typedef AuthResult = Result<void, AuthFailure>;
+
+abstract interface class AuthRepository {
+  /// The state now, then every change.
+  Stream<SessionState> states();
+
+  /// Whether « Se connecter avec Google » can work on this phone.
+  bool get googleAvailable;
+
+  Future<AuthResult> sendCode(String email);
+  Future<AuthResult> verifyCode(String email, String code);
+  Future<AuthResult> signInWithGoogle();
+
+  /// Signs out on this phone, even without network.
+  Future<void> signOut();
+}
+
+/// [error] in terms of [AuthFailure], like the web app's authRepository.
+AuthFailure failureOf(Object error) {
+  if (error is! AuthException) return AuthFailure.network;
+  final status = error.statusCode;
+  if (status == '429' || (error.code?.contains('rate_limit') ?? false)) {
+    return AuthFailure.rateLimited;
+  }
+  if (error.code == 'otp_expired' || status == '401' || status == '403') {
+    return AuthFailure.invalidCode;
+  }
+  // Without a status, the request never got an answer.
+  if (status == null || status == '0') return AuthFailure.network;
+  return AuthFailure.unknown;
+}
+
+class SupabaseAuthRepository implements AuthRepository {
+  SupabaseAuthRepository(this._auth, this._google);
+
+  final GoTrueClient _auth;
+  final GoogleIdTokens _google;
+
+  static SessionState _stateOf(Session? session) =>
+      session == null ? const SignedOut() : SignedIn(session.user.email ?? '');
+
+  @override
+  Stream<SessionState> states() async* {
+    yield _stateOf(_auth.currentSession);
+    yield* _auth.onAuthStateChange.map((change) => _stateOf(change.session));
+  }
+
+  @override
+  bool get googleAvailable => _google.available;
+
+  Future<AuthResult> _attempt(Future<void> Function() request) async {
+    try {
+      await request();
+      return const Ok(null);
+    } catch (error) {
+      return Failed(failureOf(error));
+    }
+  }
+
+  @override
+  Future<AuthResult> sendCode(String email) async {
+    if (!isEmail(email)) return const Failed(AuthFailure.invalidEmail);
+    return _attempt(
+      () => _auth.signInWithOtp(email: normalizeEmail(email), shouldCreateUser: true),
+    );
+  }
+
+  @override
+  Future<AuthResult> verifyCode(String email, String code) async {
+    if (!isEmail(email)) return const Failed(AuthFailure.invalidEmail);
+    if (!isSixDigitCode(code)) return const Failed(AuthFailure.invalidCode);
+    return _attempt(
+      () => _auth.verifyOTP(
+        email: normalizeEmail(email),
+        token: normalizeCode(code),
+        type: OtpType.email,
+      ),
+    );
+  }
+
+  @override
+  Future<AuthResult> signInWithGoogle() async {
+    final String token;
+    try {
+      token = await _google.idToken();
+    } on GoogleTokenFailure catch (failure) {
+      return Failed(
+        failure == GoogleTokenFailure.canceled ? AuthFailure.canceled : AuthFailure.unknown,
+      );
+    }
+    return _attempt(() => _auth.signInWithIdToken(provider: OAuthProvider.google, idToken: token));
+  }
+
+  @override
+  Future<void> signOut() async {
+    // Supabase first: it forgets the session on this phone before calling the server.
+    try {
+      await _auth.signOut();
+    } catch (_) {
+      // Signed out on this phone even if the network call fails.
+    }
+    // Then the Google account, so the next sign-in asks which one; never blocks signing out.
+    try {
+      await _google.signOut();
+    } catch (_) {}
+  }
+}
+
+/// Without a Supabase project, nothing to sign in to: the screen says so.
+class UnavailableAuthRepository implements AuthRepository {
+  const UnavailableAuthRepository();
+
+  @override
+  Stream<SessionState> states() => Stream.value(const SignInUnavailable());
+
+  @override
+  bool get googleAvailable => false;
+
+  @override
+  Future<AuthResult> sendCode(String email) async => const Failed(AuthFailure.unknown);
+
+  @override
+  Future<AuthResult> verifyCode(String email, String code) async =>
+      const Failed(AuthFailure.unknown);
+
+  @override
+  Future<AuthResult> signInWithGoogle() async => const Failed(AuthFailure.unknown);
+
+  @override
+  Future<void> signOut() async {}
+}
+
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => supabaseConfigured
+      ? SupabaseAuthRepository(ref.watch(supabaseClientProvider).auth, PhoneGoogleIdTokens())
+      : const UnavailableAuthRepository(),
+);
+
+/// The parent's session, for the screens.
+final sessionProvider = StreamProvider<SessionState>(
+  (ref) => ref.watch(authRepositoryProvider).states(),
+);

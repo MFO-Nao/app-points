@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'config/theme.dart';
-import 'features/home/home_screen.dart';
+import 'features/auth/auth_gate.dart';
 
 /// The app, in French, with Éclo's look.
 class EcloApp extends StatelessWidget {
@@ -16,7 +16,7 @@ class EcloApp extends StatelessWidget {
       supportedLocales: const [Locale('fr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
-      home: const HomeScreen(),
+      home: const AuthGate(),
     );
   }
 }
