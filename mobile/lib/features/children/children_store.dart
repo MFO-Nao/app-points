@@ -113,6 +113,15 @@ class ChildrenStore extends ChangeNotifier {
     }
   }
 
+  /// A point just undone on this phone, taken off at once, as [gave] counts a gift.
+  void undid(String childId, int points) {
+    if (_reading != null) _readAgain = true;
+    if (_state case ChildrenReady(:final children, :final totals)) {
+      final total = (totals[childId] ?? 0) - points;
+      _set(ChildrenReady(children, {...totals, childId: total < 0 ? 0 : total}));
+    }
+  }
+
   @override
   void dispose() {
     _disposed = true;
