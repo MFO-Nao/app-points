@@ -37,8 +37,8 @@ final class _Ready extends _History {
 }
 
 /// A child's points, newest first (ADR 0011): why, when and by whom. A point this parent just gave
-/// by mistake can be undone for a few minutes. The list is read again whenever the child's total
-/// moves, here or on the other phone.
+/// by mistake can be undone for a few minutes. The list is read again whenever the family is,
+/// after a change here or on the other phone.
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key, required this.store, required this.childId});
 
@@ -55,7 +55,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   late DateTime _now;
   String? _undoing;
   String? _undoError;
-  int? _total;
   Timer? _expiry;
 
   /// Only the latest read is shown, so a slow older answer never replaces a newer one.
@@ -64,19 +63,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   PointsRepository get _repository => ref.read(pointsRepositoryProvider);
   DateTime Function() get _clock => ref.read(clockProvider);
 
-  int? get _childTotal => switch (widget.store.state) {
-    final ChildrenReady ready => switch (ready.children.where((c) => c.id == widget.childId)) {
-      final found when found.isNotEmpty => ready.totalOf(found.first),
-      _ => null,
-    },
-    _ => null,
-  };
-
   @override
   void initState() {
     super.initState();
     _now = _clock();
-    _total = _childTotal;
     widget.store.addListener(_follow);
     unawaited(_load(silent: false));
   }
@@ -88,11 +78,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     super.dispose();
   }
 
-  /// Points given or undone, here or on the other phone: the list is read again.
+  /// The family read again: points given or undone, here or on the other phone, even when the
+  /// total stays the same (a point undone and another of the same value given).
   void _follow() {
-    final total = _childTotal;
-    if (total == null || total == _total) return;
-    _total = total;
+    if (widget.store.state is! ChildrenReady) return;
     unawaited(_load(silent: true));
   }
 

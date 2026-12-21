@@ -51,6 +51,8 @@ Future<void> back(WidgetTester tester) async {
 String total(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('total'))).data!;
 
 void main() {
+  sameTotal();
+
   testWidgets('lists the points newest first, with why, when and who', (tester) async {
     await openHistory(
       tester,
@@ -227,3 +229,20 @@ String _undoMessage(UndoFailure failure) => switch (failure) {
   UndoFailure.unknown => "Un problème est survenu : le point n'est pas annulé. Réessaie.",
   UndoFailure.tooLate => 'Trop tard pour annuler ce point.',
 };
+
+void sameTotal() {
+  testWidgets('follows a point undone and another of the same value given elsewhere', (
+    tester,
+  ) async {
+    final (:children, :points) = await openHistory(
+      tester,
+      before: (points) => points.record(child.id, 5, reason: 'Ancien', by: Giver.other),
+    );
+    points.events[child.id]!.clear();
+    points.record(child.id, 5, reason: 'Nouveau', by: Giver.other);
+    children.otherPhone(totals: {child.id: 5});
+    await tester.pumpAndSettle();
+    expect(find.text('Ancien'), findsNothing);
+    expect(find.text('Nouveau'), findsOneWidget);
+  });
+}
