@@ -30,8 +30,8 @@ void main() {
     expect(tester.getSemantics(find.text('ABC234')).label, 'Code de la famille : A B C 2 3 4');
 
     await tap(tester, 'Continuer');
-    expect(find.text('Ta famille'), findsOneWidget);
-    expect(find.text("Donne ce code à l'autre parent pour qu'il rejoigne la famille."), findsOne);
+    expect(find.text('Éclo'), findsOneWidget);
+    expect(find.text('Ajoute ton premier enfant : il choisira la couleur de son œuf.'), findsOne);
   });
 
   testWidgets('a family created by a touch whose answer was lost is shown, not refused', (
@@ -72,7 +72,8 @@ void main() {
   testWidgets("a parent joins the other parent's family with its code", (tester) async {
     await openApp(tester, auth: signedIn(), family: FakeFamilyRepository());
     await askToJoin(tester, ' xyz-789 ');
-    expect(find.text('Les deux parents sont dans la famille.'), findsOneWidget);
+    expect(find.text('Éclo'), findsOneWidget);
+    await openSettings(tester);
     expect(find.text('XYZ789'), findsOneWidget);
   });
 
@@ -142,7 +143,7 @@ void main() {
     expect(find.text('Pas de connexion. Vérifie le réseau et réessaie.'), findsOneWidget);
     await tap(tester, 'Réessayer');
     expect(family.loads, 2);
-    expect(find.text('ABC234'), findsOneWidget);
+    expect(find.text('Éclo'), findsOneWidget);
   });
 
   testWidgets('the family code is copied in one touch', (tester) async {
@@ -156,6 +157,7 @@ void main() {
       return null;
     });
     await openApp(tester, auth: signedIn());
+    await openSettings(tester);
     await tap(tester, 'Copier le code');
     expect(copied, 'ABC234');
     expect(button('Code copié'), findsOneWidget);

@@ -29,6 +29,11 @@ Chaque enfant choisit la couleur de son œuf à sa création (US-09). Les deux p
 - **Une carte par enfant** sur l'accueil (`ChildCard`) : la créature habillée de sa tenue, son stade, la jauge et les points restants avant le prochain stade.
 - **La liste est relue au retour au premier plan**, pour voir un enfant ajouté sur l'autre téléphone (logique dans `childrenStore`, voir [0025](0025-sync-stores.md)).
 
+## Mise à jour : l'app native (US-57)
+
+- **La table `children` est publiée dans le temps réel de Supabase** (migration `children_realtime`) : l'app native ([0034](0034-flutter-rewrite.md)) montre en direct un enfant ajouté sur l'autre téléphone, filtré par famille, la RLS ne laissant passer que ceux de la sienne. Elle relit aussi la liste au retour au premier plan et quand la connexion revient.
+- L'app web n'écoute pas cette table et garde sa relecture au premier plan : la migration ne change rien pour elle.
+
 ## Conséquences
 
 - Un enfant ne se renomme pas et ne se supprime pas en V1 : à faire dans Supabase si besoin.

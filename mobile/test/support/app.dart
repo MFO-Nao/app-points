@@ -1,11 +1,13 @@
 import 'package:eclo/app.dart';
 import 'package:eclo/data/auth_repository.dart';
+import 'package:eclo/data/children_repository.dart';
 import 'package:eclo/data/family_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_auth.dart';
+import 'fake_children.dart';
 import 'fake_family.dart';
 
 const aFamily = Family(id: 'family-1', code: 'ABC234', parentCount: 1);
@@ -15,14 +17,22 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
   WidgetTester tester, {
   FakeAuthRepository? auth,
   FakeFamilyRepository? family,
+  FakeChildrenRepository? children,
 }) async {
   final fakeAuth = auth ?? FakeAuthRepository();
   final fakeFamily = family ?? FakeFamilyRepository(family: aFamily);
+  final fakeChildren = children ?? FakeChildrenRepository();
+  // The creatures breathe forever: with reduced motion they stay still, and the screens settle.
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+    disableAnimations: true,
+  );
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(fakeAuth),
         familyRepositoryProvider.overrideWithValue(fakeFamily),
+        childrenRepositoryProvider.overrideWithValue(fakeChildren),
       ],
       child: const EcloApp(),
     ),
@@ -51,7 +61,7 @@ Future<void> openSettings(WidgetTester tester) async {
 
 /// The signed-in parent, as the settings show it; back to the home screen afterwards.
 Future<void> expectSignedIn(WidgetTester tester, String email) async {
-  expect(find.text('Ta famille'), findsOneWidget);
+  expect(find.text('Éclo'), findsOneWidget);
   await openSettings(tester);
   expect(find.text('Connecté avec $email'), findsOneWidget);
   await tester.binding.handlePopRoute();

@@ -238,3 +238,13 @@ describe.each(GRANT_MODES)("on a Supabase project with %s default grants", (mode
     ).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("realtime", () => {
+  it("sends a new child to the other parent's phone", async () => {
+    db = await createDatabase("closed");
+    const { rows } = await db.query(
+      "select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'children'",
+    );
+    expect(rows).toHaveLength(1);
+  });
+});
