@@ -1,0 +1,107 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/children_repository.dart';
+import '../../data/result.dart';
+
+// The family's children and their totals, kept up to date: read on opening, read again when the
+// other phone changes something, when the connection or the app comes back (ADR 0008, 0025).
+
+sealed class ChildrenState {
+  const ChildrenState();
+}
+
+final class ChildrenLoading extends ChildrenState {
+  const ChildrenLoading();
+}
+
+final class ChildrenReady extends ChildrenState {
+  const ChildrenReady(this.children, this.totals);
+  final List<Child> children;
+  final Map<String, int> totals;
+
+  /// A child's total: 0 until they get points.
+  int totalOf(Child child) => totals[child.id] ?? 0;
+}
+
+final class ChildrenFailed extends ChildrenState {
+  const ChildrenFailed(this.failure);
+  final DataFailure failure;
+}
+
+class ChildrenStore extends ChangeNotifier {
+  ChildrenStore(this._repository, this.familyId);
+
+  final ChildrenRepository _repository;
+  final String familyId;
+  ChildrenState _state = const ChildrenLoading();
+  void Function()? _stopWatching;
+  AppLifecycleListener? _lifecycle;
+  Future<void>? _reading;
+  var _readAgain = false;
+  var _disposed = false;
+
+  ChildrenState get state => _state;
+
+  void _set(ChildrenState state) {
+    if (_disposed) return;
+    _state = state;
+    notifyListeners();
+  }
+
+  /// Reads the children, then follows the changes made elsewhere.
+  void start() {
+    _read(silent: false);
+    _stopWatching = _repository.watchFamily(familyId, refresh);
+    _lifecycle = AppLifecycleListener(onResume: refresh);
+  }
+
+  /// Reads again, keeping what shows if the read fails.
+  Future<void> refresh() => _read(silent: true);
+
+  /// Reads again from scratch, after a failure.
+  Future<void> retry() {
+    _set(const ChildrenLoading());
+    return _read(silent: false);
+  }
+
+  /// One read at a time: a change heard during a read leads to one more read after it.
+  Future<void> _read({required bool silent}) {
+    if (_reading != null) {
+      _readAgain = true;
+      return _reading!;
+    }
+    return _reading = () async {
+      do {
+        _readAgain = false;
+        final (children, totals) = await (
+          _repository.listChildren(),
+          _repository.listTotals(),
+        ).wait;
+        if (_readAgain) continue;
+        switch ((children, totals)) {
+          case (Ok(value: final children), Ok(value: final totals)):
+            _set(ChildrenReady(children, totals));
+          case (Failed(:final failure), _) || (_, Failed(:final failure)):
+            if (!(silent && _state is ChildrenReady)) _set(ChildrenFailed(failure));
+        }
+      } while (_readAgain);
+      _reading = null;
+    }();
+  }
+
+  /// A child just added on this phone, shown at once.
+  void added(Child child) {
+    if (_state case ChildrenReady(:final children, :final totals)
+        when !children.any((other) => other.id == child.id)) {
+      _set(ChildrenReady([...children, child], totals));
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _stopWatching?.call();
+    _lifecycle?.dispose();
+    super.dispose();
+  }
+}

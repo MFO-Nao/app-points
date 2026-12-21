@@ -1,15 +1,42 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../components/ui/buttons.dart';
+import '../../components/ui/message_text.dart';
+import '../../data/children_repository.dart';
 import '../../data/family_repository.dart';
-import '../family/family_code_card.dart';
+import '../children/child_card.dart';
+import '../children/children_messages.dart';
+import '../children/children_store.dart';
+import '../children/new_child_screen.dart';
 import '../settings/settings_screen.dart';
 
-/// The app once in a family. For now the family code and the settings: the children come with
-/// US-57.
-class HomeScreen extends StatelessWidget {
+/// The app once in a family: the children with their creature and total, kept up to date with the
+/// other phone, and a way to add one.
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key, required this.family});
 
   final Family family;
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  late final _store = ChildrenStore(ref.read(childrenRepositoryProvider), widget.family.id)
+    ..start();
+
+  @override
+  void dispose() {
+    _store.dispose();
+    super.dispose();
+  }
+
+  Future<void> _addChild() async {
+    final child = await Navigator.of(context)
+        .push(MaterialPageRoute<Child>(builder: (_) => const NewChildScreen()));
+    if (child != null) _store.added(child);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -17,41 +44,93 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
+        title: Semantics(
+          header: true,
+          child: Text('Éclo', style: text.headlineLarge?.copyWith(fontWeight: FontWeight.w800)),
+        ),
         actions: [
           IconButton(
             tooltip: 'Réglages',
             iconSize: 28,
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () =>
-                Navigator.of(context)
-                    .push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(family: family))),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(family: widget.family))),
           ),
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                'Ta famille',
-                style: text.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
+        child: ListenableBuilder(
+          listenable: _store,
+          builder: (context, _) => switch (_store.state) {
+            ChildrenLoading() => const Center(
+              child: CircularProgressIndicator(semanticsLabel: 'Chargement'),
+            ),
+            ChildrenFailed(:final failure) => _Centered([
+              ErrorText(dataMessages[failure]!),
+              const SizedBox(height: 24),
+              PrimaryButton(label: 'Réessayer', onPressed: _store.retry),
+            ]),
+            ChildrenReady(children: []) => _Centered([
+              Text(
+                'Ajoute ton premier enfant : il choisira la couleur de son œuf.',
+                textAlign: TextAlign.center,
+                style: text.titleMedium,
+              ),
+              const SizedBox(height: 24),
+              PrimaryButton(label: 'Ajouter un enfant', onPressed: _addChild),
+            ]),
+            final ChildrenReady ready => RefreshIndicator(
+              onRefresh: _store.refresh,
+              // At most 20 children (a database limit): all built at once, the button below them too.
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      label: 'Enfants',
+                      container: true,
+                      explicitChildNodes: true,
+                      child: GridView.count(
+                        crossAxisCount: 2,
+                        mainAxisSpacing: 16,
+                        crossAxisSpacing: 16,
+                        childAspectRatio: 0.62,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        children: [
+                          for (final child in ready.children)
+                            ChildCard(child: child, total: ready.totalOf(child)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Center(
+                      child: SecondaryButton(label: 'Ajouter un enfant', onPressed: _addChild),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              family.parentCount < 2
-                  ? "Donne ce code à l'autre parent pour qu'il rejoigne la famille."
-                  : 'Les deux parents sont dans la famille.',
-              style: text.titleMedium,
-            ),
-            const SizedBox(height: 24),
-            FamilyCodeCard(code: family.code),
-          ],
+          },
         ),
       ),
     );
   }
+}
+
+class _Centered extends StatelessWidget {
+  const _Centered(this.children);
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(mainAxisSize: MainAxisSize.min, children: children),
+    ),
+  );
 }
