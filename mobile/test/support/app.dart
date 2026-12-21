@@ -2,6 +2,7 @@ import 'package:eclo/app.dart';
 import 'package:eclo/data/auth_repository.dart';
 import 'package:eclo/data/children_repository.dart';
 import 'package:eclo/data/family_repository.dart';
+import 'package:eclo/data/points_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'fake_auth.dart';
 import 'fake_children.dart';
 import 'fake_family.dart';
+import 'fake_points.dart';
 
 const aFamily = Family(id: 'family-1', code: 'ABC234', parentCount: 1);
 
@@ -18,10 +20,12 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
   FakeAuthRepository? auth,
   FakeFamilyRepository? family,
   FakeChildrenRepository? children,
+  FakePointsRepository? points,
 }) async {
   final fakeAuth = auth ?? FakeAuthRepository();
   final fakeFamily = family ?? FakeFamilyRepository(family: aFamily);
   final fakeChildren = children ?? FakeChildrenRepository();
+  final fakePoints = points ?? FakePointsRepository(fakeChildren);
   // The creatures breathe forever: with reduced motion they stay still, and the screens settle.
   tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
     disableAnimations: true,
@@ -33,6 +37,7 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
         authRepositoryProvider.overrideWithValue(fakeAuth),
         familyRepositoryProvider.overrideWithValue(fakeFamily),
         childrenRepositoryProvider.overrideWithValue(fakeChildren),
+        pointsRepositoryProvider.overrideWithValue(fakePoints),
       ],
       child: const EcloApp(),
     ),

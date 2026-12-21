@@ -63,4 +63,42 @@ void main() {
     await store.refresh();
     expect((store.state as ChildrenReady).children.single.id, 'child-1');
   });
+
+  test('points given here count at once, and an older read never hides them', () async {
+    final child = Child(
+      id: 'child-1',
+      firstName: 'Léa',
+      species: species.first,
+      palette: palettes.first,
+    );
+    final repository = FakeChildrenRepository(children: [child], totals: {child.id: 3});
+    final store = ChildrenStore(repository, 'family-1')..start();
+    addTearDown(store.dispose);
+    await store.refresh();
+    final shown = <int>[];
+    store.addListener(() => shown.add((store.state as ChildrenReady).totalOf(child)));
+
+    // A read leaves before the points are saved, and answers after.
+    final before = repository.reads;
+    repository.readHold = Completer<void>();
+    final older = store.refresh();
+    repository.totals[child.id] = 8;
+    store.gave(child.id, 5);
+    repository.readHold!.complete();
+    await older;
+
+    expect(shown.first, 8);
+    expect(shown.every((total) => total == 8), isTrue);
+    // The older read, then one sent after the points.
+    expect(repository.reads, before + 2);
+  });
+
+  test('points given while nothing shows wait for the next read', () async {
+    final repository = FakeChildrenRepository()..nextRead = DataFailure.network;
+    final store = ChildrenStore(repository, 'family-1')..start();
+    addTearDown(store.dispose);
+    await pumpEventQueue();
+    store.gave('child-1', 5);
+    expect(store.state, isA<ChildrenFailed>());
+  });
 }

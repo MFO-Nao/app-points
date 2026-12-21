@@ -5,6 +5,7 @@ import '../../components/ui/buttons.dart';
 import '../../components/ui/message_text.dart';
 import '../../data/children_repository.dart';
 import '../../data/family_repository.dart';
+import '../child/child_screen.dart';
 import '../children/child_card.dart';
 import '../children/children_messages.dart';
 import '../children/children_store.dart';
@@ -37,6 +38,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .push(MaterialPageRoute<Child>(builder: (_) => const NewChildScreen()));
     if (child != null) _store.added(child);
   }
+
+  void _open(Child child) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ChildScreen(store: _store, childId: child.id),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +110,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         physics: const NeverScrollableScrollPhysics(),
                         children: [
                           for (final child in ready.children)
-                            ChildCard(child: child, total: ready.totalOf(child)),
+                            ChildCard(
+                              child: child,
+                              total: ready.totalOf(child),
+                              onTap: () => _open(child),
+                            ),
                         ],
                       ),
                     ),

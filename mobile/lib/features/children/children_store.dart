@@ -103,6 +103,16 @@ class ChildrenStore extends ChangeNotifier {
     }
   }
 
+  /// Points just given on this phone, counted at once: the read that follows gives the same total.
+  /// A read sent before them would not count them: it is read again, so an older read never hides
+  /// newer points.
+  void gave(String childId, int points) {
+    if (_reading != null) _readAgain = true;
+    if (_state case ChildrenReady(:final children, :final totals)) {
+      _set(ChildrenReady(children, {...totals, childId: (totals[childId] ?? 0) + points}));
+    }
+  }
+
   @override
   void dispose() {
     _disposed = true;

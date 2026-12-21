@@ -32,7 +32,8 @@ String creatureLabel(Species species, Stage stage, Palette palette, {bool cracke
 /// workshop, ADR 0036). [cracked]: the egg is about to hatch (see isAboutToHatch).
 ///
 /// It breathes and blinks at rest. When [interactive], a touch makes it jump with hearts, or the
-/// egg wobble, then calls [onTouch]. With « Réduire les animations », it stays still: a touch only
+/// egg wobble, then calls [onTouch]. Each rise of [reactions] makes it react the same way, without a
+/// touch: points just given, on this phone or the other. With « Réduire les animations », it stays still: a touch only
 /// gives a light tap of the phone, and the hearts fade in place.
 class Creature extends StatefulWidget {
   const Creature({
@@ -43,6 +44,7 @@ class Creature extends StatefulWidget {
     this.cracked = false,
     this.interactive = false,
     this.onTouch,
+    this.reactions = 0,
   });
 
   final Species species;
@@ -51,6 +53,7 @@ class Creature extends StatefulWidget {
   final bool cracked;
   final bool interactive;
   final VoidCallback? onTouch;
+  final int reactions;
 
   @override
   State<Creature> createState() => _CreatureState();
@@ -87,15 +90,25 @@ class _CreatureState extends State<Creature> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(Creature oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.reactions > oldWidget.reactions) _react();
+  }
+
   void _touch() {
     HapticFeedback.lightImpact();
+    _react();
+    widget.onTouch?.call();
+  }
+
+  void _react() {
     if (!_reducedMotion) {
       _reaction
         ..duration = _egg ? wobbleDuration : jumpDuration
         ..forward(from: 0);
     }
     if (!_egg) _addHearts();
-    widget.onTouch?.call();
   }
 
   void _addHearts() {

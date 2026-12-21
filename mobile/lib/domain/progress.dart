@@ -56,3 +56,13 @@ bool isAboutToHatch(
       progress.next != null &&
       progress.ratio >= crackRatio;
 }
+
+/// The stages to celebrate when a total rises from [before] to [after]: none if no threshold is
+/// crossed, else the highest stage reached, after the hatching when an egg skips the baby stage
+/// (the hatching is always shown).
+List<Stage> stagesToCelebrate(int before, int after, [List<Stage> stageList = stages]) {
+  final from = _stageIndexFor(before, stageList);
+  final to = _stageIndexFor(after, stageList);
+  if (to <= from) return const [];
+  return from == 0 && to > 1 ? [stageList[1], stageList[to]] : [stageList[to]];
+}
