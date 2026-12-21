@@ -26,3 +26,9 @@ Avec tout affiché en même temps (missions, routines, cacas, soins, garde-robe)
 - Les e2e ouvrent les missions, les routines et la garde-robe par « ＋ » (`e2e/support/prepare.ts`, `e2e/support/wardrobe.ts`).
 - Un téléphone qui n'a jamais ouvert la garde-robe montre le point dès qu'un accessoire est débloqué, y compris pour les accessoires d'avant la mise à jour : cela aide à trouver la garde-robe à son nouvel endroit.
 - Après un effacement, les compteurs des enfants supprimés restent sur le téléphone, inutilisés : ils ne disent rien de personnel.
+
+## Mise à jour : l'app native (US-58)
+
+- L'écran de l'enfant de l'app Flutter suit la même disposition : en-tête avec le total, scène à hauteur fixe, progression, « Maintenant », puis la barre fixe « Donner des points » et « ＋ ». Une carte de l'accueil l'ouvre.
+- Tant que les missions, les routines et la garde-robe ne sont pas portées (US-60 à 62), « ＋ » ouvre une feuille « Préparer » qui le dit, et « Maintenant » montre « Rien en attente ».
+- La créature réagit à chaque hausse du total, de ce téléphone ou de l'autre ; un nouveau stade ouvre la célébration plein écran (éclosion puis espèce, ou « Ta créature a grandi ! »), fermée par un toucher ou « Continuer ». Les sons, les confettis et les cadeaux sur la jauge viendront avec leurs stories.
