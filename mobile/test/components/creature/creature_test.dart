@@ -187,8 +187,10 @@ void main() {
     ) async {
       await show(tester, stages.last);
       await tester.tap(find.byType(Creature));
+      // The first frame starts the jump; the second paints it half way.
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
-      expect(painter(tester).reaction!.isAnimating, isTrue);
+      expect(painter(tester).reaction!.value, inExclusiveRange(0, 1));
       expect(painter(tester).wobbles, isFalse);
       expect(painter(tester).hearts.single.starts, hasLength(3));
       expect(haptics, hasLength(1));
@@ -205,9 +207,10 @@ void main() {
     testWidgets('wobbles as an egg, without hearts', (tester) async {
       await show(tester, egg);
       await tester.tap(find.byType(Creature));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
       expect(painter(tester).wobbles, isTrue);
-      expect(painter(tester).reaction!.isAnimating, isTrue);
+      expect(painter(tester).reaction!.value, inExclusiveRange(0, 1));
       expect(painter(tester).hearts, isEmpty);
       expect(touches, 1);
     });
