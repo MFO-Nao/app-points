@@ -44,4 +44,23 @@ void main() {
     store.added(first);
     expect((store.state as ChildrenReady).children, hasLength(1));
   });
+
+  test('a child added while the list could not be read leads to a new read', () async {
+    final repository = FakeChildrenRepository()..nextRead = DataFailure.network;
+    final store = ChildrenStore(repository, 'family-1')..start();
+    addTearDown(store.dispose);
+    // The first read, failed.
+    await pumpEventQueue();
+    expect(store.state, isA<ChildrenFailed>());
+    final child = Child(
+      id: 'child-1',
+      firstName: 'Léa',
+      species: species.first,
+      palette: palettes.first,
+    );
+    repository.children.add(child);
+    store.added(child);
+    await store.refresh();
+    expect((store.state as ChildrenReady).children.single.id, 'child-1');
+  });
 }

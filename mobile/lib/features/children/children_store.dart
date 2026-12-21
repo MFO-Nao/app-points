@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/children_repository.dart';
@@ -89,11 +91,15 @@ class ChildrenStore extends ChangeNotifier {
     }();
   }
 
-  /// A child just added on this phone, shown at once.
+  /// A child just added on this phone, shown at once; with no list shown, the list is read again.
   void added(Child child) {
-    if (_state case ChildrenReady(:final children, :final totals)
-        when !children.any((other) => other.id == child.id)) {
-      _set(ChildrenReady([...children, child], totals));
+    switch (_state) {
+      case ChildrenReady(:final children, :final totals):
+        if (!children.any((other) => other.id == child.id)) {
+          _set(ChildrenReady([...children, child], totals));
+        }
+      case ChildrenLoading() || ChildrenFailed():
+        unawaited(retry());
     }
   }
 
