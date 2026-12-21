@@ -132,6 +132,28 @@ void main() {
     });
   });
 
+  group('dress', () {
+    test('saves the accessories chosen, leaving out those the game does not know', () async {
+      final (:repository, :requests) = repositoryAnswering((request) => json(request, 204, null));
+      final known = accessories.first.id;
+      final result = await repository.dress(childId, [known, 'not-an-accessory']);
+      expect(result, isA<Ok<void, DataFailure>>());
+      expect(requests.single.method, 'PATCH');
+      expect(requests.single.url.queryParameters['id'], 'eq.$childId');
+      expect(jsonDecode(requests.single.body), {
+        'accessories': [known],
+      });
+    });
+
+    test('fails when the server refuses', () async {
+      final (:repository, requests: _) = repositoryAnswering(
+        (request) => json(request, 400, {'message': 'refused'}),
+      );
+      final result = await repository.dress(childId, const []);
+      expect((result as Failed<void, DataFailure>).failure, DataFailure.unknown);
+    });
+  });
+
   group('addChild', () {
     test('sends the normalized first name, the colour and the egg, never the family', () async {
       final (:repository, :requests) = repositoryAnswering((request) => json(request, 201, row()));

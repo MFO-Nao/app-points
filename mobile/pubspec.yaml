@@ -23,6 +23,9 @@ dependencies:
   google_sign_in: ^7.2.0
   # Already used by Supabase: its client, wrapped to give up after 15 s; lib/data only.
   http: ^1.7.0
+  # Already used by Supabase to keep the session: what each wardrobe showed last on this phone,
+  # for the dot on « ＋ » (US-60); lib/data only.
+  shared_preferences: ^2.5.0
 
 dev_dependencies:
   flutter_test:

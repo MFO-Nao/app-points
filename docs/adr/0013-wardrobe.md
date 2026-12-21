@@ -45,3 +45,12 @@ La garde-robe est rangée par poste, et ne montre que ce qui est débloqué.
 - **Un poste ouvert à la fois** : toute la garde-robe tient en deux lignes, et l'enfant voit sa créature changer. Elle s'ouvre sur le poste du dernier accessoire débloqué.
 - **Tenues déjà enregistrées** : le Nœud et la Fleur se portaient ensemble, ils partagent maintenant le front. Le dernier choisi est gardé, à la lecture, sans migration.
 - **Le front** : les objets se posent sur son côté, là où un chapeau ne les cache pas.
+
+## Mise à jour : l'app native (US-60)
+
+L'app Flutter reprend les mêmes règles : `lib/domain/accessories.dart` et `lib/domain/wardrobe.dart` (miroirs de `accessories.ts` et `wardrobe.ts`), et les dessins et placements de `accessoryDrawings.tsx` et `outfit.tsx` dans `lib/components/creature/`, placés depuis la tête de chaque espèce.
+
+- **Garde-robe** : « Garde-robe » s'ouvre depuis « ＋ » (ADR 0033), dans une feuille qui laisse la créature visible. Un toucher habille la créature tout de suite ; si la tenue n'est pas enregistrée, l'ancienne revient avec un message. La tenue choisie sur l'autre téléphone arrive par Realtime (mise à jour de `children`, déjà publiée, sans migration).
+- **Pastille** : le nombre d'accessoires débloqués à la dernière ouverture de chaque garde-robe est gardé sur le téléphone (`shared_preferences`, déjà utilisé par Supabase pour la session) : chaque parent voit ce qui est nouveau pour lui. Sans stockage, l'app s'en souvient jusqu'à sa fermeture.
+- **Partout** : la créature porte sa tenue sur l'écran de l'enfant, sa carte d'accueil et ses célébrations ; VoiceOver la lit (« , avec … »). Un œuf ne porte rien.
+- **Célébration** : chaque accessoire débloqué est annoncé (« Nouvel accessoire ! »), après le nouveau stade, par seuil croissant.

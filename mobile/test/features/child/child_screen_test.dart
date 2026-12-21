@@ -73,10 +73,22 @@ void main() {
     expect(find.bySemanticsLabel('Préparer : mission, routines, garde-robe'), findsOneWidget);
   });
 
-  testWidgets('the last stage says it is the final form', (tester) async {
-    await openLea(tester, total: stages.last.threshold + 7);
+  testWidgets('the last stage leads to its last gifts, then says they are all earned', (
+    tester,
+  ) async {
+    final last = accessories.map((a) => a.threshold).reduce((a, b) => a > b ? a : b);
+    final children = FakeChildrenRepository(children: [child], totals: {child.id: last - 1});
+    await openApp(tester, auth: signedIn(), children: children);
+    await tester.tap(find.text(child.firstName));
+    await tester.pumpAndSettle();
     expect(find.text(stages.last.label), findsOneWidget);
-    expect(find.text('Forme finale'), findsOneWidget);
+    expect(find.text('Encore 1 point avant un cadeau'), findsOneWidget);
+
+    children.otherPhone(totals: {child.id: last});
+    await tester.pumpAndSettle();
+    await tester.tap(button('Continuer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tous les cadeaux sont gagnés !'), findsOneWidget);
   });
 
   testWidgets('gives points with a reason: the total rises and the creature reacts', (
@@ -224,15 +236,20 @@ void main() {
     expect(find.text('Ta créature a grandi !'), findsNothing);
   });
 
-  testWidgets('« ＋ » tells what comes next', (tester) async {
+  testWidgets('« ＋ » tells what each line holds, and what comes later', (tester) async {
     await openLea(tester);
     await tester.tap(find.bySemanticsLabel('Préparer : mission, routines, garde-robe'));
     await tester.pumpAndSettle();
     expect(find.text('Préparer'), findsOneWidget);
-    expect(
-      find.text("Les missions, les routines et la garde-robe arrivent bientôt dans l'app."),
-      findsOneWidget,
-    );
+    expect(find.text("Bientôt dans l'app"), findsNWidgets(2));
+    expect(find.text('Les accessoires arrivent avec les points'), findsOneWidget);
+    // A line that waits does nothing.
+    await tester.tap(find.text('Garde-robe'));
+    await tester.pumpAndSettle();
+    expect(find.text('Préparer'), findsOneWidget);
+    await tester.tap(find.byTooltip('Fermer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Préparer'), findsNothing);
   });
 
   group('before the child is read', () {

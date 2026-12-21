@@ -19,3 +19,7 @@ Les accessoires se gagnent à des paliers entre deux stades (ADR 0012), mais rie
 
 - Aucune nouvelle valeur de jeu : les paliers restent ceux des accessoires, et `check:config` les change avec eux.
 - `progressFor` ne change pas : la jauge des cadeaux s'y ajoute, pour l'écran de la créature et la carte de l'accueil.
+
+## Mise à jour : l'app native (US-60)
+
+L'app Flutter reprend `giftGauge` (`lib/domain/gift_gauge.dart`) et dessine les paquets sur la jauge de l'écran de l'enfant et de la carte d'accueil (`GiftGaugeBar`). Le prochain paquet se balance comme sur le web (rotation et translation seules), immobile avec « Réduire les animations ».

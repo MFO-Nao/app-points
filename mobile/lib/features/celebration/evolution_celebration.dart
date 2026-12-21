@@ -19,6 +19,7 @@ class EvolutionCelebration extends StatefulWidget {
     required this.species,
     required this.palette,
     required this.onClose,
+    this.accessories = const [],
   });
 
   /// The stage just reached.
@@ -26,6 +27,9 @@ class EvolutionCelebration extends StatefulWidget {
   final Species species;
   final Palette palette;
   final VoidCallback onClose;
+
+  /// What the creature wears, by id.
+  final List<String> accessories;
 
   @override
   State<EvolutionCelebration> createState() => _EvolutionCelebrationState();
@@ -83,6 +87,7 @@ class _EvolutionCelebrationState extends State<EvolutionCelebration>
       species: widget.species,
       stage: widget.stage,
       palette: widget.palette,
+      accessories: widget.accessories,
     );
     final shown = _hatching
         ? Stack(

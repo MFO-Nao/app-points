@@ -2,14 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../components/creature/creature.dart';
 import '../../components/creature/drawing.dart' show CreatureColors;
+import '../../components/ui/gift_gauge_bar.dart';
 import '../../config/game.dart';
 import '../../config/theme.dart';
 import '../../data/children_repository.dart';
+import '../../domain/gift_gauge.dart';
 import '../../domain/points_text.dart';
 import '../../domain/progress.dart';
+import '../../domain/wardrobe.dart';
 
 /// A child on the home screen: their creature, first name, stage and total, as the web app's card.
-/// Stage and crack come from the total, never stored. A tap opens the child's screen.
+/// Stage, crack, outfit and gifts come from the total, never stored. A tap opens the child's
+/// screen.
 class ChildCard extends StatelessWidget {
   const ChildCard({super.key, required this.child, required this.total, required this.onTap});
 
@@ -23,6 +27,7 @@ class ChildCard extends StatelessWidget {
     final progress = progressFor(total);
     final stage = progress.stage;
     final next = progress.next;
+    final gauge = giftGauge(total);
     final remaining = next == null
         ? 'Forme finale'
         : 'Encore ${shortPointsText(progress.pointsToNext)} avant ${next.label}';
@@ -48,6 +53,9 @@ class ChildCard extends StatelessWidget {
                   stage: stage,
                   palette: child.palette,
                   cracked: isAboutToHatch(total, stages, eggCrackRatio),
+                  accessories: [
+                    for (final accessory in wornAccessories(child.accessories, total)) accessory.id,
+                  ],
                 ),
                 Text(
                   child.firstName,
@@ -62,14 +70,15 @@ class ChildCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: progress.ratio,
-                    minHeight: 8,
-                    color: CreatureColors(child.palette).body,
-                    backgroundColor: EcloColors.foreground.withValues(alpha: 0.1),
-                  ),
+                // The same gifts as on the child's screen; the card says the rest.
+                GiftGaugeBar(
+                  ratio: gauge.ratio,
+                  colors: CreatureColors(child.palette),
+                  gifts: gauge.gifts,
+                  height: 8,
+                  giftSize: 22,
+                  label: '',
+                  value: null,
                 ),
               ],
             ),

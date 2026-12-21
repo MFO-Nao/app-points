@@ -3,6 +3,7 @@ import 'package:eclo/data/auth_repository.dart';
 import 'package:eclo/data/children_repository.dart';
 import 'package:eclo/data/family_repository.dart';
 import 'package:eclo/data/points_repository.dart';
+import 'package:eclo/data/wardrobe_seen.dart';
 import 'package:eclo/features/history/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'fake_auth.dart';
 import 'fake_children.dart';
 import 'fake_family.dart';
 import 'fake_points.dart';
+import 'fake_seen.dart';
 
 const aFamily = Family(id: 'family-1', code: 'ABC234', parentCount: 1);
 
@@ -23,6 +25,7 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
   FakeChildrenRepository? children,
   FakePointsRepository? points,
   DateTime Function()? clock,
+  MemoryStorage? seen,
 }) async {
   final fakeAuth = auth ?? FakeAuthRepository();
   final fakeFamily = family ?? FakeFamilyRepository(family: aFamily);
@@ -41,6 +44,11 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
         childrenRepositoryProvider.overrideWithValue(fakeChildren),
         pointsRepositoryProvider.overrideWithValue(fakePoints),
         if (clock != null) clockProvider.overrideWithValue(clock),
+        wardrobeSeenProvider.overrideWith((ref) {
+          final store = WardrobeSeen(seen ?? MemoryStorage());
+          ref.onDispose(store.dispose);
+          return store;
+        }),
       ],
       child: const EcloApp(),
     ),
