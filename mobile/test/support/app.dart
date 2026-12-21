@@ -3,6 +3,7 @@ import 'package:eclo/data/auth_repository.dart';
 import 'package:eclo/data/children_repository.dart';
 import 'package:eclo/data/family_repository.dart';
 import 'package:eclo/data/points_repository.dart';
+import 'package:eclo/features/history/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,7 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
   FakeFamilyRepository? family,
   FakeChildrenRepository? children,
   FakePointsRepository? points,
+  DateTime Function()? clock,
 }) async {
   final fakeAuth = auth ?? FakeAuthRepository();
   final fakeFamily = family ?? FakeFamilyRepository(family: aFamily);
@@ -38,6 +40,7 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
         familyRepositoryProvider.overrideWithValue(fakeFamily),
         childrenRepositoryProvider.overrideWithValue(fakeChildren),
         pointsRepositoryProvider.overrideWithValue(fakePoints),
+        if (clock != null) clockProvider.overrideWithValue(clock),
       ],
       child: const EcloApp(),
     ),

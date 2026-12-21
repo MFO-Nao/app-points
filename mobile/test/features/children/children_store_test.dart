@@ -101,4 +101,40 @@ void main() {
     store.gave('child-1', 5);
     expect(store.state, isA<ChildrenFailed>());
   });
+
+  test('a point undone here is taken off at once, never below zero', () async {
+    final child = Child(
+      id: 'child-1',
+      firstName: 'Léa',
+      species: species.first,
+      palette: palettes.first,
+    );
+    final repository = FakeChildrenRepository(children: [child], totals: {child.id: 8});
+    final store = ChildrenStore(repository, 'family-1')..start();
+    addTearDown(store.dispose);
+    await store.refresh();
+
+    repository.readHold = Completer<void>();
+    final before = repository.reads;
+    final older = store.refresh();
+    repository.totals[child.id] = 3;
+    store.undid(child.id, 5);
+    expect((store.state as ChildrenReady).totalOf(child), 3);
+    repository.readHold!.complete();
+    await older;
+    expect((store.state as ChildrenReady).totalOf(child), 3);
+    expect(repository.reads, before + 2);
+
+    store.undid(child.id, 50);
+    expect((store.state as ChildrenReady).totalOf(child), 0);
+  });
+
+  test('a point undone while nothing shows waits for the next read', () async {
+    final repository = FakeChildrenRepository()..nextRead = DataFailure.network;
+    final store = ChildrenStore(repository, 'family-1')..start();
+    addTearDown(store.dispose);
+    await pumpEventQueue();
+    store.undid('child-1', 5);
+    expect(store.state, isA<ChildrenFailed>());
+  });
 }

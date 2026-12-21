@@ -14,6 +14,7 @@ import '../../domain/progress.dart';
 import '../celebration/evolution_celebration.dart';
 import '../children/children_messages.dart';
 import '../children/children_store.dart';
+import '../history/history_screen.dart';
 import '../points/give_points_sheet.dart';
 import 'action_bar.dart';
 
@@ -82,6 +83,12 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     // The new total makes the creature react, as for points given on the other phone.
     if (gift != null) widget.store.gave(child.id, gift.points);
   }
+
+  void _openHistory(Child child) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => HistoryScreen(store: widget.store, childId: child.id),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -170,7 +177,8 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
+                LinkButton(label: 'Historique', onPressed: () => _openHistory(child)),
+                const SizedBox(width: 4),
               ],
             ),
           ),
