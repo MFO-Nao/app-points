@@ -98,15 +98,17 @@ List<Mark> eyes(CreatureColors p, num cx, num cy, num gap, num rx, num ry, int a
       final x = cx + gap * s;
       final eye = ellipse(x, cy, rx, ry);
       return <Mark>[
-        Fill(eye, ink),
-        Clipped(eye, [
-          Fill(ellipse(x, cy + ry * 0.3, rx * 0.85, ry * 0.62), p.dark),
-          Fill(ellipse(x, cy + ry * 0.5, rx * 0.62, ry * 0.38), p.body),
-          Fill(ellipse(x, cy + ry * 0.05, rx * 0.42, ry * 0.45), ink),
+        Blink(Offset(x.toDouble(), cy.toDouble()), [
+          Fill(eye, ink),
+          Clipped(eye, [
+            Fill(ellipse(x, cy + ry * 0.3, rx * 0.85, ry * 0.62), p.dark),
+            Fill(ellipse(x, cy + ry * 0.5, rx * 0.62, ry * 0.38), p.body),
+            Fill(ellipse(x, cy + ry * 0.05, rx * 0.42, ry * 0.45), ink),
+          ]),
+          Fill(ellipse(x - rx * 0.28, cy - ry * 0.38, rx * 0.44, rx * 0.44), white),
+          Fill(ellipse(x + rx * 0.42, cy + ry * 0.38, rx * 0.2, rx * 0.2), white),
+          Fill(ellipse(x + rx * 0.3, cy - ry * 0.62, rx * 0.1, rx * 0.1), white),
         ]),
-        Fill(ellipse(x - rx * 0.28, cy - ry * 0.38, rx * 0.44, rx * 0.44), white),
-        Fill(ellipse(x + rx * 0.42, cy + ry * 0.38, rx * 0.2, rx * 0.2), white),
-        Fill(ellipse(x + rx * 0.3, cy - ry * 0.62, rx * 0.1, rx * 0.1), white),
         lineOf(
           svgPath(
             'M${n(x - rx * 1.02)},${n(cy - ry * 0.35)} Q${n(x)},${n(cy - ry * 1.28)} '

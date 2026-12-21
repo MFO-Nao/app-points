@@ -32,6 +32,13 @@ final class Clipped extends Mark {
   final List<Mark> children;
 }
 
+/// An eye: [children] squashed vertically around [center] as it blinks.
+final class Blink extends Mark {
+  const Blink(this.center, this.children);
+  final Offset center;
+  final List<Mark> children;
+}
+
 /// One step of a group's move, applied in order as in an SVG `transform`.
 sealed class Move {
   const Move();
@@ -69,8 +76,8 @@ void _apply(Canvas canvas, Move move) => switch (move) {
 
 Color _faded(Color color, double opacity) => color.withValues(alpha: color.a * opacity);
 
-/// Paints [marks] on [canvas], in order.
-void paintMarks(Canvas canvas, List<Mark> marks) {
+/// Paints [marks] on [canvas], in order, the eyes [blink] high (1: open).
+void paintMarks(Canvas canvas, List<Mark> marks, {double blink = 1}) {
   for (final mark in marks) {
     switch (mark) {
       case Fill(:final path, :final color, :final opacity):
@@ -89,14 +96,22 @@ void paintMarks(Canvas canvas, List<Mark> marks) {
         canvas
           ..save()
           ..clipPath(clip);
-        paintMarks(canvas, children);
+        paintMarks(canvas, children, blink: blink);
         canvas.restore();
       case Group(:final moves, :final children):
         canvas.save();
         for (final move in moves) {
           _apply(canvas, move);
         }
-        paintMarks(canvas, children);
+        paintMarks(canvas, children, blink: blink);
+        canvas.restore();
+      case Blink(:final center, :final children):
+        canvas
+          ..save()
+          ..translate(center.dx, center.dy)
+          ..scale(1, blink)
+          ..translate(-center.dx, -center.dy);
+        paintMarks(canvas, children, blink: blink);
         canvas.restore();
     }
   }
@@ -123,8 +138,8 @@ void paintSticker(Canvas canvas, List<Mark> marks, double width, Color color) {
           ..drawPath(path, paint..strokeWidth = width * 2);
       case Stroke(:final path, width: final lineWidth):
         canvas.drawPath(path, paint..strokeWidth = lineWidth + width * 2);
-      // What a clip shows lies inside its own shape, already outlined.
-      case Clipped():
+      // What a clip shows lies inside its own shape, already outlined; an eye lies on the head.
+      case Clipped() || Blink():
         break;
       case Group(:final moves, :final children):
         canvas.save();
