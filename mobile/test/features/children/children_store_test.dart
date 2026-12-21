@@ -219,6 +219,21 @@ void main() {
       expect(worn(store), outfit);
     });
 
+    test('a read waits for the outfits being saved, so it never shows an older one', () async {
+      final (repository, store) = await open();
+      repository.dressHold = Completer<void>();
+      final saving = store.dress(child.id, outfit);
+      final before = repository.reads;
+      final read = store.refresh();
+      await pumpEventQueue();
+      expect(repository.reads, before);
+      expect(worn(store), outfit);
+      repository.dressHold!.complete();
+      await Future.wait([saving, read]);
+      expect(repository.reads, before + 1);
+      expect(worn(store), outfit);
+    });
+
     test('does nothing for a child it does not show', () async {
       final (repository, store) = await open();
       expect(await store.dress('someone-else', outfit), isNull);

@@ -74,6 +74,10 @@ class ChildrenStore extends ChangeNotifier {
     }
     return _reading = () async {
       do {
+        // Not before the outfits are saved: the answer could still hold the old ones.
+        while (_saves > 0) {
+          await _saving;
+        }
         _readAgain = false;
         final (children, totals) = await (
           _repository.listChildren(),
@@ -124,6 +128,7 @@ class ChildrenStore extends ChangeNotifier {
 
   /// The outfits being saved, one after the other.
   Future<void> _saving = Future.value();
+  var _saves = 0;
 
   /// Puts [accessories] on [childId] at once, and saves them. If saving fails, the previous outfit
   /// comes back and the failure is returned, for the wardrobe to explain.
@@ -133,9 +138,11 @@ class ChildrenStore extends ChangeNotifier {
     if (before == null) return null;
     _setOutfit(childId, accessories);
     // Saved one after the other, so the database keeps the last outfit shown, as the web app.
+    _saves++;
     final saved = _saving.then((_) => _repository.dress(childId, accessories));
     _saving = saved;
     final result = await saved;
+    _saves--;
     if (result case Failed(:final failure)) {
       // Only if nothing newer was put on meanwhile.
       if (identical(_outfitOf(childId), accessories)) _setOutfit(childId, before);
