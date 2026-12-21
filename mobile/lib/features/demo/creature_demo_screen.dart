@@ -6,7 +6,7 @@ import '../../config/game.dart';
 import '../../config/theme.dart';
 
 /// Every creature: each species from its egg to the adult, then its egg and its adult in each
-/// palette, like the web app's /demo/creature page.
+/// palette, like the web app's /demo/creature page. Each one reacts to a touch.
 class CreatureDemoScreen extends StatelessWidget {
   const CreatureDemoScreen({super.key});
 
@@ -22,21 +22,30 @@ class CreatureDemoScreen extends StatelessWidget {
             _Title('${kind.eggLabel} → ${kind.label.toLowerCase()}', level: 1),
             _Grid([
               _Figure(
-                Creature(species: kind, stage: stages.first, palette: first),
+                Creature(interactive: true, species: kind, stage: stages.first, palette: first),
                 stages.first.label,
               ),
               _Figure(
-                Creature(species: kind, stage: stages.first, palette: first, cracked: true),
+                Creature(
+                  interactive: true,
+                  species: kind,
+                  stage: stages.first,
+                  palette: first,
+                  cracked: true,
+                ),
                 "Bientôt l'éclosion",
               ),
               for (final stage in stages.skip(1))
-                _Figure(Creature(species: kind, stage: stage, palette: first), stage.label),
+                _Figure(
+                  Creature(interactive: true, species: kind, stage: stage, palette: first),
+                  stage.label,
+                ),
             ]),
             const _Title("L'œuf dans les six palettes"),
             _Grid([
               for (final palette in palettes)
                 _Figure(
-                  Creature(species: kind, stage: stages.first, palette: palette),
+                  Creature(interactive: true, species: kind, stage: stages.first, palette: palette),
                   palette.label,
                 ),
             ]),
@@ -44,7 +53,7 @@ class CreatureDemoScreen extends StatelessWidget {
             _Grid([
               for (final palette in palettes)
                 _Figure(
-                  Creature(species: kind, stage: stages.last, palette: palette),
+                  Creature(interactive: true, species: kind, stage: stages.last, palette: palette),
                   palette.label,
                 ),
             ]),
