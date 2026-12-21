@@ -4,18 +4,25 @@ import 'package:material_ui/material_ui.dart';
 import '../../components/creature/creature.dart';
 import '../../components/creature/drawing.dart' show CreatureColors;
 import '../../components/ui/buttons.dart';
+import '../../components/ui/gift_gauge_bar.dart';
 import '../../components/ui/message_text.dart';
 import '../../config/game.dart';
 import '../../config/theme.dart';
 import '../../data/children_repository.dart';
 import '../../data/points_repository.dart';
+import '../../data/wardrobe_seen.dart';
+import '../../domain/accessories.dart';
+import '../../domain/gift_gauge.dart';
 import '../../domain/points_text.dart';
 import '../../domain/progress.dart';
+import '../../domain/wardrobe.dart';
+import '../celebration/accessory_celebration.dart';
 import '../celebration/evolution_celebration.dart';
 import '../children/children_messages.dart';
 import '../children/children_store.dart';
 import '../history/history_screen.dart';
 import '../points/give_points_sheet.dart';
+import '../wardrobe/wardrobe_sheet.dart';
 import 'action_bar.dart';
 
 /// A child's screen (ADR 0033): the total in the header, the creature's scene, the way to the next
@@ -35,9 +42,10 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
   int? _seen;
   var _reactions = 0;
 
-  /// Shown one at a time, the hatching first; `rise` numbers the rise of the total that brought it,
-  /// so the same stage celebrated twice in a row is shown twice.
-  final _celebrations = <({int rise, Stage stage})>[];
+  /// Shown one at a time: the new stage first (the hatching before the others), then each accessory
+  /// unlocked by increasing threshold. `rise` numbers the rise of the total that brought it, so the
+  /// same one celebrated twice in a row is shown twice.
+  final _celebrations = <({int rise, Stage? stage, Accessory? accessory})>[];
 
   (Child, int)? get _child => switch (widget.store.state) {
     final ChildrenReady ready => switch (ready.children.where((c) => c.id == widget.childId)) {
@@ -69,10 +77,15 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     setState(() {
       _reactions++;
       _celebrations.addAll([
-        for (final stage in stagesToCelebrate(seen, total)) (rise: _reactions, stage: stage),
+        for (final stage in stagesToCelebrate(seen, total))
+          (rise: _reactions, stage: stage, accessory: null),
+        for (final accessory in accessoriesCrossed(seen, total))
+          (rise: _reactions, stage: null, accessory: accessory),
       ]);
     });
   }
+
+  void _closeCelebration() => setState(() => _celebrations.removeAt(0));
 
   Future<void> _give(Child child) async {
     final gift = await showGivePointsSheet(
@@ -92,7 +105,7 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.store,
+    listenable: Listenable.merge([widget.store, ref.watch(wardrobeSeenProvider)]),
     builder: (context, _) => switch ((widget.store.state, _child)) {
       (_, (final child, final total)) => _screen(child, total),
       (ChildrenLoading(), _) => const Scaffold(
@@ -136,9 +149,23 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     // The egg stays on screen until its hatching has been shown: the baby is a surprise.
     final hatching = _celebrations.any((c) => identical(c.stage, stages[1]));
     final stage = hatching ? stages.first : progress.stage;
-    final remaining = next == null
-        ? 'Forme finale'
-        : 'Encore ${pointsText(progress.pointsToNext)} avant ${next.label}';
+    final gauge = giftGauge(total);
+    // The nearest first: the next gift of the stage, then the next stage, or every gift earned.
+    final lines = [
+      if (gauge.pointsToGift case final points?) 'Encore ${pointsText(points)} avant un cadeau',
+      if (next != null)
+        'Encore ${pointsText(progress.pointsToNext)} avant ${next.label}'
+      else if (gauge.pointsToGift == null)
+        'Tous les cadeaux sont gagnés !',
+    ];
+    final secondary = text.bodyMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+      color: EcloColors.foreground.withValues(alpha: 0.7),
+    );
+    final worn = [for (final accessory in wornAccessories(child.accessories, total)) accessory.id];
+    final unlocked = unlockedAccessories(total).length;
+    final seen = ref.read(wardrobeSeenProvider);
+    final news = seen.loaded && hasNewAccessories(unlocked, seen.seen(child.id));
     final celebration = _celebrations.firstOrNull;
     return Stack(
       children: [
@@ -198,6 +225,7 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                       cracked: hatching || isAboutToHatch(total),
                       interactive: true,
                       reactions: _reactions,
+                      accessories: worn,
                     ),
                   ),
                 ),
@@ -220,32 +248,31 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                           Expanded(
                             child: Text(
                               // During the hatching, nothing tells what comes out.
-                              hatching ? '' : remaining,
+                              hatching ? '' : lines.first,
                               key: const Key('remaining'),
                               textAlign: TextAlign.end,
-                              style: text.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: EcloColors.foreground.withValues(alpha: 0.7),
-                              ),
+                              style: secondary,
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Semantics(
+                      GiftGaugeBar(
+                        ratio: hatching ? 1 : gauge.ratio,
+                        colors: colors,
+                        gifts: hatching ? const [] : gauge.gifts,
                         label: next == null ? 'Progression' : 'Progression vers ${next.label}',
-                        value: hatching ? null : remaining,
-                        excludeSemantics: true,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: LinearProgressIndicator(
-                            value: hatching ? 1 : progress.ratio,
-                            minHeight: 12,
-                            color: colors.body,
-                            backgroundColor: EcloColors.foreground.withValues(alpha: 0.1),
-                          ),
-                        ),
+                        value: hatching ? null : lines.join(', '),
                       ),
+                      if (!hatching && lines.length > 1) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          lines[1],
+                          key: const Key('next-stage'),
+                          textAlign: TextAlign.end,
+                          style: secondary,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -280,7 +307,30 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
           ),
           bottomNavigationBar: ActionBar(
             onGive: () => _give(child),
-            onPrepare: () => showPrepareSheet(context),
+            dot: news,
+            onPrepare: () => showPrepareSheet(context, [
+              PrepareItem(
+                label: 'Lancer une mission',
+                state: '',
+                blocked: 'Bientôt dans l\'app',
+                onOpen: () {},
+              ),
+              PrepareItem(
+                label: 'Routines',
+                state: '',
+                blocked: 'Bientôt dans l\'app',
+                onOpen: () {},
+              ),
+              PrepareItem(
+                label: 'Garde-robe',
+                state: news
+                    ? '${accessoriesCountText(unlocked)}, nouveau'
+                    : accessoriesCountText(unlocked),
+                blocked: unlocked == 0 ? 'Les accessoires arrivent avec les points' : null,
+                dot: news,
+                onOpen: () => showWardrobeSheet(context, store: widget.store, childId: child.id),
+              ),
+            ]),
           ),
         ),
         if (celebration != null)
@@ -288,13 +338,23 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
             child: BlockSemantics(
               child: Material(
                 type: MaterialType.transparency,
-                child: EvolutionCelebration(
-                  key: ValueKey((celebration.rise, celebration.stage.id)),
-                  stage: celebration.stage,
-                  species: child.species,
-                  palette: child.palette,
-                  onClose: () => setState(() => _celebrations.removeAt(0)),
-                ),
+                child: switch (celebration) {
+                  (:final rise, stage: final stage?, accessory: _) => EvolutionCelebration(
+                    key: ValueKey((rise, stage.id)),
+                    stage: stage,
+                    species: child.species,
+                    palette: child.palette,
+                    accessories: worn,
+                    onClose: _closeCelebration,
+                  ),
+                  (:final rise, stage: _, accessory: final accessory?) => AccessoryCelebration(
+                    key: ValueKey((rise, accessory.id)),
+                    accessory: accessory,
+                    palette: child.palette,
+                    onClose: _closeCelebration,
+                  ),
+                  _ => const SizedBox(),
+                },
               ),
             ),
           ),
