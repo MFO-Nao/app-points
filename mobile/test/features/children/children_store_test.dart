@@ -137,4 +137,76 @@ void main() {
     store.undid('child-1', 5);
     expect(store.state, isA<ChildrenFailed>());
   });
+
+  group('dress', () {
+    final child = Child(
+      id: 'child-1',
+      firstName: 'Léa',
+      species: species.first,
+      palette: palettes.first,
+    );
+    final outfit = [accessories.first.id];
+
+    List<String> worn(ChildrenStore store) =>
+        (store.state as ChildrenReady).children.single.accessories;
+
+    Future<(FakeChildrenRepository, ChildrenStore)> open() async {
+      final repository = FakeChildrenRepository(children: [child], totals: {child.id: 100});
+      final store = ChildrenStore(repository, 'family-1')..start();
+      addTearDown(store.dispose);
+      await store.refresh();
+      return (repository, store);
+    }
+
+    test('shows the outfit at once, and keeps it once saved', () async {
+      final (repository, store) = await open();
+      repository.dressHold = Completer<void>();
+      final saving = store.dress(child.id, outfit);
+      expect(worn(store), outfit);
+      repository.dressHold!.complete();
+      expect(await saving, isNull);
+      expect(worn(store), outfit);
+      expect(repository.outfits.single.$2, outfit);
+    });
+
+    test('puts the previous outfit back on a failure, and returns it', () async {
+      final (repository, store) = await open();
+      repository.nextDress = DataFailure.network;
+      expect(await store.dress(child.id, outfit), DataFailure.network);
+      expect(worn(store), isEmpty);
+    });
+
+    test('a failure does not undo a newer outfit', () async {
+      final (repository, store) = await open();
+      repository
+        ..dressHold = Completer<void>()
+        ..nextDress = DataFailure.network;
+      final first = store.dress(child.id, outfit);
+      final newer = [accessories[1].id];
+      final second = store.dress(child.id, newer);
+      repository.dressHold!.complete();
+      expect(await first, DataFailure.network);
+      expect(await second, isNull);
+      expect(worn(store), newer);
+    });
+
+    test('a read in progress is done again, so it never brings the old outfit back', () async {
+      final (repository, store) = await open();
+      repository.readHold = Completer<void>();
+      final before = repository.reads;
+      final read = store.refresh();
+      await store.dress(child.id, outfit);
+      repository.readHold!.complete();
+      await read;
+      await pumpEventQueue();
+      expect(repository.reads, before + 2);
+      expect(worn(store), outfit);
+    });
+
+    test('does nothing for a child it does not show', () async {
+      final (repository, store) = await open();
+      expect(await store.dress('someone-else', outfit), isNull);
+      expect(repository.outfits, isEmpty);
+    });
+  });
 }

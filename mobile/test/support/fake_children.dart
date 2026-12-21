@@ -64,6 +64,25 @@ class FakeChildrenRepository implements ChildrenRepository {
     return Ok(child);
   }
 
+  /// The failure the next outfit gets, once.
+  DataFailure? nextDress;
+
+  /// Held until completed, to see an outfit while it is saved.
+  Completer<void>? dressHold;
+  final outfits = <(String, List<String>)>[];
+
+  @override
+  Future<Result<void, DataFailure>> dress(String childId, List<String> accessories) async {
+    await dressHold?.future;
+    final failure = nextDress;
+    nextDress = null;
+    if (failure != null) return Failed(failure);
+    outfits.add((childId, accessories));
+    final index = children.indexWhere((child) => child.id == childId);
+    if (index >= 0) children[index] = children[index].dressed(accessories);
+    return const Ok(null);
+  }
+
   @override
   void Function() watchFamily(String familyId, void Function() onChange) {
     watchers.add(onChange);

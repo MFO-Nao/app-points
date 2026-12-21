@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/game.dart';
+import '../config/game.dart' as game show accessories;
 import '../domain/child.dart';
 import 'result.dart';
 import 'supabase.dart';
@@ -24,6 +25,15 @@ class Child {
 
   /// The accessories chosen to wear, by id (the unlocked ones are derived from the total).
   final List<String> accessories;
+
+  /// The same child, with [accessories] chosen instead.
+  Child dressed(List<String> accessories) => Child(
+    id: id,
+    firstName: firstName,
+    species: species,
+    palette: palette,
+    accessories: accessories,
+  );
 }
 
 /// A request that failed: no answer, or an answer the app cannot use.
@@ -43,6 +53,9 @@ abstract interface class ChildrenRepository {
     required Species species,
     required Palette palette,
   });
+
+  /// Saves the accessories [childId] chooses to wear (ADR 0013). Unknown ids are left out.
+  Future<Result<void, DataFailure>> dress(String childId, List<String> accessories);
 
   /// Calls [onChange] when the family's children or points change on another phone, and when the
   /// connection comes back, as what happened meanwhile is not replayed. Returns how to stop.
@@ -173,6 +186,23 @@ class SupabaseChildrenRepository implements ChildrenRepository {
   }
 
   @override
+  Future<Result<void, DataFailure>> dress(String childId, List<String> accessories) =>
+      _attempt(() async {
+        final known = {for (final accessory in game.accessories) accessory.id};
+        // Row level security only lets a parent change this column, for their own children.
+        await _client
+            .from('children')
+            .update({
+              'accessories': [
+                for (final id in accessories)
+                  if (known.contains(id)) id,
+              ],
+            })
+            .eq('id', childId);
+        return const Ok(null);
+      }, _dataFailure);
+
+  @override
   void Function() watchFamily(String familyId, void Function() onChange) {
     // Realtime applies row level security to new rows; the filters only spare other families'
     // traffic. Undone points carry nothing but their id and cannot be filtered by family: they
@@ -186,6 +216,14 @@ class SupabaseChildrenRepository implements ChildrenRepository {
         .channel('family:$familyId')
         .onPostgresChanges(
           event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'children',
+          filter: ofFamily,
+          callback: (_) => onChange(),
+        )
+        // An outfit chosen on the other phone.
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
           schema: 'public',
           table: 'children',
           filter: ofFamily,

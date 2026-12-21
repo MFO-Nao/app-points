@@ -122,6 +122,38 @@ class ChildrenStore extends ChangeNotifier {
     }
   }
 
+  /// Puts [accessories] on [childId] at once, and saves them. If saving fails, the previous outfit
+  /// comes back and the failure is returned, for the wardrobe to explain.
+  Future<DataFailure?> dress(String childId, List<String> accessories) async {
+    if (_reading != null) _readAgain = true;
+    final before = _outfitOf(childId);
+    if (before == null) return null;
+    _setOutfit(childId, accessories);
+    final result = await _repository.dress(childId, accessories);
+    if (result case Failed(:final failure)) {
+      // Only if nothing newer was put on meanwhile.
+      if (identical(_outfitOf(childId), accessories)) _setOutfit(childId, before);
+      return failure;
+    }
+    return null;
+  }
+
+  List<String>? _outfitOf(String childId) => switch (_state) {
+    ChildrenReady(:final children) =>
+      children.where((c) => c.id == childId).firstOrNull?.accessories,
+    _ => null,
+  };
+
+  void _setOutfit(String childId, List<String> accessories) {
+    if (_state case ChildrenReady(:final children, :final totals)) {
+      _set(
+        ChildrenReady([
+          for (final child in children) child.id == childId ? child.dressed(accessories) : child,
+        ], totals),
+      );
+    }
+  }
+
   @override
   void dispose() {
     _disposed = true;
