@@ -1,5 +1,6 @@
 import '../drawing.dart';
 import '../marks.dart';
+import '../outfit.dart';
 import '../svg_path.dart';
 
 // The feline: seated, with a big plume tail, from a round tabby egg (ADR 0016, 0036).
@@ -112,7 +113,13 @@ const _strands = [
 ];
 const _tailTips = [(46, -34, 9), (70, -62, 13), (88, -98, 18), (104, -134, 24)];
 
-List<Mark> feline(CreatureColors p, int stageAge) {
+/// Where the feline's head is at [age], for its accessories.
+Head felineHead(int age) {
+  final o = felineShapes[age];
+  return Head(0, o.hy, o.hw, o.hh, eyesY: o.hy + o.hh * 0.08, eyesGap: o.hw * 0.46);
+}
+
+List<Mark> feline(CreatureColors p, int stageAge, [Outfit outfit = Outfit.none]) {
   final o = felineShapes[stageAge];
   final age = o.age, hy = o.hy, hw = o.hw, hh = o.hh;
   final tip = _tailTips[age];
@@ -167,6 +174,7 @@ List<Mark> feline(CreatureColors p, int stageAge) {
       p.light,
     ),
   );
+  s.addAll(outfit.neck);
   // Head.
   for (final x in sides) {
     s.addAll(ear(p, hw * 0.6 * x, hy - hh * 0.62, x, o.ew, o.eh, o.el));
@@ -198,31 +206,35 @@ List<Mark> feline(CreatureColors p, int stageAge) {
       ],
     ),
   );
-  // Forelock.
-  s.add(
-    Group(
-      [
-        Translate(0, hy - hh),
-        Scale(const [0.7, 0.9, 1.05, 1.25][age]),
-      ],
-      [
-        shape(
-          svgPath(
-            'M-9,5 C-12,-8 -2,-20 12,-18 C7,-14 7,-11 9,-8 C14,-10 19,-8 21,-4 C14,-3 12,4 7,10 '
-            'C5,5 2,4 0,12 C-3,7 -6,6 -9,5Z',
+  // Forelock, tucked under a hat.
+  if (outfit.hat.isEmpty) {
+    s.add(
+      Group(
+        [
+          Translate(0, hy - hh),
+          Scale(const [0.7, 0.9, 1.05, 1.25][age]),
+        ],
+        [
+          shape(
+            svgPath(
+              'M-9,5 C-12,-8 -2,-20 12,-18 C7,-14 7,-11 9,-8 C14,-10 19,-8 21,-4 C14,-3 12,4 7,10 '
+              'C5,5 2,4 0,12 C-3,7 -6,6 -9,5Z',
+            ),
+            p.dark,
+            p,
+            shade: false,
+            sw: 1.5,
           ),
-          p.dark,
-          p,
-          shade: false,
-          sw: 1.5,
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
   s
     ..addAll(eyes(p, 0, hy + hh * 0.08, hw * 0.46, o.erx, o.ery, age))
     ..addAll(cheeks(0, hy + hh * 0.48, hw * 0.72, hw * 0.14))
-    ..addAll(muzzle(0, hy + hh * 0.62, 5.5));
+    ..addAll(muzzle(0, hy + hh * 0.62, 5.5))
+    ..addAll(outfit.hat)
+    ..addAll(outfit.face);
   return s;
 }
 

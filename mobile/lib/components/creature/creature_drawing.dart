@@ -1,6 +1,7 @@
 import '../../config/game.dart';
 import 'drawing.dart';
 import 'marks.dart';
+import 'outfit.dart';
 import 'species/dragon.dart';
 import 'species/fawn.dart';
 import 'species/feline.dart';
@@ -18,6 +19,7 @@ const eggScale = 1.1;
 class SpeciesDrawing {
   const SpeciesDrawing({
     required this.hatched,
+    required this.head,
     required this.egg,
     required this.crackY,
     required this.crackWidth,
@@ -26,7 +28,10 @@ class SpeciesDrawing {
   });
 
   /// The creature at a hatched stage, from 0 (baby) to 3 (adult).
-  final List<Mark> Function(CreatureColors colors, int age) hatched;
+  final List<Mark> Function(CreatureColors colors, int age, Outfit outfit) hatched;
+
+  /// Where the head is at each hatched stage, for the accessories.
+  final Head Function(int age) head;
   final List<Mark> Function(CreatureColors colors) egg;
 
   /// Where the crack runs across the egg about to hatch.
@@ -42,6 +47,7 @@ class SpeciesDrawing {
 const speciesDrawings = {
   'feline': SpeciesDrawing(
     hatched: feline,
+    head: felineHead,
     egg: felineEgg,
     crackY: -84,
     crackWidth: 30,
@@ -49,6 +55,7 @@ const speciesDrawings = {
   ),
   'dragon': SpeciesDrawing(
     hatched: dragon,
+    head: dragonHead,
     egg: dragonEgg,
     crackY: -95,
     crackWidth: 25,
@@ -56,6 +63,7 @@ const speciesDrawings = {
   ),
   'fawn': SpeciesDrawing(
     hatched: fawn,
+    head: fawnHead,
     egg: fawnEgg,
     crackY: -86,
     crackWidth: 30,
@@ -74,20 +82,30 @@ class CreatureArt {
 
 final _cache = <String, CreatureArt>{};
 
-/// The drawing of [species] at [stage] in [palette]; [cracked] only shows on an egg. Built once
-/// for each combination: the paths never change.
-CreatureArt creatureArt(Species species, Stage stage, Palette palette, {bool cracked = false}) {
+/// The drawing of [species] at [stage] in [palette], wearing [accessories] (ids); [cracked] only
+/// shows on an egg, which wears nothing. Built once for each combination: the paths never change.
+CreatureArt creatureArt(
+  Species species,
+  Stage stage,
+  Palette palette, {
+  bool cracked = false,
+  List<String> accessories = const [],
+}) {
   final index = stages.indexOf(stage);
   if (index == -1) throw ArgumentError('The stage ${stage.id} is not a stage of the game');
   final age = index - 1;
   final egg = age < 0;
-  final key = '${species.id}/${stage.id}/${palette.id}/${egg && cracked}';
+  final key =
+      '${species.id}/${stage.id}/${palette.id}/${egg && cracked}/${egg ? '' : accessories.join(',')}';
   return _cache.putIfAbsent(key, () {
     final drawing = speciesDrawings[species.id];
     if (drawing == null) throw ArgumentError('No drawing for the species ${species.id}');
     if (age >= drawing.scales.length) throw ArgumentError('No drawing for the stage ${stage.id}');
     final colors = CreatureColors(palette);
-    if (!egg) return CreatureArt(drawing.hatched(colors, age), drawing.scales[age], drawing.shiftX);
+    if (!egg) {
+      final outfit = outfitOf(accessories, drawing.head(age));
+      return CreatureArt(drawing.hatched(colors, age, outfit), drawing.scales[age], drawing.shiftX);
+    }
     return CreatureArt(
       [...drawing.egg(colors), if (cracked) ...crack(colors, drawing.crackY, drawing.crackWidth)],
       eggScale,

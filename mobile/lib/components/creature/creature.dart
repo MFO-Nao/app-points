@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/game.dart';
+import '../../config/game.dart' as game show accessories;
 import 'creature_drawing.dart';
 import 'marks.dart';
 import 'motion.dart';
@@ -19,13 +20,25 @@ final _heartPath = svgPath('M0 3 C0 -2 -7 -2 -7 3 C-7 7 0 10 0 13 C0 10 7 7 7 3 
 /// One clock for the movements at rest: a whole number of breaths and blinks.
 const _restCycle = Duration(seconds: 12);
 
-/// What VoiceOver reads for a creature. Until it hatches, only the kind of egg is told, never the
-/// species (ADR 0017).
-String creatureLabel(Species species, Stage stage, Palette palette, {bool cracked = false}) {
+/// What VoiceOver reads for a creature, with what it wears. Until it hatches, only the kind of egg
+/// is told, never the species (ADR 0017).
+String creatureLabel(
+  Species species,
+  Stage stage,
+  Palette palette, {
+  bool cracked = false,
+  List<String> accessories = const [],
+}) {
   final egg = identical(stage, stages.first);
   final kind = (egg ? species.eggLabel : species.label).toLowerCase();
+  final worn = [
+    if (!egg)
+      for (final accessory in game.accessories)
+        if (accessories.contains(accessory.id)) accessory.label.toLowerCase(),
+  ];
   return 'Créature ${palette.label.toLowerCase()}, stade ${stage.label.toLowerCase()}, $kind'
-      '${egg && cracked ? ', œuf qui va bientôt éclore' : ''}';
+      '${egg && cracked ? ', œuf qui va bientôt éclore' : ''}'
+      '${worn.isEmpty ? '' : ', avec ${worn.join(', ')}'}';
 }
 
 /// A child's creature, drawn for a species, at a stage and in a palette (option B of the design
@@ -45,6 +58,7 @@ class Creature extends StatefulWidget {
     this.interactive = false,
     this.onTouch,
     this.reactions = 0,
+    this.accessories = const [],
   });
 
   final Species species;
@@ -54,6 +68,9 @@ class Creature extends StatefulWidget {
   final bool interactive;
   final VoidCallback? onTouch;
   final int reactions;
+
+  /// The accessories it wears, by id: chosen and unlocked (see wornAccessories).
+  final List<String> accessories;
 
   @override
   State<Creature> createState() => _CreatureState();
@@ -131,7 +148,13 @@ class _CreatureState extends State<Creature> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final art = creatureArt(widget.species, widget.stage, widget.palette, cracked: widget.cracked);
+    final art = creatureArt(
+      widget.species,
+      widget.stage,
+      widget.palette,
+      cracked: widget.cracked,
+      accessories: widget.accessories,
+    );
     final painting = AspectRatio(
       aspectRatio: frameWidth / frameHeight,
       child: CustomPaint(
@@ -150,6 +173,7 @@ class _CreatureState extends State<Creature> with TickerProviderStateMixin {
       widget.stage,
       widget.palette,
       cracked: widget.cracked,
+      accessories: widget.accessories,
     );
     if (!widget.interactive) {
       return Semantics(image: true, label: label, excludeSemantics: true, child: painting);

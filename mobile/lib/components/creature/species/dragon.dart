@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../drawing.dart';
 import '../marks.dart';
+import '../outfit.dart';
 import '../svg_path.dart';
 
 // The dragon: slender, wingless, with horns and fins, from a tall scaled egg (ADR 0016, 0036).
@@ -102,7 +103,13 @@ const _fins = <List<(double, double, double)>>[
   [(101, -19, 135), (114, -43, 106), (115, -72, 80)],
 ];
 
-List<Mark> dragon(CreatureColors p, int age) {
+/// Where the dragon's head is at [age], for its accessories.
+Head dragonHead(int age) {
+  final o = dragonShapes[age];
+  return Head(0, o.hy, o.hw, o.hh, eyesY: o.hy + o.hh * 0.1, eyesGap: o.hw * 0.47);
+}
+
+List<Mark> dragon(CreatureColors p, int age, [Outfit outfit = Outfit.none]) {
   final o = dragonShapes[age];
   final hy = o.hy, hw = o.hw, hh = o.hh;
   final s = <Mark>[
@@ -135,11 +142,12 @@ List<Mark> dragon(CreatureColors p, int age) {
       ],
     ),
   ];
-  // Horns.
+  // Horns: behind the head, but over a hat at the small stage, or the hat would hide them.
+  final horns = <Mark>[];
   if (age >= 1) {
     final h = const [0, 16, 30, 46][age], bx = hw * 0.42, by = hy - hh * 0.8;
     for (final x in sides) {
-      s.add(
+      horns.add(
         shape(
           svgPath(
             'M${(bx - 6) * x},${by + 4} C${(bx - 4) * x},${by - h * 0.6} ${(bx + h * 0.1) * x},'
@@ -152,6 +160,8 @@ List<Mark> dragon(CreatureColors p, int age) {
       );
     }
   }
+  final hornsOverHat = age == 1 && outfit.hat.isNotEmpty;
+  if (!hornsOverHat) s.addAll(horns);
   // Ear fins.
   for (final x in sides) {
     final k = const [0.55, 0.75, 1, 1.25][age], bx = hw * 0.86, by = hy - 2;
@@ -244,20 +254,22 @@ List<Mark> dragon(CreatureColors p, int age) {
       ),
     );
   }
+  s.addAll(outfit.neck);
   // Head, crest and face.
-  s
-    ..add(
-      shape(
-        face(0, hy, hw, hh),
-        p.body,
-        p,
-        inner: [
-          fillOnly(ellipse(0, hy + hh * 0.95, hw * 0.6, hh * 0.5), p.light),
-          shine(-hw * 0.52, hy - hh * 0.52, hw * 0.2, hh * 0.12),
-        ],
-      ),
-    )
-    ..add(
+  s.add(
+    shape(
+      face(0, hy, hw, hh),
+      p.body,
+      p,
+      inner: [
+        fillOnly(ellipse(0, hy + hh * 0.95, hw * 0.6, hh * 0.5), p.light),
+        shine(-hw * 0.52, hy - hh * 0.52, hw * 0.2, hh * 0.12),
+      ],
+    ),
+  );
+  // The crest, tucked under a hat.
+  if (outfit.hat.isEmpty) {
+    s.add(
       Group(
         [
           Translate(0, hy - hh),
@@ -278,11 +290,16 @@ List<Mark> dragon(CreatureColors p, int age) {
           ),
         ],
       ),
-    )
+    );
+  }
+  s
     ..addAll(eyes(p, 0, hy + hh * 0.1, hw * 0.47, o.erx, o.ery, age))
     ..addAll(cheeks(0, hy + hh * 0.5, hw * 0.74, hw * 0.14))
     ..addAll([for (final x in sides) fillOnly(ellipse(2.6 * x, hy + hh * 0.47, 1.2, 1.2), p.dark)])
-    ..addAll(smile(0, hy + hh * 0.62, 6));
+    ..addAll(smile(0, hy + hh * 0.62, 6))
+    ..addAll(outfit.hat)
+    ..addAll(hornsOverHat ? horns : const [])
+    ..addAll(outfit.face);
   return s;
 }
 

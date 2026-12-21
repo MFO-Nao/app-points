@@ -1,5 +1,6 @@
 import '../drawing.dart';
 import '../marks.dart';
+import '../outfit.dart';
 import '../svg_path.dart';
 
 // The fawn: on four legs, growing antlers, from a plump spotted egg (ADR 0016, 0036).
@@ -90,7 +91,14 @@ const _antlers = [
 ];
 const _spots = [(0.5, 0.25), (0.66, 0.18), (0.82, 0.26), (0.58, 0.46), (0.75, 0.44), (0.9, 0.5)];
 
-List<Mark> fawn(CreatureColors p, int age) {
+/// Where the fawn's head is at [age], for its accessories.
+Head fawnHead(int age) {
+  final o = fawnShapes[age];
+  final hx = -o.bl / 2 + o.ox + 2, hy = -o.legHeight - o.bh - o.nl;
+  return Head(hx, hy, o.hw, o.hh, eyesY: hy + o.hh * 0.1, eyesGap: o.hw * 0.5);
+}
+
+List<Mark> fawn(CreatureColors p, int age, [Outfit outfit = Outfit.none]) {
   final o = fawnShapes[age];
   final legHeight = o.legHeight, bl = o.bl, bh = o.bh, hw = o.hw, hh = o.hh;
   final x0 = -bl / 2 + o.ox, x1 = bl / 2 + o.ox, yt = -legHeight - bh, yb = -legHeight;
@@ -173,12 +181,14 @@ List<Mark> fawn(CreatureColors p, int age) {
       ],
     ),
   );
-  // Antlers.
+  s.addAll(outfit.neck);
+  // Antlers: behind the head, but over a hat at the small stage, or the hat would hide them.
+  final antlers = <Mark>[];
   final antler = _antlers[age];
   if (antler != null) {
     for (final x in sides) {
       final d = svgPath(antler);
-      s.add(
+      antlers.add(
         Group(
           [Translate(hx + hw * 0.32 * x, hy - hh * 0.82), Scale(x.toDouble(), 1)],
           [lineOf(d, p.dark, 5.5 + 4), lineOf(d, p.light, 5.5 - 0.6)],
@@ -186,6 +196,8 @@ List<Mark> fawn(CreatureColors p, int age) {
       );
     }
   }
+  final antlersOverHat = age == 1 && outfit.hat.isNotEmpty;
+  if (!antlersOverHat) s.addAll(antlers);
   // Ears, leaf shaped and horizontal.
   for (final x in sides) {
     final a = o.ear;
@@ -210,21 +222,22 @@ List<Mark> fawn(CreatureColors p, int age) {
       );
   }
   // Head, forelock and face.
-  s
-    ..add(
-      shape(
-        face(hx, hy, hw, hh),
-        p.body,
-        p,
-        inner: [
-          fillOnly(ellipse(hx, hy + hh * 0.88, hw * 0.56, hh * 0.5), p.light),
-          shine(hx - hw * 0.55, hy - hh * 0.5, hw * 0.18, hh * 0.12),
-          for (final (a, b) in const [(-5, 0.62), (5, 0.62), (0, 0.4)])
-            fillOnly(ellipse(hx + a, hy - hh * b, 2.3, 2), p.light),
-        ],
-      ),
-    )
-    ..add(
+  s.add(
+    shape(
+      face(hx, hy, hw, hh),
+      p.body,
+      p,
+      inner: [
+        fillOnly(ellipse(hx, hy + hh * 0.88, hw * 0.56, hh * 0.5), p.light),
+        shine(hx - hw * 0.55, hy - hh * 0.5, hw * 0.18, hh * 0.12),
+        for (final (a, b) in const [(-5, 0.62), (5, 0.62), (0, 0.4)])
+          fillOnly(ellipse(hx + a, hy - hh * b, 2.3, 2), p.light),
+      ],
+    ),
+  );
+  // The forelock, tucked under a hat.
+  if (outfit.hat.isEmpty) {
+    s.add(
       Group(
         [
           Translate(hx, hy - hh),
@@ -242,10 +255,15 @@ List<Mark> fawn(CreatureColors p, int age) {
           ),
         ],
       ),
-    )
+    );
+  }
+  s
     ..addAll(eyes(p, hx, hy + hh * 0.1, hw * 0.5, o.erx, o.ery, age))
     ..addAll(cheeks(hx, hy + hh * 0.5, hw * 0.74, hw * 0.14))
-    ..addAll(muzzle(hx, hy + hh * 0.68, 5));
+    ..addAll(muzzle(hx, hy + hh * 0.68, 5))
+    ..addAll(outfit.hat)
+    ..addAll(antlersOverHat ? antlers : const [])
+    ..addAll(outfit.face);
   return s;
 }
 
