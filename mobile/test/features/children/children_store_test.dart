@@ -176,6 +176,22 @@ void main() {
       expect(worn(store), isEmpty);
     });
 
+    test('saves the outfits one after the other, so the last one shown is kept', () async {
+      final (repository, store) = await open();
+      repository.dressHold = Completer<void>();
+      final newer = [accessories[1].id];
+      final first = store.dress(child.id, outfit);
+      final second = store.dress(child.id, newer);
+      await pumpEventQueue();
+      // The second waits for the first to be saved.
+      expect(repository.dressing, [outfit]);
+      repository.dressHold!.complete();
+      await Future.wait([first, second]);
+      expect(repository.dressing, [outfit, newer]);
+      expect([for (final (_, saved) in repository.outfits) saved], [outfit, newer]);
+      expect(worn(store), newer);
+    });
+
     test('a failure does not undo a newer outfit', () async {
       final (repository, store) = await open();
       repository

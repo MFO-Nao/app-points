@@ -29,6 +29,20 @@ void main() {
       );
     });
 
+    test('tells what a hatched creature wears, in the order of the game, and an egg nothing', () {
+      final worn = [accessories[2].id, accessories[0].id];
+      expect(
+        creatureLabel(species.first, stages.last, palettes.first, accessories: worn),
+        endsWith(
+          ', avec ${accessories[0].label.toLowerCase()}, ${accessories[2].label.toLowerCase()}',
+        ),
+      );
+      expect(
+        creatureLabel(species.first, egg, palettes.first, accessories: worn),
+        creatureLabel(species.first, egg, palettes.first),
+      );
+    });
+
     test('tells an egg is about to hatch, and only an egg', () {
       expect(
         creatureLabel(species.first, egg, palettes.first, cracked: true),
@@ -42,6 +56,17 @@ void main() {
   });
 
   group('creatureArt', () {
+    test('an egg wears nothing, a hatched creature its outfit', () {
+      final worn = [accessories.first.id];
+      expect(
+        creatureArt(species.first, egg, palettes.first, accessories: worn),
+        same(creatureArt(species.first, egg, palettes.first)),
+      );
+      final dressed = creatureArt(species.first, stages.last, palettes.first, accessories: worn);
+      final bare = creatureArt(species.first, stages.last, palettes.first);
+      expect(dressed.marks.length, greaterThan(bare.marks.length));
+    });
+
     test('has a drawing for every species and hatched stage of the game', () {
       for (final kind in species) {
         expect(speciesDrawings[kind.id]?.scales, hasLength(stages.length - 1));

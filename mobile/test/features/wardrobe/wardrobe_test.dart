@@ -182,6 +182,22 @@ void main() {
     expect(find.text('Nouvel accessoire !'), findsNothing);
   });
 
+  testWidgets('a stage and an accessory reached together: the stage first, then the accessory', (
+    tester,
+  ) async {
+    final stage = stages[2];
+    final accessory = byThreshold.firstWhere((a) => a.threshold >= stage.threshold);
+    final children = await openLea(tester, total: stage.threshold - 1);
+    children.otherPhone(totals: {child.id: accessory.threshold});
+    await tester.pumpAndSettle();
+    expect(find.text('Ta créature a grandi !'), findsOneWidget);
+    expect(find.text('Nouvel accessoire !'), findsNothing);
+    await tester.tap(button('Continuer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nouvel accessoire !'), findsOneWidget);
+    expect(find.text(accessory.label), findsOneWidget);
+  });
+
   testWidgets('the gifts of the stage lie on the gauge, the next one told first', (tester) async {
     final baby = stages[1];
     await openLea(tester, total: baby.threshold);

@@ -122,6 +122,9 @@ class ChildrenStore extends ChangeNotifier {
     }
   }
 
+  /// The outfits being saved, one after the other.
+  Future<void> _saving = Future.value();
+
   /// Puts [accessories] on [childId] at once, and saves them. If saving fails, the previous outfit
   /// comes back and the failure is returned, for the wardrobe to explain.
   Future<DataFailure?> dress(String childId, List<String> accessories) async {
@@ -129,7 +132,10 @@ class ChildrenStore extends ChangeNotifier {
     final before = _outfitOf(childId);
     if (before == null) return null;
     _setOutfit(childId, accessories);
-    final result = await _repository.dress(childId, accessories);
+    // Saved one after the other, so the database keeps the last outfit shown, as the web app.
+    final saved = _saving.then((_) => _repository.dress(childId, accessories));
+    _saving = saved;
+    final result = await saved;
     if (result case Failed(:final failure)) {
       // Only if nothing newer was put on meanwhile.
       if (identical(_outfitOf(childId), accessories)) _setOutfit(childId, before);

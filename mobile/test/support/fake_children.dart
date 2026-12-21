@@ -71,8 +71,12 @@ class FakeChildrenRepository implements ChildrenRepository {
   Completer<void>? dressHold;
   final outfits = <(String, List<String>)>[];
 
+  /// The outfits asked for, as each request starts.
+  final dressing = <List<String>>[];
+
   @override
   Future<Result<void, DataFailure>> dress(String childId, List<String> accessories) async {
+    dressing.add(accessories);
     await dressHold?.future;
     final failure = nextDress;
     nextDress = null;
