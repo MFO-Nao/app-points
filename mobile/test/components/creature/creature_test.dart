@@ -124,6 +124,19 @@ void main() {
     );
     expect(CreaturePainter(art).shouldRepaint(CreaturePainter(art, wobbles: true)), isTrue);
     expect(CreaturePainter(art).shouldRepaint(CreaturePainter(art, reducedMotion: true)), isTrue);
+    // Another flight of hearts, even as many as before.
+    final controller = AnimationController(vsync: const TestVSync());
+    final flight = HeartFlight(controller, const [Offset.zero]);
+    final other = HeartFlight(controller, const [Offset.zero]);
+    expect(
+      CreaturePainter(art, hearts: [flight]).shouldRepaint(CreaturePainter(art, hearts: [other])),
+      isTrue,
+    );
+    expect(
+      CreaturePainter(art, hearts: [flight]).shouldRepaint(CreaturePainter(art, hearts: [flight])),
+      isFalse,
+    );
+    controller.dispose();
   });
 
   group('a touched creature', () {
