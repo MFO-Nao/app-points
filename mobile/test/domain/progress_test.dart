@@ -75,4 +75,36 @@ void main() {
       expect(() => isAboutToHatch(-1, testStages, 0.5), throwsRangeError);
     });
   });
+
+  group('stagesToCelebrate', () {
+    List<String> celebrated(int before, int after, [List<Stage> list = testStages]) =>
+        stagesToCelebrate(before, after, list).map((stage) => stage.id).toList();
+
+    test('is empty when no threshold is crossed, or when the total goes down', () {
+      expect(celebrated(0, 5), isEmpty);
+      expect(celebrated(10, 20), isEmpty);
+      expect(celebrated(50, 60), isEmpty);
+      expect(celebrated(8, 8), isEmpty);
+      expect(celebrated(10, 5), isEmpty);
+    });
+
+    test('returns the stage reached right on its threshold', () {
+      expect(celebrated(5, 10), ['baby']);
+      expect(celebrated(30, 40), ['adult']);
+    });
+
+    test('starts with the hatching when an egg goes past the baby stage at once', () {
+      expect(celebrated(0, 45), ['baby', 'adult']);
+    });
+
+    test('returns only the highest stage when a hatched creature skips one', () {
+      const longer = [...testStages, Stage('giant', 'Géant', 80)];
+      expect(celebrated(10, 100, longer), ['giant']);
+    });
+
+    test('uses the game stages by default, and refuses a negative total', () {
+      expect(stagesToCelebrate(0, stages[1].threshold), [stages[1]]);
+      expect(() => celebrated(-1, 5), throwsRangeError);
+    });
+  });
 }
