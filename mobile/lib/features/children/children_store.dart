@@ -103,6 +103,13 @@ class ChildrenStore extends ChangeNotifier {
     }
   }
 
+  /// Points just given on this phone, counted at once: the read that follows gives the same total.
+  void gave(String childId, int points) {
+    if (_state case ChildrenReady(:final children, :final totals)) {
+      _set(ChildrenReady(children, {...totals, childId: (totals[childId] ?? 0) + points}));
+    }
+  }
+
   @override
   void dispose() {
     _disposed = true;
