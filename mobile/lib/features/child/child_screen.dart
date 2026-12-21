@@ -34,8 +34,9 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
   int? _seen;
   var _reactions = 0;
 
-  /// Shown one at a time, the hatching first.
-  final _celebrations = <Stage>[];
+  /// Shown one at a time, the hatching first; `rise` numbers the rise of the total that brought it,
+  /// so the same stage celebrated twice in a row is shown twice.
+  final _celebrations = <({int rise, Stage stage})>[];
 
   (Child, int)? get _child => switch (widget.store.state) {
     final ChildrenReady ready => switch (ready.children.where((c) => c.id == widget.childId)) {
@@ -66,7 +67,9 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     if (seen == null || total <= seen) return;
     setState(() {
       _reactions++;
-      _celebrations.addAll(stagesToCelebrate(seen, total));
+      _celebrations.addAll([
+        for (final stage in stagesToCelebrate(seen, total)) (rise: _reactions, stage: stage),
+      ]);
     });
   }
 
@@ -124,7 +127,7 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     final progress = progressFor(total);
     final next = progress.next;
     // The egg stays on screen until its hatching has been shown: the baby is a surprise.
-    final hatching = _celebrations.any((stage) => identical(stage, stages[1]));
+    final hatching = _celebrations.any((c) => identical(c.stage, stages[1]));
     final stage = hatching ? stages.first : progress.stage;
     final remaining = next == null
         ? 'Forme finale'
@@ -278,8 +281,8 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
               child: Material(
                 type: MaterialType.transparency,
                 child: EvolutionCelebration(
-                  key: ObjectKey(celebration),
-                  stage: celebration,
+                  key: ValueKey((celebration.rise, celebration.stage.id)),
+                  stage: celebration.stage,
                   species: child.species,
                   palette: child.palette,
                   onClose: () => setState(() => _celebrations.removeAt(0)),
