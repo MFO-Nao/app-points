@@ -56,15 +56,19 @@ int count(List<Mark> marks) => marks.fold(
       },
 );
 
+/// How far above its start the highest « z » reaches: its place, its size and its rise.
+const zRise = -29.0 - 23 - 14;
+
 void main() {
   final hatched = stages.skip(1).toList();
   final neck = [
     for (final accessory in accessories)
       if (accessory.slot == 'neck') accessory.id,
   ];
+  // What sits on the head or the face stays on while asleep.
   final head = [
     for (final accessory in accessories)
-      if (accessory.slot == 'head') accessory.id,
+      if (accessory.slot != 'neck') accessory.id,
   ];
 
   test('every species lies asleep inside the frame, at every stage, wearing everything', () {
@@ -93,6 +97,8 @@ void main() {
         final zzz = art.zzz!;
         expect(frameWidth / 2 + zzz.dx * art.scale, inInclusiveRange(0, frameWidth), reason: where);
         expect(groundY + zzz.dy * art.scale, inInclusiveRange(0, groundY), reason: where);
+        // The highest « z », risen to its top, stays in the frame too.
+        expect(groundY + (zzz.dy + zRise) * art.scale, greaterThanOrEqualTo(0), reason: where);
       }
     }
   });

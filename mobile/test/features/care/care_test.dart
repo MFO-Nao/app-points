@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:eclo/components/creature/creature.dart';
 import 'package:eclo/config/game.dart';
 import 'package:eclo/data/auth_repository.dart';
@@ -11,6 +13,7 @@ import 'package:eclo/features/care/care_messages.dart';
 import 'package:eclo/features/care/child_care.dart' show mealHold, poopHold;
 import 'package:eclo/features/celebration/evolution_celebration.dart';
 import 'package:eclo/features/missions/launch_mission_sheet.dart';
+import 'package:eclo/features/wardrobe/wardrobe_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -299,6 +302,23 @@ void main() {
     await tester.tap(find.text('Lancer une mission'));
     await tester.pumpAndSettle();
     final sheet = Theme.of(tester.element(find.byType(LaunchMissionSheet)));
+    expect(sheet.colorScheme.brightness, Brightness.light);
+  });
+
+  testWidgets('at night, the wardrobe keeps its day colours, readable', (tester) async {
+    // Enough points for an accessory, so the wardrobe opens.
+    final first = accessories.map((accessory) => accessory.threshold).reduce(math.min);
+    await openLea(
+      tester,
+      total: math.max(first, stages[1].threshold),
+      prepare: (family) => family.sleeps.sleeps[child.id] = true,
+    );
+    expect(button('Réveiller'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Préparer')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Garde-robe'));
+    await tester.pumpAndSettle();
+    final sheet = Theme.of(tester.element(find.byType(WardrobeSheet)));
     expect(sheet.colorScheme.brightness, Brightness.light);
   });
 
