@@ -1,6 +1,7 @@
 import '../drawing.dart';
 import '../marks.dart';
 import '../outfit.dart';
+import '../sleeping.dart';
 import '../svg_path.dart';
 
 // The fawn: on four legs, growing antlers, from a plump spotted egg (ADR 0016, 0036).
@@ -98,7 +99,14 @@ Head fawnHead(int age) {
   return Head(hx, hy, o.hw, o.hh, eyesY: hy + o.hh * 0.1, eyesGap: o.hw * 0.5);
 }
 
-List<Mark> fawn(CreatureColors p, int age, [Outfit outfit = Outfit.none]) {
+/// [sleepingHead]: only the head, eyes closed, to rest on the paws of the sleeping pose (the neck
+/// accessory is hidden).
+List<Mark> fawn(
+  CreatureColors p,
+  int age, [
+  Outfit outfit = Outfit.none,
+  bool sleepingHead = false,
+]) {
   final o = fawnShapes[age];
   final legHeight = o.legHeight, bl = o.bl, bh = o.bh, hw = o.hw, hh = o.hh;
   final x0 = -bl / 2 + o.ox, x1 = bl / 2 + o.ox, yt = -legHeight - bh, yb = -legHeight;
@@ -181,7 +189,8 @@ List<Mark> fawn(CreatureColors p, int age, [Outfit outfit = Outfit.none]) {
       ],
     ),
   );
-  s.addAll(outfit.neck);
+  if (!sleepingHead) s.addAll(outfit.neck);
+  final headStart = s.length;
   // Antlers: behind the head, but over a hat at the small stage, or the hat would hide them.
   final antlers = <Mark>[];
   final antler = _antlers[age];
@@ -258,13 +267,17 @@ List<Mark> fawn(CreatureColors p, int age, [Outfit outfit = Outfit.none]) {
     );
   }
   s
-    ..addAll(eyes(p, hx, hy + hh * 0.1, hw * 0.5, o.erx, o.ery, age))
+    ..addAll(
+      sleepingHead
+          ? closedEyes(hx, hy + hh * 0.1, hw * 0.5, o.erx, age)
+          : eyes(p, hx, hy + hh * 0.1, hw * 0.5, o.erx, o.ery, age),
+    )
     ..addAll(cheeks(hx, hy + hh * 0.5, hw * 0.74, hw * 0.14))
     ..addAll(muzzle(hx, hy + hh * 0.68, 5))
     ..addAll(outfit.hat)
     ..addAll(antlersOverHat ? antlers : const [])
     ..addAll(outfit.face);
-  return s;
+  return sleepingHead ? s.sublist(headStart) : s;
 }
 
 /// The plump egg with a fawn's white spots, and two leaves sprouting on top.
@@ -315,3 +328,11 @@ List<Mark> fawnEgg(CreatureColors p) {
     ),
   ];
 }
+
+/// The fawn asleep: spots along its back, its little tail up.
+const fawnSleep = [
+  SleepShape(len: 30, h: 30, thigh: 11, pw: 8.5, ph: 5, tail: 0.75, marks: 3),
+  SleepShape(len: 48, h: 35, thigh: 13, pw: 9, ph: 5.3, tail: 0.85, marks: 4),
+  SleepShape(len: 70, h: 43, thigh: 15.5, pw: 9.5, ph: 5.6, tail: 0.95, marks: 5),
+  SleepShape(len: 92, h: 51, thigh: 18, pw: 10, ph: 6, tail: 1.05, marks: 6),
+];
