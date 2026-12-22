@@ -37,7 +37,7 @@ class GiftGaugeBar extends StatelessWidget {
         value: ratio.clamp(0, 1),
         minHeight: height,
         color: colors.body,
-        backgroundColor: EcloColors.foreground.withValues(alpha: 0.1),
+        backgroundColor: EcloTones.of(context).foreground.withValues(alpha: 0.1),
       ),
     );
     return Semantics(

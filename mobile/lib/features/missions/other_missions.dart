@@ -24,13 +24,13 @@ class OtherMissions extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final mission in missions)
-            Padding(padding: const EdgeInsets.only(top: 8), child: _line(text, mission)),
+            Padding(padding: const EdgeInsets.only(top: 8), child: _line(context, text, mission)),
         ],
       ),
     );
   }
 
-  Widget _line(TextTheme text, Mission mission) {
+  Widget _line(BuildContext context, TextTheme text, Mission mission) {
     final state = missionStatus(mission, now) == MissionStatus.expired
         ? 'temps passé'
         : remainingText(mission.endsAt, now);
@@ -40,7 +40,7 @@ class OtherMissions extends StatelessWidget {
       excludeSemantics: true,
       onTap: () => onShow(mission.id),
       child: Material(
-        color: EcloColors.surface,
+        color: EcloTones.of(context).surface,
         borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -64,7 +64,7 @@ class OtherMissions extends StatelessWidget {
                     state,
                     style: text.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: EcloColors.foreground.withValues(alpha: 0.7),
+                      color: EcloTones.of(context).foreground.withValues(alpha: 0.7),
                     ),
                   ),
                 ],

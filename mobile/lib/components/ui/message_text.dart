@@ -16,7 +16,7 @@ class ErrorText extends StatelessWidget {
         text,
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodyLarge
-            ?.copyWith(color: EcloColors.danger, fontWeight: FontWeight.w700),
+            ?.copyWith(color: EcloTones.of(context).danger, fontWeight: FontWeight.w700),
       ),
     );
   }

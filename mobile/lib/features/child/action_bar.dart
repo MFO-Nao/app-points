@@ -18,7 +18,7 @@ class ActionBar extends StatelessWidget {
     const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16)));
     const label = TextStyle(fontSize: 18, fontWeight: FontWeight.w800);
     return ColoredBox(
-      color: EcloColors.background,
+      color: EcloTones.of(context).background,
       child: SafeArea(
         top: false,
         minimum: const EdgeInsets.only(bottom: 16),
@@ -30,8 +30,8 @@ class ActionBar extends StatelessWidget {
                 child: FilledButton(
                   onPressed: onGive,
                   style: FilledButton.styleFrom(
-                    backgroundColor: EcloColors.foreground,
-                    foregroundColor: EcloColors.background,
+                    backgroundColor: EcloTones.of(context).foreground,
+                    foregroundColor: EcloTones.of(context).background,
                     minimumSize: const Size.fromHeight(56),
                     shape: shape,
                     textStyle: label,
@@ -48,11 +48,11 @@ class ActionBar extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: onPrepare,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: EcloColors.foreground,
+                    foregroundColor: EcloTones.of(context).foreground,
                     minimumSize: const Size(56, 56),
                     padding: EdgeInsets.zero,
                     shape: shape,
-                    side: const BorderSide(color: EcloColors.foreground, width: 2),
+                    side: BorderSide(color: EcloTones.of(context).foreground, width: 2),
                     textStyle: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
                   ),
                   child: Stack(
@@ -82,9 +82,9 @@ class NewDot extends StatelessWidget {
     width: 14,
     height: 14,
     decoration: BoxDecoration(
-      color: EcloColors.danger,
+      color: EcloTones.of(context).danger,
       shape: BoxShape.circle,
-      border: Border.all(color: EcloColors.background, width: 2),
+      border: Border.all(color: EcloTones.of(context).background, width: 2),
     ),
   );
 }
@@ -117,7 +117,7 @@ Future<void> showPrepareSheet(BuildContext context, List<PrepareItem> items) =>
       // As tall as its lines need, scrolling past the top of the screen with large text.
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: EcloColors.background,
+      backgroundColor: EcloTones.of(context).background,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -194,7 +194,7 @@ class _PrepareLine extends StatelessWidget {
       child: Opacity(
         opacity: blocked == null ? 1 : 0.6,
         child: Material(
-          color: EcloColors.foreground.withValues(alpha: 0.05),
+          color: EcloTones.of(context).foreground.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(16),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -225,7 +225,7 @@ class _PrepareLine extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: EcloColors.foreground.withValues(alpha: 0.7),
+                          color: EcloTones.of(context).foreground.withValues(alpha: 0.7),
                         ),
                       ),
                   ],

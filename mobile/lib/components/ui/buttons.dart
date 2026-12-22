@@ -20,8 +20,8 @@ class PrimaryButton extends StatelessWidget {
     return FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: EcloColors.foreground,
-        foregroundColor: EcloColors.background,
+        backgroundColor: EcloTones.of(context).foreground,
+        foregroundColor: EcloTones.of(context).background,
         minimumSize: _minimum,
         shape: _shape,
         textStyle: _label,
@@ -43,11 +43,11 @@ class SecondaryButton extends StatelessWidget {
     return OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        foregroundColor: EcloColors.foreground,
-        backgroundColor: EcloColors.surface,
+        foregroundColor: EcloTones.of(context).foreground,
+        backgroundColor: EcloTones.of(context).surface,
         minimumSize: _minimum,
         shape: _shape,
-        side: const BorderSide(color: EcloColors.foreground, width: 2),
+        side: BorderSide(color: EcloTones.of(context).foreground, width: 2),
         textStyle: _label,
       ),
       child: Text(label),
@@ -67,7 +67,7 @@ class LinkButton extends StatelessWidget {
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        foregroundColor: EcloColors.foreground,
+        foregroundColor: EcloTones.of(context).foreground,
         minimumSize: const Size(44, 44),
         textStyle: const TextStyle(
           fontWeight: FontWeight.w700,

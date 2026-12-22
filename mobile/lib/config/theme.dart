@@ -20,20 +20,76 @@ abstract final class EcloColors {
   static const creatureBackdrop = Color(0xFFF3EBE0);
 }
 
+/// The colours of a screen's text, cards and errors: by day, or by night on the screen of a
+/// creature asleep (ADR 0028), the text and the errors light on a night blue (contrast AA).
+class EcloTones extends ThemeExtension<EcloTones> {
+  const EcloTones({
+    required this.background,
+    required this.foreground,
+    required this.danger,
+    required this.surface,
+  });
+
+  final Color background;
+  final Color foreground;
+  final Color danger;
+
+  /// Cards and round buttons laid on the background.
+  final Color surface;
+
+  static const day = EcloTones(
+    background: EcloColors.background,
+    foreground: EcloColors.foreground,
+    danger: EcloColors.danger,
+    surface: EcloColors.surface,
+  );
+
+  static const night = EcloTones(
+    background: Color(0xFF1E2340),
+    foreground: Color(0xFFEEF0FF),
+    danger: Color(0xFFFFB4A0),
+    surface: Color(0xFF2C3360),
+  );
+
+  /// The tones of [context]'s screen.
+  static EcloTones of(BuildContext context) => Theme.of(context).extension<EcloTones>() ?? day;
+
+  @override
+  EcloTones copyWith({Color? background, Color? foreground, Color? danger, Color? surface}) =>
+      EcloTones(
+        background: background ?? this.background,
+        foreground: foreground ?? this.foreground,
+        danger: danger ?? this.danger,
+        surface: surface ?? this.surface,
+      );
+
+  @override
+  EcloTones lerp(EcloTones? other, double t) => other == null
+      ? this
+      : EcloTones(
+          background: Color.lerp(background, other.background, t)!,
+          foreground: Color.lerp(foreground, other.foreground, t)!,
+          danger: Color.lerp(danger, other.danger, t)!,
+          surface: Color.lerp(surface, other.surface, t)!,
+        );
+}
+
 /// The app's look: flat colors on the cream background, round shapes, no shadows.
-ThemeData ecloTheme() {
+ThemeData ecloTheme({EcloTones tones = EcloTones.day}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: EcloColors.egg,
-    surface: EcloColors.background,
-    onSurface: EcloColors.foreground,
-    error: EcloColors.danger,
+    brightness: identical(tones, EcloTones.night) ? Brightness.dark : Brightness.light,
+    surface: tones.background,
+    onSurface: tones.foreground,
+    error: tones.danger,
   );
   return ThemeData(
     colorScheme: scheme,
-    scaffoldBackgroundColor: EcloColors.background,
+    scaffoldBackgroundColor: tones.background,
     textTheme: Typography.blackMountainView.apply(
-      bodyColor: EcloColors.foreground,
-      displayColor: EcloColors.foreground,
+      bodyColor: tones.foreground,
+      displayColor: tones.foreground,
     ),
+    extensions: [tones],
   );
 }
