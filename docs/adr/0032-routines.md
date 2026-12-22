@@ -42,3 +42,7 @@ Les parents veulent installer de petites habitudes qui reviennent : « la routin
 ## Conséquences
 
 - Les routines ne retirent jamais de points.
+
+## Mise à jour : l'app native (US-63)
+
+L'app Flutter reprend les mêmes règles et les mêmes requêtes (`lib/domain/routine.dart`, `lib/data/routines_repository.dart`) : la feuille « Routines » s'ouvre depuis « ＋ », « Maintenant » montre les routines entre la mission de la bulle et les autres missions, une seule dépliée et les terminées, et la dernière case passe par `tick_routine`, qui donne les points. Les 12 pictogrammes sont redessinés en Flutter à partir des mêmes tracés. Une case se coche tout de suite à l'écran et se décoche si l'envoi échoue ; le total attend la fin des étoiles avant de monter. Le son de réussite viendra avec les sons de l'app native (US-64).

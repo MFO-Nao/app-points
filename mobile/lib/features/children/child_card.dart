@@ -26,6 +26,7 @@ class ChildCard extends StatelessWidget {
     this.missions = 0,
     this.poop = false,
     this.asleep = false,
+    this.routine,
   });
 
   final Child child;
@@ -40,6 +41,9 @@ class ChildCard extends StatelessWidget {
 
   /// The creature sleeps.
   final bool asleep;
+
+  /// The routine showing now, with its progress (« Routine : 2/4 »), or none (US-45).
+  final String? routine;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +65,7 @@ class ChildCard extends StatelessWidget {
       button: true,
       onTap: onTap,
       label:
-          '${child.firstName}, ${stage.label.toLowerCase()}, ${pointsText(total)}. $remaining${running == null ? '' : '. $running'}'
+          '${child.firstName}, ${stage.label.toLowerCase()}, ${pointsText(total)}. $remaining${running == null ? '' : '. $running'}${routine == null ? '' : '. $routine'}'
           '${poopWaits ? '. Un caca à nettoyer' : ''}${sleeps ? '. Dort' : ''}',
       excludeSemantics: true,
       child: Material(
@@ -115,6 +119,14 @@ class ChildCard extends StatelessWidget {
                       Text(
                         running,
                         key: const Key('missions-running'),
+                        style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                    if (routine case final routine?) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        routine,
+                        key: const Key('routine-progress'),
                         style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ],

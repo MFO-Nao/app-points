@@ -4,6 +4,7 @@ import 'package:eclo/data/children_repository.dart';
 import 'package:eclo/data/family_repository.dart';
 import 'package:eclo/data/meals_repository.dart';
 import 'package:eclo/data/missions_repository.dart';
+import 'package:eclo/data/routines_repository.dart';
 import 'package:eclo/data/sleeps_repository.dart';
 import 'package:eclo/data/points_repository.dart';
 import 'package:eclo/data/wardrobe_seen.dart';
@@ -18,6 +19,7 @@ import 'fake_family.dart';
 import 'fake_care.dart';
 import 'fake_missions.dart';
 import 'fake_points.dart';
+import 'fake_routines.dart';
 import 'fake_seen.dart';
 
 const aFamily = Family(id: 'family-1', code: 'ABC234', parentCount: 1);
@@ -34,6 +36,7 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
   FakeMissionsRepository? missions,
   FakeMealsRepository? meals,
   FakeSleepsRepository? sleeps,
+  FakeRoutinesRepository? routines,
 }) async {
   final fakeAuth = auth ?? FakeAuthRepository();
   final fakeFamily = family ?? FakeFamilyRepository(family: aFamily);
@@ -43,6 +46,7 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
       missions ?? FakeMissionsRepository(fakeChildren, clock: clock ?? DateTime.now);
   final fakeMeals = meals ?? FakeMealsRepository(fakeChildren, clock: clock ?? DateTime.now);
   final fakeSleeps = sleeps ?? FakeSleepsRepository();
+  final fakeRoutines = routines ?? FakeRoutinesRepository(fakeChildren);
   // The creatures breathe forever: with reduced motion they stay still, and the screens settle.
   tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
     disableAnimations: true,
@@ -58,6 +62,7 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
         missionsRepositoryProvider.overrideWithValue(fakeMissions),
         mealsRepositoryProvider.overrideWithValue(fakeMeals),
         sleepsRepositoryProvider.overrideWithValue(fakeSleeps),
+        routinesRepositoryProvider.overrideWithValue(fakeRoutines),
         if (clock != null) clockProvider.overrideWithValue(clock),
         wardrobeSeenProvider.overrideWith((ref) {
           final store = WardrobeSeen(seen ?? MemoryStorage());
