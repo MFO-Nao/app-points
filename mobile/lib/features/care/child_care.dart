@@ -11,6 +11,7 @@ import 'care_messages.dart';
 import 'family_list.dart';
 import 'meals_store.dart';
 import 'sleeps_store.dart';
+import '../sound/sounds.dart';
 
 /// A little after a time, so it has surely passed when the time is read.
 const _after = Duration(milliseconds: 50);
@@ -50,6 +51,7 @@ class ChildCare extends ChangeNotifier {
     required DateTime Function() clock,
     required this.total,
     required this.onEarned,
+    this.play = _silent,
   }) : _clock = clock {
     _now = clock();
     meals.addListener(_changed);
@@ -69,6 +71,11 @@ class ChildCare extends ChangeNotifier {
   /// The total saved now, before a care's point.
   final int Function() total;
   final void Function(int points) onEarned;
+
+  /// Plays a care's sound: the meal's crunch, the poop's bubbles, the night's lullaby.
+  final void Function(Sound sound) play;
+
+  static void _silent(Sound sound) {}
 
   late DateTime _now;
   late final AppLifecycleListener _lifecycle;
@@ -171,6 +178,7 @@ class ChildCare extends ChangeNotifier {
     switch (result) {
       case Ok():
         _eaten++;
+        play(Sound.crunch);
         _say(ateText(firstName(), carePoints));
         _reward(mealHold);
       // Fed first on the other phone: the meals read again show it full, nothing else to say.
@@ -233,6 +241,7 @@ class ChildCare extends ChangeNotifier {
     _cleaning.remove(id);
     switch (result) {
       case Ok():
+        play(Sound.bubbles);
         _say(cleanedText(firstName(), carePoints));
         _reward(poopHold);
         _settle(id, saved: true);
@@ -266,6 +275,7 @@ class ChildCare extends ChangeNotifier {
     if (!sleepReady) return;
     _sleepError = null;
     final result = sleeps.setAsleep(childId, asleep);
+    play(asleep ? Sound.night : Sound.morning);
     _say(sleepText(firstName(), asleep: asleep));
     _notify();
     switch (await result) {

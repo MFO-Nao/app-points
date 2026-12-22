@@ -45,6 +45,8 @@ import '../routines/routines_sheet.dart';
 import '../routines/routines_store.dart';
 import '../wardrobe/wardrobe_sheet.dart';
 import 'action_bar.dart';
+import '../sound/sound_player.dart';
+import '../sound/sounds.dart';
 
 /// A child's screen (ADR 0033): the total in the header, the creature's scene, the way to the next
 /// stage, « Maintenant » with the child's missions, and the fixed bar to give points. Each rise of
@@ -117,6 +119,7 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
       clock: ref.read(clockProvider),
       total: () => _child?.$2 ?? 0,
       onEarned: (points) => widget.store.gave(widget.childId, points),
+      play: _play,
     )..addListener(_followCare);
     _routines = ChildRoutines(
       store: widget.routines,
@@ -157,14 +160,20 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
 
   void _followRoutines() {
     final finishing = _routines.finish?.routineId;
-    if (finishing != null && finishing != _finishing) setState(() => _reactions++);
+    if (finishing != null && finishing != _finishing) {
+      _play(Sound.success);
+      setState(() => _reactions++);
+    }
     _finishing = finishing;
     _follow();
   }
 
   void _followMissions() {
     final bursting = _missions.burst?.mission.id;
-    if (bursting != null && bursting != _bursting) setState(() => _reactions++);
+    if (bursting != null && bursting != _bursting) {
+      _play(Sound.success);
+      setState(() => _reactions++);
+    }
     _bursting = bursting;
     _follow();
   }
@@ -187,6 +196,16 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     });
     // A celebration wakes the creature up.
     if (_celebrations.length > before) _care.wake();
+    if (before == 0) _playCelebration();
+  }
+
+  void _play(Sound sound) => ref.read(soundPlayerProvider).play(sound);
+
+  /// The sound of the celebration showing: a fanfare for a stage, a chime for an accessory.
+  void _playCelebration() {
+    final celebration = _celebrations.firstOrNull;
+    if (celebration == null) return;
+    _play(celebration.stage != null ? Sound.evolution : Sound.accessory);
   }
 
   /// What the care says under the scene: full, or why a care failed.
@@ -212,7 +231,10 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     ],
   ];
 
-  void _closeCelebration() => setState(() => _celebrations.removeAt(0));
+  void _closeCelebration() {
+    setState(() => _celebrations.removeAt(0));
+    _playCelebration();
+  }
 
   Future<void> _give(Child child) async {
     final gift = await showGivePointsSheet(
@@ -392,6 +414,7 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                                 palette: child.palette,
                                 cracked: hatching || isAboutToHatch(total),
                                 interactive: true,
+                                onTouch: () => _play(Sound.tap),
                                 reactions: _reactions,
                                 accessories: worn,
                                 asleep: night ? child.firstName : null,

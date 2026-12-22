@@ -11,6 +11,7 @@ import 'package:eclo/features/routines/child_routines.dart' show routineFinishDu
 import 'package:eclo/features/routines/routines_messages.dart';
 import 'package:eclo/features/celebration/evolution_celebration.dart';
 import 'package:eclo/features/routines/routines_store.dart';
+import 'package:eclo/features/sound/sounds.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -339,8 +340,9 @@ void main() {
       await tickTask(tester, 2);
       await tester.pump();
       expect(children.totals[child.id], total + 10);
-      // The creature dances as the stars fly.
+      // The creature dances as the stars fly, to the sound of success.
       expect(tester.widget<Creature>(find.byType(Creature).first).reactions, greaterThan(before));
+      expect(playedSounds.played, [Sound.success]);
       // The total waits while the stars fly.
       expect(shownTotal(tester), shortPointsText(total));
       expect(find.byKey(const Key('routine-plus')), findsOneWidget);

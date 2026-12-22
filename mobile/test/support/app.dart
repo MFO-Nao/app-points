@@ -6,6 +6,9 @@ import 'package:eclo/data/meals_repository.dart';
 import 'package:eclo/data/missions_repository.dart';
 import 'package:eclo/data/routines_repository.dart';
 import 'package:eclo/data/sleeps_repository.dart';
+import 'package:eclo/data/sound_setting.dart';
+import 'package:eclo/features/sound/sound_player.dart';
+import 'package:eclo/data/account_repository.dart';
 import 'package:eclo/data/points_repository.dart';
 import 'package:eclo/data/wardrobe_seen.dart';
 import 'package:eclo/features/history/clock.dart';
@@ -21,8 +24,13 @@ import 'fake_missions.dart';
 import 'fake_points.dart';
 import 'fake_routines.dart';
 import 'fake_seen.dart';
+import 'fake_sound.dart';
+import 'fake_account.dart';
 
 const aFamily = Family(id: 'family-1', code: 'ABC234', parentCount: 1);
+
+/// The sounds played in the last app opened.
+late FakeSoundPlayer playedSounds;
 
 /// The app, with a sign-in and a family that need no network.
 Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
@@ -37,6 +45,8 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
   FakeMealsRepository? meals,
   FakeSleepsRepository? sleeps,
   FakeRoutinesRepository? routines,
+  MemoryStorage? sounds,
+  FakeAccountRepository? account,
 }) async {
   final fakeAuth = auth ?? FakeAuthRepository();
   final fakeFamily = family ?? FakeFamilyRepository(family: aFamily);
@@ -63,6 +73,17 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
         mealsRepositoryProvider.overrideWithValue(fakeMeals),
         sleepsRepositoryProvider.overrideWithValue(fakeSleeps),
         routinesRepositoryProvider.overrideWithValue(fakeRoutines),
+        accountRepositoryProvider.overrideWithValue(
+          account ?? FakeAccountRepository(fakeChildren, fakeFamily),
+        ),
+        soundSettingProvider.overrideWith((ref) {
+          final setting = SoundSetting(sounds ?? MemoryStorage());
+          ref.onDispose(setting.dispose);
+          return setting;
+        }),
+        soundPlayerProvider.overrideWith(
+          (ref) => playedSounds = FakeSoundPlayer(ref.watch(soundSettingProvider)),
+        ),
         if (clock != null) clockProvider.overrideWithValue(clock),
         wardrobeSeenProvider.overrideWith((ref) {
           final store = WardrobeSeen(seen ?? MemoryStorage());

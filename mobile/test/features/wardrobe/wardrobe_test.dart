@@ -7,6 +7,7 @@ import 'package:eclo/data/auth_repository.dart';
 import 'package:eclo/data/children_repository.dart';
 import 'package:eclo/domain/gift_gauge.dart';
 import 'package:eclo/domain/points_text.dart';
+import 'package:eclo/features/sound/sounds.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -192,9 +193,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ta créature a grandi !'), findsOneWidget);
     expect(find.text('Nouvel accessoire !'), findsNothing);
+    expect(playedSounds.played, [Sound.evolution]);
     await tester.tap(button('Continuer'));
     await tester.pumpAndSettle();
     expect(find.text('Nouvel accessoire !'), findsOneWidget);
+    expect(playedSounds.played, [Sound.evolution, Sound.accessory]);
     expect(find.text(accessory.label), findsOneWidget);
   });
 
