@@ -29,6 +29,9 @@ class FakeRoutinesRepository implements RoutinesRepository {
   TickFailure? nextTick;
   UntickFailure? nextUntick;
 
+  /// The database forgets a routine's boxes when its gestures change; false to see the screen do it.
+  var forgetTicks = true;
+
   /// Held until completed, to see a request on its way.
   Completer<void>? hold;
 
@@ -116,7 +119,7 @@ class FakeRoutinesRepository implements RoutinesRepository {
     final saved = _saved(id, before.childId, routine);
     routines[index] = saved;
     // Gestures changed: the boxes start afresh.
-    if (before.tasks.join('\n') != saved.tasks.join('\n')) {
+    if (forgetTicks && before.tasks.join('\n') != saved.tasks.join('\n')) {
       ticks.removeWhere((tick) => tick.routineId == id);
     }
     return Ok(saved);

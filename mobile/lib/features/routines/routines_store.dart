@@ -141,7 +141,18 @@ class RoutinesStore extends ChangeNotifier {
     final result = await _repository.updateRoutine(id, routine);
     switch (result) {
       case Ok(value: final saved):
-        _update(routines: (routines) => [for (final r in routines) r.id == id ? saved : r]);
+        final before = of(saved.childId).where((r) => r.id == id).firstOrNull;
+        // Its gestures changed: the database forgets its boxes, and so does the screen at once.
+        final changed = before != null && !_sameTasks(before.tasks, saved.tasks);
+        _update(
+          routines: (routines) => [for (final r in routines) r.id == id ? saved : r],
+          ticks: changed
+              ? (ticks) => [
+                  for (final tick in ticks)
+                    if (tick.routineId != id) tick,
+                ]
+              : null,
+        );
       case Failed(failure: SaveFailure.gone):
         _update(routines: _without(id));
       case Failed():
@@ -149,6 +160,10 @@ class RoutinesStore extends ChangeNotifier {
     }
     return result;
   }
+
+  static bool _sameTasks(List<String> a, List<String> b) =>
+      a.length == b.length &&
+      [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((same) => same);
 
   /// Deletes a routine; once done, it has left the routines.
   Future<Result<void, DataFailure>> remove(String id) async {

@@ -1,3 +1,4 @@
+import 'package:eclo/components/creature/creature.dart';
 import 'package:eclo/config/game.dart';
 import 'package:eclo/data/auth_repository.dart';
 import 'package:eclo/data/children_repository.dart';
@@ -8,6 +9,7 @@ import 'package:eclo/domain/progress.dart';
 import 'package:eclo/domain/routine.dart';
 import 'package:eclo/features/routines/child_routines.dart' show routineFinishDuration;
 import 'package:eclo/features/routines/routines_messages.dart';
+import 'package:eclo/features/celebration/evolution_celebration.dart';
 import 'package:eclo/features/routines/routines_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -333,9 +335,12 @@ void main() {
       await tickTask(tester, 0);
       await tickTask(tester, 1);
       await tester.pumpAndSettle();
+      final before = tester.widget<Creature>(find.byType(Creature).first).reactions;
       await tickTask(tester, 2);
       await tester.pump();
       expect(children.totals[child.id], total + 10);
+      // The creature dances as the stars fly.
+      expect(tester.widget<Creature>(find.byType(Creature).first).reactions, greaterThan(before));
       // The total waits while the stars fly.
       expect(shownTotal(tester), shortPointsText(total));
       expect(find.byKey(const Key('routine-plus')), findsOneWidget);
@@ -441,10 +446,8 @@ void main() {
       expect(find.text('Bisou'), findsOneWidget);
     });
 
-    testWidgets('a box ticked on the other phone shows, an egg has routines, asleep too', (
-      tester,
-    ) async {
-      final (children: _, :routines, :sleeps) = await openLea(
+    testWidgets('a box ticked on the other phone shows, and an egg has routines', (tester) async {
+      final (children: _, :routines, sleeps: _) = await openLea(
         tester,
         total: 0,
         prepare: (family) => family.routines.add(child.id),
@@ -455,7 +458,87 @@ void main() {
       await tester.pump(routinesRefreshDelay);
       await tester.pumpAndSettle();
       expect(find.text(doneText(1, 3)), findsOneWidget);
-      expect(sleeps, isNotNull);
+    });
+
+    testWidgets('the card stays while the creature sleeps, and its boxes still tick', (
+      tester,
+    ) async {
+      final (children: _, :routines, sleeps: _) = await openLea(
+        tester,
+        prepare: (family) {
+          family.routines.add(child.id);
+          family.sleeps.sleeps[child.id] = true;
+        },
+      );
+      final night = Theme.of(tester.element(find.byKey(const Key('total'))));
+      expect(night.colorScheme.brightness, Brightness.dark);
+      expect(find.text('Routine du soir'), findsOneWidget);
+      await tickTask(tester, 0);
+      await tester.pumpAndSettle();
+      expect(routines.ticks, hasLength(1));
+      expect(find.text(doneText(1, 3)), findsOneWidget);
+    });
+
+    testWidgets('a routine finished past a stage: its celebration follows the stars', (
+      tester,
+    ) async {
+      final (:children, routines: _, sleeps: _) = await openLea(
+        tester,
+        total: stages[2].threshold - 5,
+        prepare: (family) => family.routines.add(child.id, tasks: ['Pyjama']),
+      );
+      await tickTask(tester, 0);
+      expect(find.byType(EvolutionCelebration), findsNothing);
+      await tester.pump(routineFinishDuration);
+      await tester.pump();
+      expect(find.byType(EvolutionCelebration), findsOneWidget);
+      expect(children.totals[child.id], stages[2].threshold + 5);
+    });
+
+    testWidgets('« Maintenant »: the bubble\'s mission, then the routines, then the others', (
+      tester,
+    ) async {
+      time = DateTime(2026, 12, 16, 19, 30);
+      final children = FakeChildrenRepository(children: [child], totals: {child.id: quietTotal()});
+      final routines = FakeRoutinesRepository(children)..add(child.id);
+      final missions = FakeMissionsRepository(children, clock: () => time)
+        ..running(child.id, title: 'Ranger ta chambre', left: const Duration(minutes: 10))
+        ..running(child.id, title: 'Mettre la table', left: const Duration(minutes: 50));
+      await openApp(
+        tester,
+        auth: FakeAuthRepository(initial: const SignedIn('parent@example.com')),
+        children: children,
+        routines: routines,
+        missions: missions,
+        clock: () => time,
+      );
+      await tester.tap(find.text(child.firstName));
+      await tester.pumpAndSettle();
+      double top(Finder finder) => tester.getTopLeft(finder.last).dy;
+      final bubble = top(find.text('Ranger ta chambre'));
+      final routine = top(find.text('Routine du soir'));
+      final other = top(find.text('Mettre la table'));
+      expect(bubble, lessThan(routine));
+      expect(routine, lessThan(other));
+    });
+
+    testWidgets('changing the gestures empties today\'s boxes on screen at once', (tester) async {
+      await openLea(
+        tester,
+        prepare: (family) {
+          family.routines.add(child.id);
+          family.routines.ticks.add((routineId: 'routine-1', day: localDay(time), taskIndex: 0));
+          family.routines.forgetTicks = false;
+        },
+      );
+      expect(find.text(doneText(1, 3)), findsOneWidget);
+      await openRoutines(tester);
+      await tapText(tester, 'Routine du soir');
+      await tester.enterText(find.widgetWithText(TextField, 'Geste 1'), 'Se brosser les dents');
+      await tapText(tester, 'Enregistrer');
+      await tester.tap(find.byTooltip('Fermer'));
+      await tester.pumpAndSettle();
+      expect(find.text(doneText(0, 3)), findsOneWidget);
     });
 
     testWidgets('the home card tells the routine going on, beside a mission', (tester) async {
