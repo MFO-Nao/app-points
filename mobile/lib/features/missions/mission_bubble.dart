@@ -70,10 +70,14 @@ class _MissionBubbleState extends State<MissionBubble> with SingleTickerProvider
     final ratio = remainingRatio(mission, widget.now);
     final remaining = expired ? 'Le temps est passé' : remainingText(mission.endsAt, widget.now);
     final bubble = CustomPaint(
-      foregroundPainter: _RingPainter(ratio: ratio, color: widget.color),
+      foregroundPainter: _RingPainter(
+        ratio: ratio,
+        color: widget.color,
+        track: EcloTones.of(context).foreground.withValues(alpha: 0.1),
+      ),
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: EcloColors.surface,
+        decoration: BoxDecoration(
+          color: EcloTones.of(context).surface,
           borderRadius: BorderRadius.all(Radius.circular(_radius)),
         ),
         child: Padding(
@@ -95,7 +99,7 @@ class _MissionBubbleState extends State<MissionBubble> with SingleTickerProvider
                 textAlign: TextAlign.center,
                 style: text.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: EcloColors.foreground.withValues(alpha: 0.7),
+                  color: EcloTones.of(context).foreground.withValues(alpha: 0.7),
                 ),
               ),
             ],
@@ -150,9 +154,12 @@ class _MissionBubbleState extends State<MissionBubble> with SingleTickerProvider
 
 /// The ring of time: a faint track, and the share of time left in the creature's colour.
 class _RingPainter extends CustomPainter {
-  _RingPainter({required this.ratio, required this.color});
+  _RingPainter({required this.ratio, required this.color, required this.track});
   final double ratio;
   final Color color;
+
+  /// The faint track under the time left.
+  final Color track;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -161,7 +168,7 @@ class _RingPainter extends CustomPainter {
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = _ring;
-    canvas.drawRRect(shape, line..color = EcloColors.foreground.withValues(alpha: 0.1));
+    canvas.drawRRect(shape, line..color = track);
     // Over, the ring is empty: a round cap would still draw a dot.
     if (ratio <= 0) return;
     final path = Path()..addRRect(shape);
@@ -177,7 +184,7 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter oldDelegate) =>
-      oldDelegate.ratio != ratio || oldDelegate.color != color;
+      oldDelegate.ratio != ratio || oldDelegate.color != color || oldDelegate.track != track;
 }
 
 /// Confetti flying out of the bubble: where each lands, how much it turns, and when it leaves.

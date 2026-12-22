@@ -1,6 +1,7 @@
 import '../drawing.dart';
 import '../marks.dart';
 import '../outfit.dart';
+import '../sleeping.dart';
 import '../svg_path.dart';
 
 // The feline: seated, with a big plume tail, from a round tabby egg (ADR 0016, 0036).
@@ -119,7 +120,14 @@ Head felineHead(int age) {
   return Head(0, o.hy, o.hw, o.hh, eyesY: o.hy + o.hh * 0.08, eyesGap: o.hw * 0.46);
 }
 
-List<Mark> feline(CreatureColors p, int stageAge, [Outfit outfit = Outfit.none]) {
+/// [sleepingHead]: only the head, eyes closed, to rest on the paws of the sleeping pose (the neck
+/// accessory is hidden).
+List<Mark> feline(
+  CreatureColors p,
+  int stageAge, [
+  Outfit outfit = Outfit.none,
+  bool sleepingHead = false,
+]) {
   final o = felineShapes[stageAge];
   final age = o.age, hy = o.hy, hw = o.hw, hh = o.hh;
   final tip = _tailTips[age];
@@ -174,7 +182,8 @@ List<Mark> feline(CreatureColors p, int stageAge, [Outfit outfit = Outfit.none])
       p.light,
     ),
   );
-  s.addAll(outfit.neck);
+  if (!sleepingHead) s.addAll(outfit.neck);
+  final headStart = s.length;
   // Head.
   for (final x in sides) {
     s.addAll(ear(p, hw * 0.6 * x, hy - hh * 0.62, x, o.ew, o.eh, o.el));
@@ -230,12 +239,16 @@ List<Mark> feline(CreatureColors p, int stageAge, [Outfit outfit = Outfit.none])
     );
   }
   s
-    ..addAll(eyes(p, 0, hy + hh * 0.08, hw * 0.46, o.erx, o.ery, age))
+    ..addAll(
+      sleepingHead
+          ? closedEyes(0, hy + hh * 0.08, hw * 0.46, o.erx, age)
+          : eyes(p, 0, hy + hh * 0.08, hw * 0.46, o.erx, o.ery, age),
+    )
     ..addAll(cheeks(0, hy + hh * 0.48, hw * 0.72, hw * 0.14))
     ..addAll(muzzle(0, hy + hh * 0.62, 5.5))
     ..addAll(outfit.hat)
     ..addAll(outfit.face);
-  return s;
+  return sleepingHead ? s.sublist(headStart) : s;
 }
 
 /// The round egg: tabby stripes curling in from both sides, a small fur tuft on top.
@@ -289,3 +302,11 @@ List<Mark> felineEgg(CreatureColors p) {
     ),
   ];
 }
+
+/// The feline asleep: a smooth back, a long thick tail curling at its tip.
+const felineSleep = [
+  SleepShape(len: 26, h: 28, thigh: 10.5, pw: 9, ph: 5.2, tail: 44, tailBase: 10),
+  SleepShape(len: 44, h: 33, thigh: 12, pw: 9.5, ph: 5.5, tail: 58, tailBase: 11.5),
+  SleepShape(len: 66, h: 40, thigh: 14.5, pw: 10.5, ph: 6, tail: 76, tailBase: 13),
+  SleepShape(len: 88, h: 47, thigh: 17, pw: 11.5, ph: 6.5, tail: 94, tailBase: 14.5),
+];

@@ -7,7 +7,11 @@ import '../../components/ui/buttons.dart';
 import '../../components/ui/message_text.dart';
 import '../../data/children_repository.dart';
 import '../../data/family_repository.dart';
+import '../../config/game.dart' show maxVisiblePoops, poopDelayMinutes;
+import '../../data/meals_repository.dart';
 import '../../data/missions_repository.dart';
+import '../../data/sleeps_repository.dart';
+import '../../domain/meal.dart';
 import '../../domain/mission.dart';
 import '../child/child_screen.dart';
 import '../children/child_card.dart';
@@ -15,6 +19,9 @@ import '../children/children_messages.dart';
 import '../children/children_store.dart';
 import '../children/new_child_screen.dart';
 import '../history/clock.dart';
+import '../care/family_list.dart';
+import '../care/meals_store.dart';
+import '../care/sleeps_store.dart';
 import '../missions/missions_store.dart';
 import '../settings/settings_screen.dart';
 
@@ -34,6 +41,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ..start();
   late final _missions = MissionsStore(ref.read(missionsRepositoryProvider), widget.family.id)
     ..start();
+  late final _meals = MealsStore(ref.read(mealsRepositoryProvider), widget.family.id)..start();
+  late final _sleeps = SleepsStore(ref.read(sleepsRepositoryProvider), widget.family.id)..start();
 
   // The count of missions running is read again with the time, as on the child's screen: a
   // mission over leaves it without anything else changing.
@@ -53,6 +62,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _lifecycle.dispose();
     _store.dispose();
     _missions.dispose();
+    _meals.dispose();
+    _sleeps.dispose();
     super.dispose();
   }
 
@@ -64,7 +75,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _open(Child child) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => ChildScreen(store: _store, missions: _missions, childId: child.id),
+      builder: (_) => ChildScreen(
+        store: _store,
+        missions: _missions,
+        meals: _meals,
+        sleeps: _sleeps,
+        childId: child.id,
+      ),
     ),
   );
 
@@ -92,7 +109,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: Listenable.merge([_store, _missions]),
+          listenable: Listenable.merge([_store, _missions, _meals, _sleeps]),
           builder: (context, _) => switch (_store.state) {
             ChildrenLoading() => const Center(
               child: CircularProgressIndicator(semanticsLabel: 'Chargement'),
@@ -144,6 +161,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 ).length,
                                 _ => 0,
                               },
+                              poop:
+                                  _meals.state is ListReady<Meal> &&
+                                  visiblePoops(
+                                    _meals.of(child.id),
+                                    child.id,
+                                    ref.read(clockProvider)(),
+                                    poopDelayMinutes,
+                                    maxVisiblePoops,
+                                  ).isNotEmpty,
+                              asleep: _sleeps.asleep(child.id),
                             ),
                         ],
                       ),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../drawing.dart';
 import '../marks.dart';
 import '../outfit.dart';
+import '../sleeping.dart';
 import '../svg_path.dart';
 
 // The dragon: slender, wingless, with horns and fins, from a tall scaled egg (ADR 0016, 0036).
@@ -109,7 +110,14 @@ Head dragonHead(int age) {
   return Head(0, o.hy, o.hw, o.hh, eyesY: o.hy + o.hh * 0.1, eyesGap: o.hw * 0.47);
 }
 
-List<Mark> dragon(CreatureColors p, int age, [Outfit outfit = Outfit.none]) {
+/// [sleepingHead]: only the head, eyes closed, to rest on the paws of the sleeping pose (the neck
+/// accessory is hidden).
+List<Mark> dragon(
+  CreatureColors p,
+  int age, [
+  Outfit outfit = Outfit.none,
+  bool sleepingHead = false,
+]) {
   final o = dragonShapes[age];
   final hy = o.hy, hw = o.hw, hh = o.hh;
   final s = <Mark>[
@@ -161,6 +169,8 @@ List<Mark> dragon(CreatureColors p, int age, [Outfit outfit = Outfit.none]) {
     }
   }
   final hornsOverHat = age == 1 && outfit.hat.isNotEmpty;
+  // The horns and the ear fins lie behind the body: they are part of the head all the same.
+  final behindStart = s.length;
   if (!hornsOverHat) s.addAll(horns);
   // Ear fins.
   for (final x in sides) {
@@ -191,6 +201,7 @@ List<Mark> dragon(CreatureColors p, int age, [Outfit outfit = Outfit.none]) {
         ),
       );
   }
+  final behindEnd = s.length;
   // Legs.
   for (final x in sides) {
     final lx = o.hip * 0.72;
@@ -254,7 +265,8 @@ List<Mark> dragon(CreatureColors p, int age, [Outfit outfit = Outfit.none]) {
       ),
     );
   }
-  s.addAll(outfit.neck);
+  if (!sleepingHead) s.addAll(outfit.neck);
+  final headStart = s.length;
   // Head, crest and face.
   s.add(
     shape(
@@ -293,14 +305,18 @@ List<Mark> dragon(CreatureColors p, int age, [Outfit outfit = Outfit.none]) {
     );
   }
   s
-    ..addAll(eyes(p, 0, hy + hh * 0.1, hw * 0.47, o.erx, o.ery, age))
+    ..addAll(
+      sleepingHead
+          ? closedEyes(0, hy + hh * 0.1, hw * 0.47, o.erx, age)
+          : eyes(p, 0, hy + hh * 0.1, hw * 0.47, o.erx, o.ery, age),
+    )
     ..addAll(cheeks(0, hy + hh * 0.5, hw * 0.74, hw * 0.14))
     ..addAll([for (final x in sides) fillOnly(ellipse(2.6 * x, hy + hh * 0.47, 1.2, 1.2), p.dark)])
     ..addAll(smile(0, hy + hh * 0.62, 6))
     ..addAll(outfit.hat)
     ..addAll(hornsOverHat ? horns : const [])
     ..addAll(outfit.face);
-  return s;
+  return sleepingHead ? [...s.sublist(behindStart, behindEnd), ...s.sublist(headStart)] : s;
 }
 
 /// The tall pointed egg covered in scales.
@@ -346,3 +362,42 @@ List<Mark> dragonEgg(CreatureColors p) {
     ),
   ];
 }
+
+/// The dragon asleep: spines on its back, a crescent tail, fins at its tip once older.
+const dragonSleep = [
+  SleepShape(
+    len: 26,
+    h: 29,
+    thigh: 11,
+    pw: 8,
+    ph: 5,
+    tail: 34,
+    tailBase: 11,
+    marks: 2,
+    markSize: 0.7,
+  ),
+  SleepShape(
+    len: 46,
+    h: 35,
+    thigh: 12.5,
+    pw: 9,
+    ph: 5.5,
+    tail: 48,
+    tailBase: 13,
+    marks: 3,
+    markSize: 0.85,
+  ),
+  SleepShape(len: 70, h: 43, thigh: 15, pw: 10, ph: 6, tail: 66, tailBase: 16, marks: 4, fins: 2),
+  SleepShape(
+    len: 94,
+    h: 51,
+    thigh: 18,
+    pw: 11,
+    ph: 6.5,
+    tail: 86,
+    tailBase: 19,
+    marks: 5,
+    markSize: 1.15,
+    fins: 3,
+  ),
+];

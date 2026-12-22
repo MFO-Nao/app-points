@@ -6,6 +6,8 @@ import 'package:eclo/data/auth_repository.dart';
 import 'package:eclo/data/children_repository.dart';
 import 'package:eclo/data/points_repository.dart';
 import 'package:eclo/domain/points_text.dart';
+import 'package:eclo/features/care/meals_store.dart';
+import 'package:eclo/features/care/sleeps_store.dart';
 import 'package:eclo/features/child/child_screen.dart';
 import 'package:eclo/features/children/children_store.dart';
 import 'package:eclo/features/missions/missions_store.dart';
@@ -15,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/app.dart';
 import '../../support/fake_auth.dart';
+import '../../support/fake_care.dart';
 import '../../support/fake_children.dart';
 import '../../support/fake_missions.dart';
 import '../../support/fake_points.dart';
@@ -267,6 +270,11 @@ void main() {
         'family-1',
       )..start();
       addTearDown(missions.dispose);
+      final meals = MealsStore(FakeMealsRepository(children, clock: DateTime.now), 'family-1')
+        ..start();
+      addTearDown(meals.dispose);
+      final sleeps = SleepsStore(FakeSleepsRepository(), 'family-1')..start();
+      addTearDown(sleeps.dispose);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [pointsRepositoryProvider.overrideWithValue(FakePointsRepository(children))],
@@ -275,8 +283,13 @@ void main() {
               builder: (context) => TextButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) =>
-                        ChildScreen(store: store, missions: missions, childId: child.id),
+                    builder: (_) => ChildScreen(
+                      store: store,
+                      missions: missions,
+                      meals: meals,
+                      sleeps: sleeps,
+                      childId: child.id,
+                    ),
                   ),
                 ),
                 child: const Text('Ouvrir'),

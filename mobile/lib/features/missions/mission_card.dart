@@ -55,7 +55,7 @@ class _MissionCardState extends State<MissionCard> {
     final busy = widget.busy;
     final small = text.bodyMedium?.copyWith(
       fontWeight: FontWeight.w700,
-      color: EcloColors.foreground.withValues(alpha: 0.7),
+      color: EcloTones.of(context).foreground.withValues(alpha: 0.7),
     );
     final actions = switch ((expired, _confirming)) {
       (true, _) => Column(
@@ -132,8 +132,8 @@ class _MissionCardState extends State<MissionCard> {
               key: const Key('mission-done'),
               onPressed: busy ? null : widget.onComplete,
               style: FilledButton.styleFrom(
-                backgroundColor: EcloColors.foreground,
-                foregroundColor: EcloColors.background,
+                backgroundColor: EcloTones.of(context).foreground,
+                foregroundColor: EcloTones.of(context).background,
                 minimumSize: const Size(96, 48),
                 shape: const StadiumBorder(),
                 textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
@@ -149,8 +149,8 @@ class _MissionCardState extends State<MissionCard> {
       label: 'Mission à faire',
       explicitChildNodes: true,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: EcloColors.surface,
+        decoration: BoxDecoration(
+          color: EcloTones.of(context).surface,
           borderRadius: BorderRadius.all(Radius.circular(24)),
         ),
         child: Padding(

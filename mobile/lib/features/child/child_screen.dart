@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +20,11 @@ import '../../domain/mission.dart';
 import '../../domain/points_text.dart';
 import '../../domain/progress.dart';
 import '../../domain/wardrobe.dart';
+import '../care/care_messages.dart';
+import '../care/care_scene.dart';
+import '../care/child_care.dart';
+import '../care/meals_store.dart';
+import '../care/sleeps_store.dart';
 import '../celebration/accessory_celebration.dart';
 import '../celebration/evolution_celebration.dart';
 import '../children/children_messages.dart';
@@ -36,16 +44,22 @@ import 'action_bar.dart';
 /// A child's screen (ADR 0033): the total in the header, the creature's scene, the way to the next
 /// stage, « Maintenant » with the child's missions, and the fixed bar to give points. Each rise of
 /// the total, from this phone or the other, makes the creature react, and a new stage is celebrated.
+/// Once hatched, the creature is fed, cleaned and put to bed in its scene (ADR 0028): asleep, the
+/// screen turns to night.
 class ChildScreen extends ConsumerStatefulWidget {
   const ChildScreen({
     super.key,
     required this.store,
     required this.missions,
+    required this.meals,
+    required this.sleeps,
     required this.childId,
   });
 
   final ChildrenStore store;
   final MissionsStore missions;
+  final MealsStore meals;
+  final SleepsStore sleeps;
   final String childId;
 
   @override
@@ -70,6 +84,7 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
   };
 
   late final ChildMissions _missions;
+  late final ChildCare _care;
 
   /// The mission bursting when last heard of: a new burst makes the creature dance.
   String? _bursting;
@@ -83,6 +98,15 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
       clock: ref.read(clockProvider),
       onEarned: (points) => widget.store.gave(widget.childId, points),
     )..addListener(_followMissions);
+    _care = ChildCare(
+      meals: widget.meals,
+      sleeps: widget.sleeps,
+      childId: widget.childId,
+      firstName: () => _child?.$1.firstName ?? '',
+      clock: ref.read(clockProvider),
+      total: () => _child?.$2 ?? 0,
+      onEarned: (points) => widget.store.gave(widget.childId, points),
+    )..addListener(_followCare);
     _seen = _child?.$2;
     widget.store.addListener(_follow);
   }
@@ -91,15 +115,22 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
   void dispose() {
     widget.store.removeListener(_follow);
     _missions.dispose();
+    _care.dispose();
     super.dispose();
   }
 
   /// While a mission's bubble bursts, the total shown waits: its points come once the confetti
   /// have flown.
   int? _shownTotal() => switch (_child) {
-    (_, final total) => _missions.burst?.totalBefore ?? total,
+    (_, final total) => _held(total),
     null => null,
   };
+
+  /// The total shown: while a mission bursts or a care plays, it waits where it was before them.
+  int _held(int total) =>
+      [?_missions.burst?.totalBefore, ?_care.hold?.totalBefore, total].reduce(math.min);
+
+  void _followCare() => _follow();
 
   void _followMissions() {
     final bursting = _missions.burst?.mission.id;
@@ -114,6 +145,7 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     final seen = _seen;
     _seen = total;
     if (seen == null || total <= seen) return;
+    final before = _celebrations.length;
     setState(() {
       _reactions++;
       _celebrations.addAll([
@@ -123,7 +155,32 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
           (rise: _reactions, stage: null, accessory: accessory),
       ]);
     });
+    // A celebration wakes the creature up.
+    if (_celebrations.length > before) _care.wake();
   }
+
+  /// What the care says under the scene: full, or why a care failed.
+  List<Widget> _careNotes(BuildContext context, bool night) => [
+    if (_care.mealsFailed) ...[
+      const SizedBox(height: 8),
+      const ErrorText("Les repas n'ont pas pu être lus."),
+      Center(
+        child: LinkButton(label: 'Réessayer', onPressed: _care.retryMeals),
+      ),
+    ] else if (_care.full && !night) ...[
+      const SizedBox(height: 8),
+      Text(
+        fullHint,
+        key: const Key('full'),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+      ),
+    ],
+    for (final error in [?_care.feedError, ?_care.cleanError, ?_care.sleepError]) ...[
+      const SizedBox(height: 8),
+      ErrorText(error),
+    ],
+  ];
 
   void _closeCelebration() => setState(() => _celebrations.removeAt(0));
 
@@ -145,9 +202,9 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([widget.store, _missions, ref.watch(wardrobeSeenProvider)]),
+    listenable: Listenable.merge([widget.store, _missions, _care, ref.watch(wardrobeSeenProvider)]),
     builder: (context, _) => switch ((widget.store.state, _child)) {
-      (_, (final child, final total)) => _screen(child, _missions.burst?.totalBefore ?? total),
+      (_, (final child, final total)) => _night(child, total),
       (ChildrenLoading(), _) => const Scaffold(
         body: Center(child: CircularProgressIndicator(semanticsLabel: 'Chargement')),
       ),
@@ -181,7 +238,19 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     ),
   );
 
-  Widget _screen(Child child, int total) {
+  /// Asleep, the screen turns to night (an egg never sleeps, and a celebration wakes it).
+  Widget _night(Child child, int total) {
+    final hatched = !identical(progressFor(total).stage, stages.first);
+    final night = hatched && _care.asleep && _celebrations.isEmpty;
+    if (!night) return _screen(context, child, _held(total), night: false);
+    // The screen reads its colours under the night theme.
+    return Theme(
+      data: ecloTheme(tones: EcloTones.night),
+      child: Builder(builder: (context) => _screen(context, child, _held(total), night: true)),
+    );
+  }
+
+  Widget _screen(BuildContext context, Child child, int total, {required bool night}) {
     final text = Theme.of(context).textTheme;
     final colors = CreatureColors(child.palette);
     final progress = progressFor(total);
@@ -200,7 +269,7 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     ];
     final secondary = text.bodyMedium?.copyWith(
       fontWeight: FontWeight.w700,
-      color: EcloColors.foreground.withValues(alpha: 0.7),
+      color: EcloTones.of(context).foreground.withValues(alpha: 0.7),
     );
     final worn = [for (final accessory in wornAccessories(child.accessories, total)) accessory.id];
     final unlocked = unlockedAccessories(total).length;
@@ -214,6 +283,7 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
         Scaffold(
           appBar: AppBar(
             backgroundColor: Colors.transparent,
+            systemOverlayStyle: night ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
             titleSpacing: 0,
             title: Row(
               children: [
@@ -232,8 +302,8 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                   label: pointsText(total),
                   excludeSemantics: true,
                   child: DecoratedBox(
-                    decoration: const BoxDecoration(
-                      color: EcloColors.surface,
+                    decoration: BoxDecoration(
+                      color: EcloTones.of(context).surface,
                       borderRadius: BorderRadius.all(Radius.circular(999)),
                     ),
                     child: Padding(
@@ -260,34 +330,80 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                 // under the bubble of its mission.
                 SizedBox(
                   height: 300,
-                  child: Column(
+                  child: Stack(
                     children: [
-                      if (shown != null) ...[
-                        MissionBubble(
-                          key: ValueKey(shown.id),
-                          mission: shown,
-                          now: _missions.now,
-                          color: colors.body,
-                          bursting: _missions.burst != null,
+                      if (night)
+                        const Positioned(top: 0, left: 0, right: 0, height: 100, child: NightSky()),
+                      Column(
+                        children: [
+                          if (shown != null) ...[
+                            MissionBubble(
+                              key: ValueKey(shown.id),
+                              mission: shown,
+                              now: _missions.now,
+                              color: colors.body,
+                              bursting: _missions.burst != null,
+                            ),
+                            const _Thought(),
+                          ],
+                          Expanded(
+                            child: Center(
+                              child: Creature(
+                                species: child.species,
+                                stage: stage,
+                                palette: child.palette,
+                                cracked: hatching || isAboutToHatch(total),
+                                interactive: true,
+                                reactions: _reactions,
+                                accessories: worn,
+                                asleep: night ? child.firstName : null,
+                                meals: _care.eaten,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      // An egg needs no care, nor a creature while it hatches.
+                      if (!identical(stage, stages.first)) ...[
+                        Positioned.fill(
+                          child: Poops(poops: _care.poops, onClean: _care.clean),
                         ),
-                        const _Thought(),
-                      ],
-                      Expanded(
-                        child: Center(
-                          child: Creature(
-                            species: child.species,
-                            stage: stage,
-                            palette: child.palette,
-                            cracked: hatching || isAboutToHatch(total),
-                            interactive: true,
-                            reactions: _reactions,
-                            accessories: worn,
+                        Positioned(
+                          top: shown == null ? 300 * 0.18 : 300 * 0.36,
+                          left: 0,
+                          right: 0,
+                          child: CareRow(
+                            ready: _care.mealsReady,
+                            failed: _care.mealsFailed,
+                            full: _care.full,
+                            busy: _care.feeding,
+                            onFeed: _care.feed,
+                            asleep: night,
+                            sleepReady: _care.sleepReady,
+                            onSleep: _care.toggleSleep,
                           ),
                         ),
-                      ),
+                      ],
+                      if (_care.hold case final hold?)
+                        Positioned(
+                          top: shown == null ? 40 : 110,
+                          left: 0,
+                          right: 0,
+                          child: Center(
+                            child: CarePoints(key: ValueKey(hold.key), points: hold.points),
+                          ),
+                        ),
+                      if (_care.said case final said?)
+                        Semantics(
+                          key: ValueKey(said.key),
+                          liveRegion: true,
+                          label: said.text,
+                          child: const SizedBox.shrink(),
+                        ),
                     ],
                   ),
                 ),
+                if (!identical(stage, stages.first)) ..._careNotes(context, night),
                 const SizedBox(height: 16),
                 Semantics(
                   container: true,
@@ -371,8 +487,8 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                   OtherMissions(missions: others, now: _missions.now, onShow: _missions.show),
                 if (widget.missions.state is MissionsReady && shown == null)
                   DecoratedBox(
-                    decoration: const BoxDecoration(
-                      color: EcloColors.surface,
+                    decoration: BoxDecoration(
+                      color: EcloTones.of(context).surface,
                       borderRadius: BorderRadius.all(Radius.circular(24)),
                     ),
                     child: Padding(
@@ -382,7 +498,7 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                         textAlign: TextAlign.center,
                         style: text.bodyLarge?.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: EcloColors.foreground.withValues(alpha: 0.7),
+                          color: EcloTones.of(context).foreground.withValues(alpha: 0.7),
                         ),
                       ),
                     ),
@@ -393,6 +509,8 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
           bottomNavigationBar: ActionBar(
             onGive: () => _give(child),
             dot: news,
+            // The launch and wardrobe sheets keep their day colours, at night too: they open from
+            // the screen's own context, above the night theme.
             onPrepare: () => showPrepareSheet(context, [
               PrepareItem(
                 label: 'Lancer une mission',
@@ -405,8 +523,11 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                     "${runningCountText(running)} : c'est le maximum. Attends qu'une mission se termine.",
                   MissionsReady() => null,
                 },
-                onOpen: () =>
-                    showLaunchMissionSheet(context, color: colors.body, launch: _missions.launch),
+                onOpen: () => showLaunchMissionSheet(
+                  this.context,
+                  color: colors.body,
+                  launch: _missions.launch,
+                ),
               ),
               PrepareItem(
                 label: 'Routines',
@@ -421,7 +542,8 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                     : accessoriesCountText(unlocked),
                 blocked: unlocked == 0 ? 'Les accessoires arrivent avec les points' : null,
                 dot: news,
-                onOpen: () => showWardrobeSheet(context, store: widget.store, childId: child.id),
+                onOpen: () =>
+                    showWardrobeSheet(this.context, store: widget.store, childId: child.id),
               ),
             ]),
           ),
@@ -476,8 +598,8 @@ class _Cloud extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
-    child: const DecoratedBox(
-      decoration: BoxDecoration(color: EcloColors.surface, shape: BoxShape.circle),
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: EcloTones.of(context).surface, shape: BoxShape.circle),
     ),
   );
 }
