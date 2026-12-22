@@ -2,7 +2,9 @@ import 'package:eclo/app.dart';
 import 'package:eclo/data/auth_repository.dart';
 import 'package:eclo/data/children_repository.dart';
 import 'package:eclo/data/family_repository.dart';
+import 'package:eclo/data/meals_repository.dart';
 import 'package:eclo/data/missions_repository.dart';
+import 'package:eclo/data/sleeps_repository.dart';
 import 'package:eclo/data/points_repository.dart';
 import 'package:eclo/data/wardrobe_seen.dart';
 import 'package:eclo/features/history/clock.dart';
@@ -13,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'fake_auth.dart';
 import 'fake_children.dart';
 import 'fake_family.dart';
+import 'fake_care.dart';
 import 'fake_missions.dart';
 import 'fake_points.dart';
 import 'fake_seen.dart';
@@ -29,6 +32,8 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
   DateTime Function()? clock,
   MemoryStorage? seen,
   FakeMissionsRepository? missions,
+  FakeMealsRepository? meals,
+  FakeSleepsRepository? sleeps,
 }) async {
   final fakeAuth = auth ?? FakeAuthRepository();
   final fakeFamily = family ?? FakeFamilyRepository(family: aFamily);
@@ -36,6 +41,8 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
   final fakePoints = points ?? FakePointsRepository(fakeChildren);
   final fakeMissions =
       missions ?? FakeMissionsRepository(fakeChildren, clock: clock ?? DateTime.now);
+  final fakeMeals = meals ?? FakeMealsRepository(fakeChildren, clock: clock ?? DateTime.now);
+  final fakeSleeps = sleeps ?? FakeSleepsRepository();
   // The creatures breathe forever: with reduced motion they stay still, and the screens settle.
   tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
     disableAnimations: true,
@@ -49,6 +56,8 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
         childrenRepositoryProvider.overrideWithValue(fakeChildren),
         pointsRepositoryProvider.overrideWithValue(fakePoints),
         missionsRepositoryProvider.overrideWithValue(fakeMissions),
+        mealsRepositoryProvider.overrideWithValue(fakeMeals),
+        sleepsRepositoryProvider.overrideWithValue(fakeSleeps),
         if (clock != null) clockProvider.overrideWithValue(clock),
         wardrobeSeenProvider.overrideWith((ref) {
           final store = WardrobeSeen(seen ?? MemoryStorage());
