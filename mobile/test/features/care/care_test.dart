@@ -9,6 +9,8 @@ import 'package:eclo/domain/points_text.dart';
 import 'package:eclo/domain/progress.dart';
 import 'package:eclo/features/care/care_messages.dart';
 import 'package:eclo/features/care/child_care.dart' show mealHold, poopHold;
+import 'package:eclo/features/celebration/evolution_celebration.dart';
+import 'package:eclo/features/missions/launch_mission_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -276,6 +278,28 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(sleeps.sleeps[child.id], isFalse);
+  });
+
+  testWidgets('a care that reaches a stage is celebrated once its animation is over', (
+    tester,
+  ) async {
+    await openLea(tester, total: stages[2].threshold - carePoints);
+    await tapCare(tester, 'Nourrir');
+    await tester.pump(mealHold ~/ 2);
+    expect(find.byType(EvolutionCelebration), findsNothing);
+    await tester.pump(mealHold);
+    await tester.pump();
+    expect(find.byType(EvolutionCelebration), findsOneWidget);
+  });
+
+  testWidgets('at night, the sheets of « ＋ » keep their day colours, readable', (tester) async {
+    await openLea(tester, prepare: (family) => family.sleeps.sleeps[child.id] = true);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Préparer')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lancer une mission'));
+    await tester.pumpAndSettle();
+    final sheet = Theme.of(tester.element(find.byType(LaunchMissionSheet)));
+    expect(sheet.colorScheme.brightness, Brightness.light);
   });
 
   testWidgets('an egg has no care', (tester) async {

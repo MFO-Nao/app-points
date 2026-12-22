@@ -509,6 +509,8 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
           bottomNavigationBar: ActionBar(
             onGive: () => _give(child),
             dot: news,
+            // The launch and wardrobe sheets keep their day colours, at night too: they open from
+            // the screen's own context, above the night theme.
             onPrepare: () => showPrepareSheet(context, [
               PrepareItem(
                 label: 'Lancer une mission',
@@ -521,8 +523,11 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                     "${runningCountText(running)} : c'est le maximum. Attends qu'une mission se termine.",
                   MissionsReady() => null,
                 },
-                onOpen: () =>
-                    showLaunchMissionSheet(context, color: colors.body, launch: _missions.launch),
+                onOpen: () => showLaunchMissionSheet(
+                  this.context,
+                  color: colors.body,
+                  launch: _missions.launch,
+                ),
               ),
               PrepareItem(
                 label: 'Routines',
@@ -537,7 +542,8 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                     : accessoriesCountText(unlocked),
                 blocked: unlocked == 0 ? 'Les accessoires arrivent avec les points' : null,
                 dot: news,
-                onOpen: () => showWardrobeSheet(context, store: widget.store, childId: child.id),
+                onOpen: () =>
+                    showWardrobeSheet(this.context, store: widget.store, childId: child.id),
               ),
             ]),
           ),
