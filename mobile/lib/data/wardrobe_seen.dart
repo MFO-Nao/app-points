@@ -18,14 +18,19 @@ abstract interface class SeenStorage {
 }
 
 class PreferencesStorage implements SeenStorage {
+  PreferencesStorage([this.key = wardrobeSeenKey]);
+
+  /// Where the value is kept among the phone's preferences.
+  final String key;
+
   // Made on first use: without the phone's storage, reading or writing fails and memory is kept.
   late final _preferences = SharedPreferencesAsync();
 
   @override
-  Future<String?> read() => _preferences.getString(wardrobeSeenKey);
+  Future<String?> read() => _preferences.getString(key);
 
   @override
-  Future<void> write(String value) => _preferences.setString(wardrobeSeenKey, value);
+  Future<void> write(String value) => _preferences.setString(key, value);
 }
 
 class WardrobeSeen extends ChangeNotifier {

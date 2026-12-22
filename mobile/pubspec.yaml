@@ -26,6 +26,8 @@ dependencies:
   # Already used by Supabase to keep the session: what each wardrobe showed last on this phone,
   # for the dot on « ＋ » (US-60); lib/data only.
   shared_preferences: ^2.5.0
+  # Plays the sounds the app computes itself, as WAV bytes (ADR 0014, US-64).
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
