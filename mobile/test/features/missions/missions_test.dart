@@ -315,6 +315,41 @@ void main() {
     expect(missions.reads, 2);
   });
 
+  testWidgets('the home card stops counting a mission once its time is over', (tester) async {
+    await openLea(
+      tester,
+      prepare: (missions) => missions.running(child.id, left: const Duration(seconds: 15)),
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(runningCountText(1)), findsOneWidget);
+    await wait(tester, nowTick * 2);
+    expect(find.byKey(const Key('missions-running')), findsNothing);
+  });
+
+  testWidgets('launching while the card is busy is sent, and the sheet closes once saved', (
+    tester,
+  ) async {
+    final (children: _, :missions) = await openLea(
+      tester,
+      prepare: (missions) => missions.running(child.id),
+    );
+    missions.hold = Completer<void>();
+    await done(tester);
+    await tester.pump();
+    await openLaunch(tester);
+    await tester.enterText(find.byType(TextField), 'Lire');
+    await tester.tap(button('Lancer'));
+    await tester.pump();
+    expect(find.byType(LaunchMissionSheet), findsOneWidget);
+    missions.hold!.complete();
+    await tester.pump(burstDuration);
+    await tester.pumpAndSettle();
+    expect(missions.completions, 1);
+    expect(find.byType(LaunchMissionSheet), findsNothing);
+    expect(missions.missions.where((m) => m.title == 'Lire'), hasLength(1));
+  });
+
   testWidgets('VoiceOver reads the mission, its points and its time, never the species of an egg', (
     tester,
   ) async {

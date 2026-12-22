@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +15,7 @@ import '../children/children_messages.dart';
 import '../children/children_store.dart';
 import '../children/new_child_screen.dart';
 import '../history/clock.dart';
+import '../missions/child_missions.dart' show nowTick;
 import '../missions/missions_store.dart';
 import '../settings/settings_screen.dart';
 
@@ -33,8 +36,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   late final _missions = MissionsStore(ref.read(missionsRepositoryProvider), widget.family.id)
     ..start();
 
+  // The count of missions running is read again with the time, as on the child's screen: a
+  // mission over leaves it without anything else changing.
+  late final Timer _ticker;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(nowTick, (_) => setState(() {}));
+    _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+  }
+
   @override
   void dispose() {
+    _ticker.cancel();
+    _lifecycle.dispose();
     _store.dispose();
     _missions.dispose();
     super.dispose();

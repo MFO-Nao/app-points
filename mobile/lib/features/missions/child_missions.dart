@@ -56,6 +56,7 @@ class ChildMissions extends ChangeNotifier {
   String? _chosen;
   Burst? _burst;
   var _busy = false;
+  var _launching = false;
   var _disposed = false;
 
   ({String id, String text})? _completeError;
@@ -68,7 +69,7 @@ class ChildMissions extends ChangeNotifier {
   /// The mission bursting in the bubble, while its points wait to show in the total.
   Burst? get burst => _burst;
 
-  /// A mission is being saved as done, launched, relaunched, closed or withdrawn.
+  /// The mission in the bubble is being saved as done, relaunched, closed or withdrawn.
   bool get busy => _busy;
 
   List<Mission> get _all => switch (store.state) {
@@ -154,15 +155,16 @@ class ChildMissions extends ChangeNotifier {
 
   /// Launches [mission]; returns why it could not be, or null once saved (it goes in the bubble).
   Future<String?> launch(NewMission mission) async {
-    if (_busy) return null;
+    // The sheet sends once; were it asked twice, it would say so rather than close.
+    if (_launching) return launchMessages[LaunchFailure.unknown];
     // The other parent may have launched one while the sheet was open.
     if (!canLaunchMission(running, maxRunningMissions)) {
       return launchMessages[LaunchFailure.tooMany];
     }
-    _busy = true;
-    _notify();
+    // Launching has its own wait: the card's buttons stay as they are meanwhile.
+    _launching = true;
     final result = await store.launch(childId, mission);
-    _busy = false;
+    _launching = false;
     if (result case Ok(value: final saved)) _chosen = saved.id;
     _notify();
     return switch (result) {
