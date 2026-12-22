@@ -7,6 +7,7 @@ import '../../config/game.dart';
 import '../../config/theme.dart';
 import '../../data/children_repository.dart';
 import '../../domain/gift_gauge.dart';
+import '../../domain/mission.dart';
 import '../../domain/points_text.dart';
 import '../../domain/progress.dart';
 import '../../domain/wardrobe.dart';
@@ -15,11 +16,20 @@ import '../../domain/wardrobe.dart';
 /// Stage, crack, outfit and gifts come from the total, never stored. A tap opens the child's
 /// screen.
 class ChildCard extends StatelessWidget {
-  const ChildCard({super.key, required this.child, required this.total, required this.onTap});
+  const ChildCard({
+    super.key,
+    required this.child,
+    required this.total,
+    required this.onTap,
+    this.missions = 0,
+  });
 
   final Child child;
   final int total;
   final VoidCallback onTap;
+
+  /// How many missions the child has running.
+  final int missions;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +38,7 @@ class ChildCard extends StatelessWidget {
     final stage = progress.stage;
     final next = progress.next;
     final gauge = giftGauge(total);
+    final running = missions > 0 ? runningCountText(missions) : null;
     final remaining = next == null
         ? 'Forme finale'
         : 'Encore ${shortPointsText(progress.pointsToNext)} avant ${next.label}';
@@ -35,7 +46,8 @@ class ChildCard extends StatelessWidget {
       container: true,
       button: true,
       onTap: onTap,
-      label: '${child.firstName}, ${stage.label.toLowerCase()}, ${pointsText(total)}. $remaining',
+      label:
+          '${child.firstName}, ${stage.label.toLowerCase()}, ${pointsText(total)}. $remaining${running == null ? '' : '. $running'}',
       excludeSemantics: true,
       child: Material(
         color: EcloColors.surface,
@@ -80,6 +92,14 @@ class ChildCard extends StatelessWidget {
                   label: '',
                   value: null,
                 ),
+                if (running != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    running,
+                    key: const Key('missions-running'),
+                    style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ],
               ],
             ),
           ),

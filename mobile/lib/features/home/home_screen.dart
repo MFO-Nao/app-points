@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,11 +7,15 @@ import '../../components/ui/buttons.dart';
 import '../../components/ui/message_text.dart';
 import '../../data/children_repository.dart';
 import '../../data/family_repository.dart';
+import '../../data/missions_repository.dart';
+import '../../domain/mission.dart';
 import '../child/child_screen.dart';
 import '../children/child_card.dart';
 import '../children/children_messages.dart';
 import '../children/children_store.dart';
 import '../children/new_child_screen.dart';
+import '../history/clock.dart';
+import '../missions/missions_store.dart';
 import '../settings/settings_screen.dart';
 
 /// The app once in a family: the children with their creature and total, kept up to date with the
@@ -26,10 +32,27 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   late final _store = ChildrenStore(ref.read(childrenRepositoryProvider), widget.family.id)
     ..start();
+  late final _missions = MissionsStore(ref.read(missionsRepositoryProvider), widget.family.id)
+    ..start();
+
+  // The count of missions running is read again with the time, as on the child's screen: a
+  // mission over leaves it without anything else changing.
+  late final Timer _ticker;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(nowTick, (_) => setState(() {}));
+    _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+  }
 
   @override
   void dispose() {
+    _ticker.cancel();
+    _lifecycle.dispose();
     _store.dispose();
+    _missions.dispose();
     super.dispose();
   }
 
@@ -41,7 +64,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _open(Child child) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => ChildScreen(store: _store, childId: child.id),
+      builder: (_) => ChildScreen(store: _store, missions: _missions, childId: child.id),
     ),
   );
 
@@ -69,7 +92,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: _store,
+          listenable: Listenable.merge([_store, _missions]),
           builder: (context, _) => switch (_store.state) {
             ChildrenLoading() => const Center(
               child: CircularProgressIndicator(semanticsLabel: 'Chargement'),
@@ -114,6 +137,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               child: child,
                               total: ready.totalOf(child),
                               onTap: () => _open(child),
+                              missions: switch (_missions.state) {
+                                final MissionsReady missions => runningMissions(
+                                  missions.of(child.id),
+                                  ref.read(clockProvider)(),
+                                ).length,
+                                _ => 0,
+                              },
                             ),
                         ],
                       ),
