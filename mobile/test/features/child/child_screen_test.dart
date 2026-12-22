@@ -11,6 +11,7 @@ import 'package:eclo/features/care/sleeps_store.dart';
 import 'package:eclo/features/child/child_screen.dart';
 import 'package:eclo/features/children/children_store.dart';
 import 'package:eclo/features/missions/missions_store.dart';
+import 'package:eclo/features/routines/routines_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,7 @@ import '../../support/fake_care.dart';
 import '../../support/fake_children.dart';
 import '../../support/fake_missions.dart';
 import '../../support/fake_points.dart';
+import '../../support/fake_routines.dart';
 
 final child = Child(id: 'child-1', firstName: 'Léa', species: species[1], palette: palettes[2]);
 final baby = stages[1];
@@ -241,13 +243,13 @@ void main() {
     expect(find.text('Ta créature a grandi !'), findsNothing);
   });
 
-  testWidgets('« ＋ » tells what each line holds, and what comes later', (tester) async {
+  testWidgets('« ＋ » tells what each line holds', (tester) async {
     await openLea(tester);
     await tester.tap(find.bySemanticsLabel('Préparer : mission, routines, garde-robe'));
     await tester.pumpAndSettle();
     expect(find.text('Préparer'), findsOneWidget);
     expect(find.text('Aucune en cours'), findsOneWidget);
-    expect(find.text("Bientôt dans l'app"), findsOneWidget);
+    expect(find.text("Aucune aujourd'hui"), findsOneWidget);
     expect(find.text('Les accessoires arrivent avec les points'), findsOneWidget);
     // A line that waits does nothing.
     await tester.tap(find.text('Garde-robe'));
@@ -275,6 +277,8 @@ void main() {
       addTearDown(meals.dispose);
       final sleeps = SleepsStore(FakeSleepsRepository(), 'family-1')..start();
       addTearDown(sleeps.dispose);
+      final routines = RoutinesStore(FakeRoutinesRepository(children), 'family-1')..start();
+      addTearDown(routines.dispose);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [pointsRepositoryProvider.overrideWithValue(FakePointsRepository(children))],
@@ -288,6 +292,7 @@ void main() {
                       missions: missions,
                       meals: meals,
                       sleeps: sleeps,
+                      routines: routines,
                       childId: child.id,
                     ),
                   ),

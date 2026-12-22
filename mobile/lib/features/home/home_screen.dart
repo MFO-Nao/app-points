@@ -10,9 +10,11 @@ import '../../data/family_repository.dart';
 import '../../config/game.dart' show maxVisiblePoops, poopDelayMinutes;
 import '../../data/meals_repository.dart';
 import '../../data/missions_repository.dart';
+import '../../data/routines_repository.dart';
 import '../../data/sleeps_repository.dart';
 import '../../domain/meal.dart';
 import '../../domain/mission.dart';
+import '../../domain/routine.dart';
 import '../child/child_screen.dart';
 import '../children/child_card.dart';
 import '../children/children_messages.dart';
@@ -23,6 +25,7 @@ import '../care/family_list.dart';
 import '../care/meals_store.dart';
 import '../care/sleeps_store.dart';
 import '../missions/missions_store.dart';
+import '../routines/routines_store.dart';
 import '../settings/settings_screen.dart';
 
 /// The app once in a family: the children with their creature and total, kept up to date with the
@@ -43,6 +46,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ..start();
   late final _meals = MealsStore(ref.read(mealsRepositoryProvider), widget.family.id)..start();
   late final _sleeps = SleepsStore(ref.read(sleepsRepositoryProvider), widget.family.id)..start();
+  late final _routines = RoutinesStore(ref.read(routinesRepositoryProvider), widget.family.id)
+    ..start();
 
   // The count of missions running is read again with the time, as on the child's screen: a
   // mission over leaves it without anything else changing.
@@ -64,7 +69,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _missions.dispose();
     _meals.dispose();
     _sleeps.dispose();
+    _routines.dispose();
     super.dispose();
+  }
+
+  /// The routine showing now for [childId], the soonest ending, with its progress: « Routine : 2/4 ».
+  String? _routineOf(String childId) {
+    final now = ref.read(clockProvider)();
+    final first = showingRoutines(_routines.of(childId), now).firstOrNull;
+    if (first == null) return null;
+    final done = tickedIndexes(_routines.ticks, first, localDay(now)).length;
+    return routineProgressText(done, first.tasks.length);
   }
 
   Future<void> _addChild() async {
@@ -80,6 +95,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         missions: _missions,
         meals: _meals,
         sleeps: _sleeps,
+        routines: _routines,
         childId: child.id,
       ),
     ),
@@ -109,7 +125,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: Listenable.merge([_store, _missions, _meals, _sleeps]),
+          listenable: Listenable.merge([_store, _missions, _meals, _sleeps, _routines]),
           builder: (context, _) => switch (_store.state) {
             ChildrenLoading() => const Center(
               child: CircularProgressIndicator(semanticsLabel: 'Chargement'),
@@ -171,6 +187,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     maxVisiblePoops,
                                   ).isNotEmpty,
                               asleep: _sleeps.asleep(child.id),
+                              routine: _routineOf(child.id),
                             ),
                         ],
                       ),

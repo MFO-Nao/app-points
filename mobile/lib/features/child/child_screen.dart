@@ -19,6 +19,7 @@ import '../../domain/gift_gauge.dart';
 import '../../domain/mission.dart';
 import '../../domain/points_text.dart';
 import '../../domain/progress.dart';
+import '../../domain/routine.dart' show todayRoutinesText;
 import '../../domain/wardrobe.dart';
 import '../care/care_messages.dart';
 import '../care/care_scene.dart';
@@ -38,6 +39,10 @@ import '../missions/mission_card.dart';
 import '../missions/missions_store.dart';
 import '../missions/other_missions.dart';
 import '../points/give_points_sheet.dart';
+import '../routines/child_routines.dart';
+import '../routines/routine_card.dart';
+import '../routines/routines_sheet.dart';
+import '../routines/routines_store.dart';
 import '../wardrobe/wardrobe_sheet.dart';
 import 'action_bar.dart';
 
@@ -53,6 +58,7 @@ class ChildScreen extends ConsumerStatefulWidget {
     required this.missions,
     required this.meals,
     required this.sleeps,
+    required this.routines,
     required this.childId,
   });
 
@@ -60,6 +66,7 @@ class ChildScreen extends ConsumerStatefulWidget {
   final MissionsStore missions;
   final MealsStore meals;
   final SleepsStore sleeps;
+  final RoutinesStore routines;
   final String childId;
 
   @override
@@ -85,9 +92,13 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
 
   late final ChildMissions _missions;
   late final ChildCare _care;
+  late final ChildRoutines _routines;
 
   /// The mission bursting when last heard of: a new burst makes the creature dance.
   String? _bursting;
+
+  /// The routine finishing when last heard of: a new one makes the creature dance.
+  String? _finishing;
 
   @override
   void initState() {
@@ -107,6 +118,12 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
       total: () => _child?.$2 ?? 0,
       onEarned: (points) => widget.store.gave(widget.childId, points),
     )..addListener(_followCare);
+    _routines = ChildRoutines(
+      store: widget.routines,
+      childId: widget.childId,
+      clock: ref.read(clockProvider),
+      onEarned: (points) => widget.store.gave(widget.childId, points),
+    )..addListener(_followRoutines);
     _seen = _child?.$2;
     widget.store.addListener(_follow);
   }
@@ -116,6 +133,7 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     widget.store.removeListener(_follow);
     _missions.dispose();
     _care.dispose();
+    _routines.dispose();
     super.dispose();
   }
 
@@ -126,11 +144,23 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     null => null,
   };
 
-  /// The total shown: while a mission bursts or a care plays, it waits where it was before them.
-  int _held(int total) =>
-      [?_missions.burst?.totalBefore, ?_care.hold?.totalBefore, total].reduce(math.min);
+  /// The total shown: while a mission bursts, a routine's stars fly or a care plays, it waits where
+  /// it was before them.
+  int _held(int total) => [
+    ?_missions.burst?.totalBefore,
+    ?_routines.finish?.totalBefore,
+    ?_care.hold?.totalBefore,
+    total,
+  ].reduce(math.min);
 
   void _followCare() => _follow();
+
+  void _followRoutines() {
+    final finishing = _routines.finish?.routineId;
+    if (finishing != null && finishing != _finishing) setState(() => _reactions++);
+    _finishing = finishing;
+    _follow();
+  }
 
   void _followMissions() {
     final bursting = _missions.burst?.mission.id;
@@ -202,7 +232,13 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([widget.store, _missions, _care, ref.watch(wardrobeSeenProvider)]),
+    listenable: Listenable.merge([
+      widget.store,
+      _missions,
+      _care,
+      _routines,
+      ref.watch(wardrobeSeenProvider),
+    ]),
     builder: (context, _) => switch ((widget.store.state, _child)) {
       (_, (final child, final total)) => _night(child, total),
       (ChildrenLoading(), _) => const Scaffold(
@@ -278,6 +314,8 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     final celebration = _celebrations.firstOrNull;
     final shown = _missions.shown;
     final running = _missions.running;
+    final routines = _routines.shown;
+    final unfolded = _routines.unfolded;
     return Stack(
       children: [
         Scaffold(
@@ -470,6 +508,12 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                     child: LinkButton(label: 'Réessayer', onPressed: widget.missions.retry),
                   ),
                 ],
+                if (widget.routines.state case RoutinesFailed()) ...[
+                  ErrorText("Les routines n'ont pas pu être lues."),
+                  Center(
+                    child: LinkButton(label: 'Réessayer', onPressed: widget.routines.retry),
+                  ),
+                ],
                 if (shown != null)
                   MissionCard(
                     key: ValueKey(shown.id),
@@ -483,9 +527,35 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                     onWithdraw: _missions.withdraw,
                     onRelaunch: _missions.relaunch,
                   ),
+                // Then the routines going on (US-50): one unfolded, and the finished ones.
+                for (final (:routine, :ticked) in routines)
+                  Padding(
+                    key: ValueKey(routine.id),
+                    padding: EdgeInsets.only(
+                      top: shown == null && routine == routines.first.routine ? 0 : 8,
+                    ),
+                    child: unfolded.contains(routine.id)
+                        ? RoutineCard(
+                            routine: routine,
+                            firstName: child.firstName,
+                            ticked: ticked,
+                            onToggle: (index) => _routines.toggle(routine, index, total),
+                            finishing: _routines.finish?.routineId == routine.id,
+                            error: _routines.errorOf(routine.id),
+                          )
+                        : RoutineLine(
+                            routine: routine,
+                            ticked: ticked,
+                            onUnfold: () => _routines.unfold(routine.id),
+                            error: _routines.errorOf(routine.id),
+                          ),
+                  ),
                 if (_missions.others case final others when others.isNotEmpty)
                   OtherMissions(missions: others, now: _missions.now, onShow: _missions.show),
-                if (widget.missions.state is MissionsReady && shown == null)
+                if (widget.missions.state is MissionsReady &&
+                    widget.routines.state is RoutinesReady &&
+                    shown == null &&
+                    routines.isEmpty)
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: EcloTones.of(context).surface,
@@ -531,9 +601,19 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
               ),
               PrepareItem(
                 label: 'Routines',
-                state: '',
-                blocked: 'Bientôt dans l\'app',
-                onOpen: () {},
+                state: switch (widget.routines.state) {
+                  RoutinesReady() => todayRoutinesText(_routines.today),
+                  RoutinesFailed() => "Les routines n'ont pas pu être lues.",
+                  RoutinesLoading() => 'Chargement…',
+                },
+                blocked: null,
+                onOpen: () => showRoutinesSheet(
+                  this.context,
+                  store: widget.routines,
+                  childId: child.id,
+                  firstName: child.firstName,
+                  color: colors.body,
+                ),
               ),
               PrepareItem(
                 label: 'Garde-robe',
