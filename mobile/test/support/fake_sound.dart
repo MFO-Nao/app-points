@@ -1,16 +1,18 @@
-import 'package:eclo/data/sound_setting.dart';
+import 'dart:typed_data';
+
 import 'package:eclo/features/sound/sound_player.dart';
 import 'package:eclo/features/sound/sounds.dart';
 
-/// Keeps the sounds played, when they are on, instead of playing them.
-class FakeSoundPlayer implements SoundPlayer {
-  FakeSoundPlayer(this.setting);
-
-  final SoundSetting setting;
+/// Keeps the sounds the app plays, instead of playing them; [broken] makes each one fail.
+class FakeSoundOutput implements SoundOutput {
   final played = <Sound>[];
+  final wavs = <Uint8List>[];
+  var broken = false;
 
   @override
-  void play(Sound sound) {
-    if (setting.on) played.add(sound);
+  Future<void> play(Sound sound, Uint8List wav) async {
+    if (broken) throw StateError('No speaker');
+    played.add(sound);
+    wavs.add(wav);
   }
 }

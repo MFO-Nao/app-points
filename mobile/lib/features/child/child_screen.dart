@@ -43,10 +43,10 @@ import '../routines/child_routines.dart';
 import '../routines/routine_card.dart';
 import '../routines/routines_sheet.dart';
 import '../routines/routines_store.dart';
-import '../wardrobe/wardrobe_sheet.dart';
-import 'action_bar.dart';
 import '../sound/sound_player.dart';
 import '../sound/sounds.dart';
+import '../wardrobe/wardrobe_sheet.dart';
+import 'action_bar.dart';
 
 /// A child's screen (ADR 0033): the total in the header, the creature's scene, the way to the next
 /// stage, « Maintenant » with the child's missions, and the fixed bar to give points. Each rise of

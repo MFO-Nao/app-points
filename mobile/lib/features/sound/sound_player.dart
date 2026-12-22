@@ -12,16 +12,37 @@ abstract interface class SoundPlayer {
   void play(Sound sound);
 }
 
-/// Plays them on the phone (ADR 0014). They follow the silent switch on iPhone and never stop the
-/// music of another app: they mix with it.
+/// Where a sound made by the app is heard: the phone's speaker, or a list in the tests.
+abstract interface class SoundOutput {
+  Future<void> play(Sound sound, Uint8List wav);
+}
+
+/// Plays the sounds when the setting says so, each made once (ADR 0014).
 class PhoneSoundPlayer implements SoundPlayer {
-  PhoneSoundPlayer(this._setting);
+  PhoneSoundPlayer(this._setting, this._output);
 
   final SoundSetting _setting;
-
-  // Each sound made once, on first play.
+  final SoundOutput _output;
   final _wavs = <Sound, Uint8List>{};
 
+  @override
+  void play(Sound sound) {
+    if (!_setting.on) return;
+    unawaited(_play(sound));
+  }
+
+  Future<void> _play(Sound sound) async {
+    try {
+      await _output.play(sound, _wavs[sound] ??= wavOf(sounds[sound]!));
+    } catch (_) {
+      // Without sound, the app works the same.
+    }
+  }
+}
+
+/// The phone's speaker. The sounds follow the silent switch on iPhone and never stop the music of
+/// another app: they mix with it.
+class SpeakerOutput implements SoundOutput {
   // A few players, used in turn: a sound may start before the last one ends.
   final _players = <AudioPlayer>[];
   var _next = 0;
@@ -39,30 +60,17 @@ class PhoneSoundPlayer implements SoundPlayer {
     ),
   );
 
-  Future<void> _prepare() async {
-    if (_ready) return;
-    _ready = true;
-    await AudioPlayer.global.setAudioContext(_context);
-  }
-
   @override
-  void play(Sound sound) {
-    if (!_setting.on) return;
-    unawaited(_play(sound));
-  }
-
-  Future<void> _play(Sound sound) async {
-    try {
-      await _prepare();
-      final wav = _wavs[sound] ??= wavOf(sounds[sound]!);
-      if (_players.length < _voices) _players.add(AudioPlayer());
-      final player = _players[_next % _players.length];
-      _next++;
-      await player.stop();
-      await player.play(BytesSource(wav, mimeType: 'audio/wav'));
-    } catch (_) {
-      // Without sound, the app works the same.
+  Future<void> play(Sound sound, Uint8List wav) async {
+    if (!_ready) {
+      _ready = true;
+      await AudioPlayer.global.setAudioContext(_context);
     }
+    if (_players.length < _voices) _players.add(AudioPlayer());
+    final player = _players[_next % _players.length];
+    _next++;
+    await player.stop();
+    await player.play(BytesSource(wav, mimeType: 'audio/wav'));
   }
 
   void dispose() {
@@ -72,9 +80,14 @@ class PhoneSoundPlayer implements SoundPlayer {
   }
 }
 
-/// One for the app.
-final soundPlayerProvider = Provider<SoundPlayer>((ref) {
-  final player = PhoneSoundPlayer(ref.watch(soundSettingProvider));
-  ref.onDispose(player.dispose);
-  return player;
+/// Where the sounds go; the tests listen instead.
+final soundOutputProvider = Provider<SoundOutput>((ref) {
+  final output = SpeakerOutput();
+  ref.onDispose(output.dispose);
+  return output;
 });
+
+/// One for the app.
+final soundPlayerProvider = Provider<SoundPlayer>(
+  (ref) => PhoneSoundPlayer(ref.watch(soundSettingProvider), ref.watch(soundOutputProvider)),
+);

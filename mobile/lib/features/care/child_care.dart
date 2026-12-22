@@ -7,11 +7,11 @@ import '../../data/meals_repository.dart';
 import '../../data/result.dart';
 import '../../data/sleeps_repository.dart';
 import '../../domain/meal.dart';
+import '../sound/sounds.dart';
 import 'care_messages.dart';
 import 'family_list.dart';
 import 'meals_store.dart';
 import 'sleeps_store.dart';
-import '../sound/sounds.dart';
 
 /// A little after a time, so it has surely passed when the time is read.
 const _after = Duration(milliseconds: 50);

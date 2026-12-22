@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:eclo/data/sound_setting.dart';
+import 'package:eclo/features/sound/sound_player.dart';
 import 'package:eclo/features/sound/sounds.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_seen.dart';
+import '../../support/fake_sound.dart';
 
 String text(Uint8List bytes, int at) => String.fromCharCodes(bytes.sublist(at, at + 4));
 
@@ -110,6 +112,34 @@ void main() {
       setting.set(on: false);
       await pumpEventQueue();
       expect(setting.on, isFalse);
+    });
+  });
+
+  group('the player', () {
+    test('plays a sound only while the sounds are on, each made once', () async {
+      final setting = SoundSetting(MemoryStorage());
+      await pumpEventQueue();
+      final output = FakeSoundOutput();
+      final player = PhoneSoundPlayer(setting, output)
+        ..play(Sound.tap)
+        ..play(Sound.tap);
+      await pumpEventQueue();
+      expect(output.played, [Sound.tap, Sound.tap]);
+      expect(identical(output.wavs[0], output.wavs[1]), isTrue);
+      expect(output.wavs[0], wavOf(sounds[Sound.tap]!));
+
+      setting.set(on: false);
+      player.play(Sound.success);
+      await pumpEventQueue();
+      expect(output.played, hasLength(2));
+    });
+
+    test('a speaker failing leaves the app as it was', () async {
+      final setting = SoundSetting(MemoryStorage());
+      final output = FakeSoundOutput()..broken = true;
+      PhoneSoundPlayer(setting, output).play(Sound.night);
+      await pumpEventQueue();
+      expect(output.played, isEmpty);
     });
   });
 }

@@ -13,8 +13,8 @@ import 'package:eclo/features/care/care_messages.dart';
 import 'package:eclo/features/care/child_care.dart' show mealHold, poopHold;
 import 'package:eclo/features/celebration/evolution_celebration.dart';
 import 'package:eclo/features/missions/launch_mission_sheet.dart';
-import 'package:eclo/features/wardrobe/wardrobe_sheet.dart';
 import 'package:eclo/features/sound/sounds.dart';
+import 'package:eclo/features/wardrobe/wardrobe_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
