@@ -8,6 +8,7 @@ import 'package:eclo/data/points_repository.dart';
 import 'package:eclo/domain/points_text.dart';
 import 'package:eclo/features/child/child_screen.dart';
 import 'package:eclo/features/children/children_store.dart';
+import 'package:eclo/features/missions/missions_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/app.dart';
 import '../../support/fake_auth.dart';
 import '../../support/fake_children.dart';
+import '../../support/fake_missions.dart';
 import '../../support/fake_points.dart';
 
 final child = Child(id: 'child-1', firstName: 'Léa', species: species[1], palette: palettes[2]);
@@ -241,7 +243,8 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Préparer : mission, routines, garde-robe'));
     await tester.pumpAndSettle();
     expect(find.text('Préparer'), findsOneWidget);
-    expect(find.text("Bientôt dans l'app"), findsNWidgets(2));
+    expect(find.text('Aucune en cours'), findsOneWidget);
+    expect(find.text("Bientôt dans l'app"), findsOneWidget);
     expect(find.text('Les accessoires arrivent avec les points'), findsOneWidget);
     // A line that waits does nothing.
     await tester.tap(find.text('Garde-robe'));
@@ -259,6 +262,11 @@ void main() {
     ) async {
       final store = ChildrenStore(children, 'family-1')..start();
       addTearDown(store.dispose);
+      final missions = MissionsStore(
+        FakeMissionsRepository(children, clock: DateTime.now),
+        'family-1',
+      )..start();
+      addTearDown(missions.dispose);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [pointsRepositoryProvider.overrideWithValue(FakePointsRepository(children))],
@@ -267,7 +275,8 @@ void main() {
               builder: (context) => TextButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => ChildScreen(store: store, childId: child.id),
+                    builder: (_) =>
+                        ChildScreen(store: store, missions: missions, childId: child.id),
                   ),
                 ),
                 child: const Text('Ouvrir'),

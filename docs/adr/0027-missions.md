@@ -38,3 +38,10 @@ Les parents veulent proposer à un enfant une action précise, avec un délai et
 
 - Le temps restant est relu toutes les 10 secondes et au retour au premier plan (`useNow`).
 - Une mission vit tant que son enfant existe ou qu'un parent ne la ferme pas ; les missions accomplies restent en base, la lecture se limite aux 100 qui finissent le plus tard.
+
+## Mise à jour : l'app native (US-61)
+
+- **Mêmes règles** : `lib/domain/mission.dart` porte celles de `src/domain/mission.ts` (état dérivé, temps restant, missions visibles, plafond), les mêmes fonctions de base (`complete_mission`, `relaunch_mission`) donnent les points et relancent ; aucune migration.
+- **Lecture** : un `MissionsStore` par famille, ouvert par l'accueil, lit les 100 missions et suit l'autre téléphone (missions et `point_events`), relu 300 ms après le dernier changement ; une lecture partie avant un changement fait ici est ignorée.
+- **Temps** : relu toutes les 10 secondes, juste après la prochaine fin et au retour au premier plan (`AppLifecycleListener`), à l'heure de `clockProvider`.
+- **Écran** : la bulle au-dessus de la créature (anneau du temps, dégonflée une fois le temps passé, confettis à l'accomplissement, simple fondu animations réduites) ; « ✓ Fait », « Retirer la mission », « Relancer » et « Fermer » dans la première carte de « Maintenant », les autres missions en lignes. Le total affiché attend la fin des confettis.

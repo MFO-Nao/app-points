@@ -13,6 +13,7 @@ import '../../data/points_repository.dart';
 import '../../data/wardrobe_seen.dart';
 import '../../domain/accessories.dart';
 import '../../domain/gift_gauge.dart';
+import '../../domain/mission.dart';
 import '../../domain/points_text.dart';
 import '../../domain/progress.dart';
 import '../../domain/wardrobe.dart';
@@ -20,18 +21,31 @@ import '../celebration/accessory_celebration.dart';
 import '../celebration/evolution_celebration.dart';
 import '../children/children_messages.dart';
 import '../children/children_store.dart';
+import '../history/clock.dart';
 import '../history/history_screen.dart';
+import '../missions/child_missions.dart';
+import '../missions/launch_mission_sheet.dart';
+import '../missions/mission_bubble.dart';
+import '../missions/mission_card.dart';
+import '../missions/missions_store.dart';
+import '../missions/other_missions.dart';
 import '../points/give_points_sheet.dart';
 import '../wardrobe/wardrobe_sheet.dart';
 import 'action_bar.dart';
 
 /// A child's screen (ADR 0033): the total in the header, the creature's scene, the way to the next
-/// stage, « Maintenant », and the fixed bar to give points. Each rise of the total, from this phone
-/// or the other, makes the creature react, and a new stage is celebrated.
+/// stage, « Maintenant » with the child's missions, and the fixed bar to give points. Each rise of
+/// the total, from this phone or the other, makes the creature react, and a new stage is celebrated.
 class ChildScreen extends ConsumerStatefulWidget {
-  const ChildScreen({super.key, required this.store, required this.childId});
+  const ChildScreen({
+    super.key,
+    required this.store,
+    required this.missions,
+    required this.childId,
+  });
 
   final ChildrenStore store;
+  final MissionsStore missions;
   final String childId;
 
   @override
@@ -55,9 +69,20 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     _ => null,
   };
 
+  late final ChildMissions _missions;
+
+  /// The mission bursting when last heard of: a new burst makes the creature dance.
+  String? _bursting;
+
   @override
   void initState() {
     super.initState();
+    _missions = ChildMissions(
+      store: widget.missions,
+      childId: widget.childId,
+      clock: ref.read(clockProvider),
+      onEarned: (points) => widget.store.gave(widget.childId, points),
+    )..addListener(_followMissions);
     _seen = _child?.$2;
     widget.store.addListener(_follow);
   }
@@ -65,11 +90,26 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
   @override
   void dispose() {
     widget.store.removeListener(_follow);
+    _missions.dispose();
     super.dispose();
   }
 
+  /// While a mission's bubble bursts, the total shown waits: its points come once the confetti
+  /// have flown.
+  int? _shownTotal() => switch (_child) {
+    (_, final total) => _missions.burst?.totalBefore ?? total,
+    null => null,
+  };
+
+  void _followMissions() {
+    final bursting = _missions.burst?.mission.id;
+    if (bursting != null && bursting != _bursting) setState(() => _reactions++);
+    _bursting = bursting;
+    _follow();
+  }
+
   void _follow() {
-    final total = _child?.$2;
+    final total = _shownTotal();
     if (total == null) return;
     final seen = _seen;
     _seen = total;
@@ -105,9 +145,9 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([widget.store, ref.watch(wardrobeSeenProvider)]),
+    listenable: Listenable.merge([widget.store, _missions, ref.watch(wardrobeSeenProvider)]),
     builder: (context, _) => switch ((widget.store.state, _child)) {
-      (_, (final child, final total)) => _screen(child, total),
+      (_, (final child, final total)) => _screen(child, _missions.burst?.totalBefore ?? total),
       (ChildrenLoading(), _) => const Scaffold(
         body: Center(child: CircularProgressIndicator(semanticsLabel: 'Chargement')),
       ),
@@ -167,6 +207,8 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
     final seen = ref.read(wardrobeSeenProvider);
     final news = seen.loaded && hasNewAccessories(unlocked, seen.seen(child.id));
     final celebration = _celebrations.firstOrNull;
+    final shown = _missions.shown;
+    final running = _missions.running;
     return Stack(
       children: [
         Scaffold(
@@ -214,19 +256,36 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // The scene: a fixed height, whatever shows in it.
+                // The scene: a fixed height, whatever shows in it. The creature takes the room left
+                // under the bubble of its mission.
                 SizedBox(
                   height: 300,
-                  child: Center(
-                    child: Creature(
-                      species: child.species,
-                      stage: stage,
-                      palette: child.palette,
-                      cracked: hatching || isAboutToHatch(total),
-                      interactive: true,
-                      reactions: _reactions,
-                      accessories: worn,
-                    ),
+                  child: Column(
+                    children: [
+                      if (shown != null) ...[
+                        MissionBubble(
+                          key: ValueKey(shown.id),
+                          mission: shown,
+                          now: _missions.now,
+                          color: colors.body,
+                          bursting: _missions.burst != null,
+                        ),
+                        const _Thought(),
+                      ],
+                      Expanded(
+                        child: Center(
+                          child: Creature(
+                            species: child.species,
+                            stage: stage,
+                            palette: child.palette,
+                            cracked: hatching || isAboutToHatch(total),
+                            interactive: true,
+                            reactions: _reactions,
+                            accessories: worn,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -285,23 +344,49 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                DecoratedBox(
-                  decoration: const BoxDecoration(
-                    color: EcloColors.surface,
-                    borderRadius: BorderRadius.all(Radius.circular(24)),
+                if (_missions.notice case final notice?) ...[
+                  ErrorText(notice),
+                  const SizedBox(height: 8),
+                ],
+                if (widget.missions.state case MissionsFailed()) ...[
+                  ErrorText("Les missions n'ont pas pu être lues."),
+                  Center(
+                    child: LinkButton(label: 'Réessayer', onPressed: widget.missions.retry),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    child: Text(
-                      'Rien en attente. Bravo ${child.firstName} !',
-                      textAlign: TextAlign.center,
-                      style: text.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: EcloColors.foreground.withValues(alpha: 0.7),
+                ],
+                if (shown != null)
+                  MissionCard(
+                    key: ValueKey(shown.id),
+                    mission: shown,
+                    now: _missions.now,
+                    busy: _missions.busy,
+                    bursting: _missions.burst != null,
+                    error: _missions.error,
+                    canRelaunch: _missions.canLaunch,
+                    onComplete: () => _missions.complete(total),
+                    onWithdraw: _missions.withdraw,
+                    onRelaunch: _missions.relaunch,
+                  ),
+                if (_missions.others case final others when others.isNotEmpty)
+                  OtherMissions(missions: others, now: _missions.now, onShow: _missions.show),
+                if (widget.missions.state is MissionsReady && shown == null)
+                  DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: EcloColors.surface,
+                      borderRadius: BorderRadius.all(Radius.circular(24)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      child: Text(
+                        'Rien en attente. Bravo ${child.firstName} !',
+                        textAlign: TextAlign.center,
+                        style: text.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: EcloColors.foreground.withValues(alpha: 0.7),
+                        ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -311,9 +396,17 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
             onPrepare: () => showPrepareSheet(context, [
               PrepareItem(
                 label: 'Lancer une mission',
-                state: '',
-                blocked: 'Bientôt dans l\'app',
-                onOpen: () {},
+                state: running > 0 ? runningCountText(running) : 'Aucune en cours',
+                // Read first: until then, how many run is not known.
+                blocked: switch (widget.missions.state) {
+                  MissionsFailed() => "Les missions n'ont pas pu être lues.",
+                  MissionsLoading() => 'Chargement…',
+                  MissionsReady() when !_missions.canLaunch =>
+                    "${runningCountText(running)} : c'est le maximum. Attends qu'une mission se termine.",
+                  MissionsReady() => null,
+                },
+                onOpen: () =>
+                    showLaunchMissionSheet(context, color: colors.body, launch: _missions.launch),
               ),
               PrepareItem(
                 label: 'Routines',
@@ -361,4 +454,30 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
       ],
     );
   }
+}
+
+/// The thought rising from the creature to the bubble of its mission: two little round clouds.
+class _Thought extends StatelessWidget {
+  const _Thought();
+
+  @override
+  Widget build(BuildContext context) => const ExcludeSemantics(
+    child: Padding(
+      padding: EdgeInsets.only(top: 4),
+      child: Column(children: [_Cloud(size: 12), SizedBox(height: 3), _Cloud(size: 7)]),
+    ),
+  );
+}
+
+class _Cloud extends StatelessWidget {
+  const _Cloud({required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: const DecoratedBox(
+      decoration: BoxDecoration(color: EcloColors.surface, shape: BoxShape.circle),
+    ),
+  );
 }
