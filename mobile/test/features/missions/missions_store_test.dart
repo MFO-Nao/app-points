@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:eclo/data/children_repository.dart' show DataFailure;
 import 'package:eclo/data/missions_repository.dart';
 import 'package:eclo/data/result.dart';
+import 'package:eclo/features/missions/child_missions.dart';
 import 'package:eclo/features/missions/missions_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -154,4 +155,36 @@ void main() {
     repository.nextWithdraw = DataFailure.unknown;
     expect(((await store.withdraw('x')) as Failed).failure, DataFailure.unknown);
   });
+
+  testWidgets(
+    'a launch asked twice says so, and one asked while a mission is saved leaves the bubble '
+    'to it',
+    (tester) async {
+      open();
+      final first = repository.running('child-1');
+      store.start();
+      addTearDown(store.dispose);
+      await tester.pump();
+      final missions = ChildMissions(
+        store: store,
+        childId: 'child-1',
+        clock: () => now,
+        onEarned: (_) {},
+      );
+      addTearDown(missions.dispose);
+      const mission = NewMission(title: 'Lire', points: 5, durationMinutes: 30);
+
+      repository.hold = Completer<void>();
+      final completing = missions.complete(0);
+      final launching = missions.launch(mission);
+      expect(await missions.launch(mission), isNotNull);
+      repository.nextComplete = CompleteFailure.network;
+      repository.hold!.complete();
+      await tester.pump();
+      await completing;
+      expect(await launching, isNull);
+      expect(missions.shown?.id, first.id);
+      expect(missions.error, isNotNull);
+    },
+  );
 }

@@ -6,6 +6,7 @@ import 'package:eclo/data/children_repository.dart';
 import 'package:eclo/data/missions_repository.dart';
 import 'package:eclo/domain/mission.dart';
 import 'package:eclo/domain/points_text.dart';
+import 'package:eclo/features/history/clock.dart' show nowTick;
 import 'package:eclo/features/missions/child_missions.dart';
 import 'package:eclo/features/missions/launch_mission_sheet.dart';
 import 'package:eclo/features/missions/missions_store.dart';

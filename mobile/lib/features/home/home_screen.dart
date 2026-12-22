@@ -15,7 +15,6 @@ import '../children/children_messages.dart';
 import '../children/children_store.dart';
 import '../children/new_child_screen.dart';
 import '../history/clock.dart';
-import '../missions/child_missions.dart' show nowTick;
 import '../missions/missions_store.dart';
 import '../settings/settings_screen.dart';
 

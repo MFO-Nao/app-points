@@ -6,11 +6,9 @@ import '../../config/game.dart';
 import '../../data/missions_repository.dart';
 import '../../data/result.dart';
 import '../../domain/mission.dart';
+import '../history/clock.dart' show nowTick;
 import 'missions_messages.dart';
 import 'missions_store.dart';
-
-/// How often the time left is read again: it is told to the minute.
-const nowTick = Duration(seconds: 10);
 
 /// A little after an end, so the end has surely passed when the time is read.
 const _afterEnd = Duration(milliseconds: 50);
@@ -145,7 +143,8 @@ class ChildMissions extends ChangeNotifier {
 
   /// Shows [id] in the bubble.
   void show(String id) {
-    if (_burst != null) return;
+    // While a mission is being saved, it stays in the bubble, where its answer shows.
+    if (_burst != null || _busy) return;
     _chosen = id;
     _withdrawError = null;
     _completeError = null;
@@ -165,7 +164,11 @@ class ChildMissions extends ChangeNotifier {
     _launching = true;
     final result = await store.launch(childId, mission);
     _launching = false;
-    if (result case Ok(value: final saved)) _chosen = saved.id;
+    // Shown in the bubble, unless the one there is still being saved or tells why it was not:
+    // its answer shows there.
+    if (result case Ok(value: final saved) when !_busy && _burst == null && error == null) {
+      _chosen = saved.id;
+    }
     _notify();
     return switch (result) {
       Ok() => null,
@@ -194,6 +197,8 @@ class ChildMissions extends ChangeNotifier {
           _notify();
         });
       case Failed(:final failure):
+        // Kept in the bubble, where the message shows.
+        _chosen = mission.id;
         _completeError = (id: mission.id, text: completeMessages[failure]!);
     }
     _notify();
@@ -215,6 +220,7 @@ class ChildMissions extends ChangeNotifier {
     final result = await store.relaunch(mission.id);
     _busy = false;
     if (result case Failed(:final failure)) {
+      _chosen = mission.id;
       _relaunchError = (id: mission.id, text: relaunchMessages[failure]!);
     }
     _notify();
