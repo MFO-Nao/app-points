@@ -146,7 +146,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      # Signed with the debug key until publishing (US-67): good to install on a test phone.
+      # Signed with the debug key: good to install on a test phone. release.yml signs for the stores.
       - name: Build the Android app
         run: flutter build apk --release
       - name: Keep the app to install on a phone
@@ -167,6 +167,8 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v7
+      # Apple only takes apps built with Xcode 26; the image starts on an older one.
+      - run: sudo xcode-select --switch /Applications/Xcode_26.3.app
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}

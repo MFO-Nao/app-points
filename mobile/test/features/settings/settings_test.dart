@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:eclo/config/links.dart';
 import 'package:eclo/data/auth_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +19,27 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byTooltip('Réglages')).height, greaterThanOrEqualTo(44));
+  });
+
+  testWidgets('the privacy policy opens before signing in', (tester) async {
+    await openApp(tester);
+    await tap(tester, 'Politique de confidentialité');
+    expect(openedPages, [privacyPolicyUrl]);
+  });
+
+  testWidgets('the settings lead to the privacy policy', (tester) async {
+    await openApp(tester, auth: FakeAuthRepository(initial: const SignedIn('parent@example.com')));
+    await openSettings(tester);
+    await tap(tester, 'Politique de confidentialité');
+    expect(openedPages.single.path, '/confidentialite');
+  });
+
+  testWidgets('without a browser, the address of the privacy policy is shown', (tester) async {
+    browser = false;
+    addTearDown(() => browser = true);
+    await openApp(tester);
+    await tap(tester, 'Politique de confidentialité');
+    expect(find.text('Ouvre cette page : app-points.vercel.app/confidentialite'), findsOneWidget);
   });
 
   testWidgets('a parent signed in by e-mail links their Google account', (tester) async {
