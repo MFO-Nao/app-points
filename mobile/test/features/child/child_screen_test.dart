@@ -12,6 +12,7 @@ import 'package:eclo/features/child/child_screen.dart';
 import 'package:eclo/features/children/children_store.dart';
 import 'package:eclo/features/missions/missions_store.dart';
 import 'package:eclo/features/routines/routines_store.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -113,6 +114,31 @@ void main() {
     expect(find.text('Motif'), findsNothing);
     expect(total(tester), shortPointsText(2 + defaultPointsPerGift + 1));
     expect(creature(tester).reactions, 1);
+  });
+
+  testWidgets('the phone vibrates lightly once the points are saved, not when they fail', (
+    tester,
+  ) async {
+    final haptics = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+      call,
+    ) async {
+      if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+      return null;
+    });
+    final (:children, :points) = await openLea(tester);
+    await openSheet(tester);
+    points.nextGive = DataFailure.network;
+    await give(tester, 'a mis la table');
+    expect(haptics, isEmpty);
+    await tester.tap(button('Donner'));
+    await tester.pumpAndSettle();
+    expect(haptics, ['HapticFeedbackType.lightImpact']);
+    // Given on the other phone: this one stays quiet.
+    children.otherPhone(totals: {child.id: defaultPointsPerGift + 1});
+    await tester.pumpAndSettle();
+    expect(total(tester), shortPointsText(defaultPointsPerGift + 1));
+    expect(haptics, hasLength(1));
   });
 
   testWidgets('the points go from 1 to the maximum', (tester) async {

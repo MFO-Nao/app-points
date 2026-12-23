@@ -165,6 +165,31 @@ void main() {
     expect(button('Copier le code'), findsOneWidget);
   });
 
+  testWidgets('the family code is shared through the phone, from its button', (tester) async {
+    final shared = <(String, Rect)>[];
+    await openApp(
+      tester,
+      auth: signedIn(),
+      share: (text, origin) async => shared.add((text, origin)),
+    );
+    await openSettings(tester);
+    await tap(tester, 'Partager le code');
+    expect(shared.single.$1, 'Rejoins notre famille sur Éclo avec le code ABC234.');
+    expect(shared.single.$2, tester.getRect(button('Partager le code')));
+  });
+
+  testWidgets('a phone without a share sheet keeps the code to copy', (tester) async {
+    await openApp(
+      tester,
+      auth: signedIn(),
+      share: (_, _) async => throw PlatformException(code: 'unavailable'),
+    );
+    await openSettings(tester);
+    await tap(tester, 'Partager le code');
+    expect(tester.takeException(), isNull);
+    expect(button('Copier le code'), findsOneWidget);
+  });
+
   testWidgets('a session lost while the settings are open goes back to the sign-in screen', (
     tester,
   ) async {

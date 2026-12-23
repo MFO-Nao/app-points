@@ -109,7 +109,7 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
       store: widget.missions,
       childId: widget.childId,
       clock: ref.read(clockProvider),
-      onEarned: (points) => widget.store.gave(widget.childId, points),
+      onEarned: _gave,
     )..addListener(_followMissions);
     _care = ChildCare(
       meals: widget.meals,
@@ -118,14 +118,14 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
       firstName: () => _child?.$1.firstName ?? '',
       clock: ref.read(clockProvider),
       total: () => _child?.$2 ?? 0,
-      onEarned: (points) => widget.store.gave(widget.childId, points),
+      onEarned: _gave,
       play: _play,
     )..addListener(_followCare);
     _routines = ChildRoutines(
       store: widget.routines,
       childId: widget.childId,
       clock: ref.read(clockProvider),
-      onEarned: (points) => widget.store.gave(widget.childId, points),
+      onEarned: _gave,
     )..addListener(_followRoutines);
     _seen = _child?.$2;
     widget.store.addListener(_follow);
@@ -243,7 +243,14 @@ class _ChildScreenState extends ConsumerState<ChildScreen> {
       give: (gift) => ref.read(pointsRepositoryProvider).givePoints(child.id, gift),
     );
     // The new total makes the creature react, as for points given on the other phone.
-    if (gift != null) widget.store.gave(child.id, gift.points);
+    if (gift != null) _gave(gift.points);
+  }
+
+  /// Points given on this phone: a light vibration, unless the phone turns them off, and the new
+  /// total.
+  void _gave(int points) {
+    HapticFeedback.lightImpact();
+    widget.store.gave(widget.childId, points);
   }
 
   void _openHistory(Child child) => Navigator.of(context).push(

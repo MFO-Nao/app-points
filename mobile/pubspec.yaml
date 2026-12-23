@@ -28,6 +28,8 @@ dependencies:
   shared_preferences: ^2.5.0
   # Plays the sounds the app computes itself, as WAV bytes (ADR 0014, US-64).
   audioplayers: ^6.8.1
+  # The phone's share sheet, for the family code (US-65): Flutter has none of its own.
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -41,7 +43,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-# The launcher icon, the egg of the web app's icon (US-51).
+# The launcher icon, the egg of the web app's icon, drawn by ../scripts/native-icons.mjs (US-65).
 flutter_launcher_icons:
   android: true
   ios: true
@@ -49,4 +51,5 @@ flutter_launcher_icons:
   remove_alpha_ios: true
   background_color_ios: "#fff8f0"
   adaptive_icon_background: "#fff8f0"
-  adaptive_icon_foreground: assets/icon/maskable.png
+  adaptive_icon_foreground: assets/icon/foreground.png
+  adaptive_icon_monochrome: assets/icon/monochrome.png

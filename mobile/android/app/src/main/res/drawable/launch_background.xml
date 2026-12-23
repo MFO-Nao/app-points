@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The launch screen: the cream background of the app (US-51). -->
+<!-- The launch screen before Android 12: the egg on the cream background of the app (US-65). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><color android:color="#FFF8F0" /></item>
+    <item android:drawable="@color/cream" />
+    <item
+        android:drawable="@drawable/launch_egg"
+        android:gravity="center" />
 </layer-list>

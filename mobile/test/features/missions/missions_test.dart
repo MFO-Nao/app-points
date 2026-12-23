@@ -11,6 +11,7 @@ import 'package:eclo/features/missions/child_missions.dart';
 import 'package:eclo/features/missions/launch_mission_sheet.dart';
 import 'package:eclo/features/missions/missions_store.dart';
 import 'package:eclo/features/sound/sounds.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -148,6 +149,13 @@ void main() {
 
   testWidgets('« ✓ Fait » bursts the bubble, then the points come, once, and the next mission '
       'takes its place', (tester) async {
+    final haptics = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+      call,
+    ) async {
+      if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+      return null;
+    });
     final (:children, :missions) = await openLea(
       tester,
       total: 3,
@@ -165,6 +173,7 @@ void main() {
     await tester.pump();
     expect(missions.completions, 1);
     expect(playedSounds.played, [Sound.success]);
+    expect(haptics, ['HapticFeedbackType.lightImpact']);
     // The total waits for the burst.
     expect(shownTotal(tester), '3 pts');
     expect(children.totals[child.id], 23);
