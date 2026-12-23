@@ -1,8 +1,10 @@
 import 'package:eclo/config/game.dart';
+import 'package:eclo/data/account_repository.dart';
 import 'package:eclo/data/auth_repository.dart';
 import 'package:eclo/data/children_repository.dart';
 import 'package:eclo/data/family_repository.dart';
 import 'package:eclo/features/account/account_page.dart';
+import 'package:eclo/features/auth/auth_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,6 +31,7 @@ Future<Opened> openTheSettings(
   int parents = 1,
   List<Child>? kids,
   MemoryStorage? sounds,
+  FakeAuthRepository? signedIn,
 }) async {
   final children = FakeChildrenRepository(
     children: kids ?? [lea, leo],
@@ -38,7 +41,7 @@ Future<Opened> openTheSettings(
     family: Family(id: 'family-1', code: 'ABC234', parentCount: parents),
   );
   final account = FakeAccountRepository(children, family);
-  final auth = FakeAuthRepository(initial: const SignedIn('parent@example.com'));
+  final auth = signedIn ?? FakeAuthRepository(initial: const SignedIn('parent@example.com'));
   await openApp(
     tester,
     auth: auth,
@@ -207,6 +210,70 @@ void main() {
       expect(find.byKey(const Key('account-deleted')), findsOneWidget);
       expect(find.text('Ton compte est supprimé.'), findsOneWidget);
       expect(find.text('Réglages'), findsNothing);
+      expect(account.revocations, 0);
+      expect(find.text(appleLeftText), findsNothing);
+    });
+
+    const withApple = SignedIn('parent@example.com', apple: true);
+
+    testWidgets('linked to Apple: Éclo is withdrawn from there first, once', (tester) async {
+      final (children: _, family: _, :account, auth: _) = await openTheSettings(
+        tester,
+        signedIn: FakeAuthRepository(appleAvailable: true, initial: withApple),
+      );
+      await tapKey(tester, const Key('open-delete'));
+      expect(find.textContaining('Apple te demandera de confirmer'), findsOneWidget);
+      await confirm(tester, 'non', 'Supprimer mon compte');
+      expect(account.revocations, 0);
+
+      // Apple's sheet closed, or no network: nothing is erased.
+      account.nextRevoke = RevokeFailure.canceled;
+      await confirm(tester, 'supprimer', 'Supprimer mon compte');
+      expect(
+        find.text("Rien n'a changé : confirme avec Apple pour supprimer ton compte."),
+        findsOneWidget,
+      );
+      account.nextRevoke = RevokeFailure.network;
+      await confirm(tester, 'supprimer', 'Supprimer mon compte');
+      expect(find.textContaining('connexion'), findsOneWidget);
+      expect(account.deletions, 0);
+
+      // Withdrawn, then the deletion fails: Apple is not asked again.
+      account.next = DataFailure.network;
+      await confirm(tester, 'supprimer', 'Supprimer mon compte');
+      expect(account.revocations, 3);
+      await confirm(tester, 'supprimer', 'Supprimer mon compte');
+      expect(account.revocations, 3);
+      expect(account.deletions, 1);
+      expect(find.text('Ton compte est supprimé.'), findsOneWidget);
+      expect(find.text(appleLeftText), findsNothing);
+    });
+
+    testWidgets('when Apple refuses, the account goes all the same, and the parent is told', (
+      tester,
+    ) async {
+      final (children: _, family: _, :account, auth: _) = await openTheSettings(
+        tester,
+        signedIn: FakeAuthRepository(appleAvailable: true, initial: withApple),
+      );
+      await tapKey(tester, const Key('open-delete'));
+      account.nextRevoke = RevokeFailure.refused;
+      await confirm(tester, 'supprimer', 'Supprimer mon compte');
+      expect(account.deletions, 1);
+      expect(find.text(appleLeftText), findsOneWidget);
+    });
+
+    testWidgets('linked to Apple, deleted from an Android phone: the same', (tester) async {
+      final (children: _, family: _, :account, auth: _) = await openTheSettings(
+        tester,
+        signedIn: FakeAuthRepository(initial: withApple),
+      );
+      await tapKey(tester, const Key('open-delete'));
+      expect(find.textContaining('Apple te demandera'), findsNothing);
+      await confirm(tester, 'supprimer', 'Supprimer mon compte');
+      expect(account.revocations, 0);
+      expect(account.deletions, 1);
+      expect(find.text(appleLeftText), findsOneWidget);
     });
 
     testWidgets('with another parent: the children stay theirs, or reset first', (tester) async {

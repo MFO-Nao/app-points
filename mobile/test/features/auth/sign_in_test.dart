@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:eclo/components/ui/apple_button.dart';
 import 'package:eclo/data/auth_repository.dart';
 import 'package:eclo/features/auth/auth_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -133,6 +134,47 @@ void main() {
 
     await tap(tester, 'Se connecter avec Google');
     await expectSignedIn(tester, 'parent@gmail.test');
+  });
+
+  testWidgets('on an iPhone, « Se connecter avec Apple » comes first', (tester) async {
+    final (:auth, family: _) = await openApp(
+      tester,
+      auth: FakeAuthRepository(appleAvailable: true),
+    );
+    final apple = find.byType(AppleButton);
+    expect(tester.getSize(apple).height, greaterThanOrEqualTo(44));
+    expect(
+      tester.getTopLeft(apple).dy,
+      lessThan(tester.getTopLeft(button('Se connecter avec Google')).dy),
+    );
+    expect(
+      tester.getSemantics(apple),
+      isSemantics(
+        label: 'Se connecter avec Apple',
+        isButton: true,
+        isEnabled: true,
+        hasTapAction: true,
+      ),
+    );
+
+    auth.hold = Completer<void>();
+    await tester.tap(apple);
+    await tester.pump();
+    expect(tester.widget<AppleButton>(apple).onPressed, isNull);
+    auth.next = AuthFailure.canceled;
+    auth.hold!.complete();
+    auth.hold = null;
+    await tester.pumpAndSettle();
+    expect(apple, findsOneWidget);
+
+    await tester.tap(apple);
+    await tester.pumpAndSettle();
+    await expectSignedIn(tester, 'parent@apple.test');
+  });
+
+  testWidgets('elsewhere, Apple is not offered', (tester) async {
+    await openApp(tester);
+    expect(find.byType(AppleButton), findsNothing);
   });
 
   testWidgets('« Se déconnecter » goes back to the sign-in screen', (tester) async {

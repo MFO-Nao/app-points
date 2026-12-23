@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:eclo/data/apple_id.dart';
 import 'package:eclo/data/auth_repository.dart';
 import 'package:eclo/data/google_id_token.dart';
 import 'package:eclo/data/result.dart';
@@ -8,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../support/fake_apple.dart';
 
 /// A Supabase Auth server, answering [answer] to each request it records.
 class FakeServer {
@@ -70,6 +73,7 @@ Map<String, Object> session(String email) => {
 ({SupabaseAuthRepository repository, FakeServer server, FakeGoogle google}) setUp_({
   http.Response Function(http.Request request)? answer,
   GoogleTokenFailure? googleFailure,
+  FakeApple? apple,
 }) {
   final server = FakeServer(answer ?? (_) => json(200, <String, Object>{}));
   final google = FakeGoogle(failure: googleFailure);
@@ -79,7 +83,11 @@ Map<String, Object> session(String email) => {
     autoRefreshToken: false,
     flowType: AuthFlowType.implicit,
   );
-  return (repository: SupabaseAuthRepository(auth, google), server: server, google: google);
+  return (
+    repository: SupabaseAuthRepository(auth, google, apple ?? FakeApple()),
+    server: server,
+    google: google,
+  );
 }
 
 void main() {
@@ -264,6 +272,55 @@ void main() {
     expect(server.requests, isEmpty);
   });
 
+  test('Apple gives an ID token and its word, which Supabase turns into a session', () async {
+    final (:repository, :server, google: _) = setUp_(
+      answer: (_) => json(200, session('relay@privaterelay.test')),
+    );
+    expect(repository.appleAvailable, isTrue);
+    expect(await repository.signInWithApple(), isA<Ok<void, AuthFailure>>());
+    expect(server.requests.single.url.queryParameters['grant_type'], 'id_token');
+    expect(server.body(0), containsPair('provider', 'apple'));
+    expect(server.body(0), containsPair('id_token', 'apple-id-token'));
+    expect(server.body(0), containsPair('nonce', 'word'));
+    expect(server.body(0), isNot(contains('link_identity')));
+  });
+
+  test('linking Apple keeps the signed-in account, which Apple then opens', () async {
+    final (:repository, :server, google: _) = setUp_(
+      answer: (request) => json(200, {
+        ...session('parent@example.com'),
+        'user': {
+          ...(session('parent@example.com')['user']! as Map<String, Object>),
+          'identities': [
+            {
+              'id': 'apple',
+              'identity_id': 'apple-identity',
+              'user_id': '00000000-0000-0000-0000-000000000001',
+              'provider': 'apple',
+              'identity_data': <String, Object>{},
+            },
+          ],
+        },
+      }),
+    );
+    await repository.verifyCode('parent@example.com', '123456');
+    expect(await repository.linkApple(), isA<Ok<void, AuthFailure>>());
+    expect(server.requests.last.headers['Authorization'], 'Bearer access');
+    expect(server.body(1), containsPair('provider', 'apple'));
+    expect(server.body(1), containsPair('nonce', 'word'));
+    expect(server.body(1), containsPair('link_identity', true));
+    expect(await repository.states().first, const SignedIn('parent@example.com', apple: true));
+  });
+
+  test("closing Apple's sheet, or Apple failing, sends nothing", () async {
+    final apple = FakeApple(failure: AppleFailure.canceled);
+    final (:repository, :server, google: _) = setUp_(apple: apple);
+    expect((await repository.signInWithApple() as Failed).failure, AuthFailure.canceled);
+    apple.failure = AppleFailure.failed;
+    expect((await repository.linkApple() as Failed).failure, AuthFailure.unknown);
+    expect(server.requests, isEmpty);
+  });
+
   test('a deleted account is forgotten here, even offline, and said so until the next sign-in', () async {
     var verified = 0;
     final (:repository, :server, :google) = setUp_(
@@ -279,11 +336,12 @@ void main() {
     await repository.verifyCode('parent@example.com', '123456');
     final states = <SessionState>[];
     final listening = repository.states().listen(states.add);
-    await repository.leaveDeletedAccount();
+    await repository.leaveDeletedAccount(appleLeft: true);
     await pumpEventQueue();
     // Forgotten on this phone though the server, which no longer knows the session, is not reached.
     expect(server.requests.last.url.path, endsWith('/logout'));
-    expect(states.last, const SignedOut(accountDeleted: true));
+    expect(states.last, const SignedOut(accountDeleted: true, appleLeft: true));
+    expect(states.last, isNot(const SignedOut(accountDeleted: true)));
     expect(const SignedOut(accountDeleted: true), isNot(const SignedOut()));
     expect(const SignedOut(accountDeleted: true).hashCode, isNot(const SignedOut().hashCode));
 
@@ -302,10 +360,13 @@ void main() {
     const repository = UnavailableAuthRepository();
     expect(await repository.states().first, const SignInUnavailable());
     expect(repository.googleAvailable, isFalse);
+    expect(repository.appleAvailable, isFalse);
     expect(await repository.sendCode('parent@example.com'), isA<Failed<void, AuthFailure>>());
     expect(await repository.verifyCode('a@b.c', '123456'), isA<Failed<void, AuthFailure>>());
     expect(await repository.signInWithGoogle(), isA<Failed<void, AuthFailure>>());
     expect(await repository.linkGoogle(), isA<Failed<void, AuthFailure>>());
+    expect(await repository.signInWithApple(), isA<Failed<void, AuthFailure>>());
+    expect(await repository.linkApple(), isA<Failed<void, AuthFailure>>());
     await repository.signOut();
     await repository.leaveDeletedAccount();
   });

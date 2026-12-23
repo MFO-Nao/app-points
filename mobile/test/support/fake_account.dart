@@ -18,6 +18,10 @@ class FakeAccountRepository implements AccountRepository {
   var resets = 0;
   var deletions = 0;
 
+  /// The failure the next withdrawal from Apple returns, once.
+  RevokeFailure? nextRevoke;
+  var revocations = 0;
+
   Result<void, DataFailure> _answer(void Function() onSuccess) {
     final failure = next;
     next = null;
@@ -38,4 +42,12 @@ class FakeAccountRepository implements AccountRepository {
     deletions++;
     family.family = null;
   });
+
+  @override
+  Future<Result<void, RevokeFailure>> revokeApple() async {
+    revocations++;
+    final failure = nextRevoke;
+    nextRevoke = null;
+    return failure == null ? const Ok(null) : Failed(failure);
+  }
 }

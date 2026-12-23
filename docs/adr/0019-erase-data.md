@@ -34,4 +34,5 @@ Un parent veut pouvoir recommencer le jeu (US-24) et quitter l'app sans rien y l
 
 - Les réglages de l'app Flutter ouvrent « Remettre à zéro » et « Supprimer mon compte » (`mobile/lib/features/account/`), avec les mêmes textes, les mêmes mots à écrire (EFFACER, SUPPRIMER) et les mêmes fonctions de la base (`reset_family`, `delete_account`) : aucune migration.
 - Avant d'expliquer ce qui sera effacé, l'écran relit la famille (et, pour la remise à zéro, ses enfants) : l'autre parent a pu arriver ou ajouter un enfant.
+- Un compte lié à Apple est d'abord retiré du compte Apple ([0038](0038-apple-account.md)).
 - Après la suppression, l'app oublie la session sur le téléphone et l'écran de connexion dit « Ton compte est supprimé. ».

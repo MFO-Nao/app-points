@@ -30,18 +30,19 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  bool _busy = false;
+  /// The account being linked, if any: « Apple » or « Google ».
+  String? _linking;
   String? _error;
 
-  Future<void> _linkGoogle() async {
+  Future<void> _link(String account, Future<AuthResult> Function() link) async {
     setState(() {
-      _busy = true;
+      _linking = account;
       _error = null;
     });
-    final result = await ref.read(authRepositoryProvider).linkGoogle();
+    final result = await link();
     if (!mounted) return;
     setState(() {
-      _busy = false;
+      _linking = null;
       if (result case Failed(:final failure)) _error = authMessage(failure);
     });
   }
@@ -77,6 +78,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final session = ref.watch(sessionProvider).value;
     final email = session is SignedIn ? session.email : '';
     final google = session is SignedIn && session.google;
+    final apple = session is SignedIn && session.apple;
     return Scaffold(
       appBar: AppBar(title: const Text('Réglages'), backgroundColor: Colors.transparent),
       body: SafeArea(
@@ -104,14 +106,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Text('Comptes liés', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               if (email.isNotEmpty) _LinkedAccount('E-mail : $email'),
+              if (apple) const _LinkedAccount('Compte Apple lié'),
               if (google) const _LinkedAccount('Compte Google lié'),
               const SizedBox(height: 16),
+              if (!apple && auth.appleAvailable) ...[
+                const Text('Lie ton compte Apple pour te connecter avec lui la prochaine fois.'),
+                const SizedBox(height: 12),
+                SecondaryButton(
+                  label: _linking == 'Apple' ? 'Liaison…' : 'Lier mon compte Apple',
+                  onPressed: _linking != null ? null : () => _link('Apple', auth.linkApple),
+                ),
+                const SizedBox(height: 16),
+              ],
               if (!google && auth.googleAvailable) ...[
                 const Text('Lie ton compte Google pour te connecter avec lui la prochaine fois.'),
                 const SizedBox(height: 12),
                 SecondaryButton(
-                  label: _busy ? 'Liaison…' : 'Lier mon compte Google',
-                  onPressed: _busy ? null : _linkGoogle,
+                  label: _linking == 'Google' ? 'Liaison…' : 'Lier mon compte Google',
+                  onPressed: _linking != null ? null : () => _link('Google', auth.linkGoogle),
                 ),
               ],
               if (_error != null) ...[const SizedBox(height: 12), ErrorText(_error!)],
@@ -167,7 +179,7 @@ class _SoundSwitch extends StatelessWidget {
   );
 }
 
-/// An account that opens this one: the e-mail address, Google.
+/// An account that opens this one: the e-mail address, Apple, Google.
 class _LinkedAccount extends StatelessWidget {
   const _LinkedAccount(this.label);
 

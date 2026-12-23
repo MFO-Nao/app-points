@@ -33,11 +33,11 @@ void main() {
 
     auth.next = AuthFailure.alreadyLinked;
     await tap(tester, 'Lier mon compte Google');
-    expect(find.text('Ce compte Google ouvre déjà un autre compte Éclo.'), findsOneWidget);
+    expect(find.text('Ce compte ouvre déjà un autre compte Éclo.'), findsOneWidget);
 
     auth.next = AuthFailure.canceled;
     await tap(tester, 'Lier mon compte Google');
-    expect(find.textContaining('Ce compte Google'), findsNothing);
+    expect(find.textContaining('Ce compte ouvre'), findsNothing);
 
     auth.hold = Completer<void>();
     await tester.tap(button('Lier mon compte Google'));
@@ -48,6 +48,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Compte Google lié'), findsOneWidget);
     expect(button('Lier mon compte Google'), findsNothing);
+  });
+
+  testWidgets('on an iPhone, a parent links their Apple account, and Google stays to link', (
+    tester,
+  ) async {
+    final (:auth, family: _) = await openApp(
+      tester,
+      auth: FakeAuthRepository(appleAvailable: true, initial: const SignedIn('parent@example.com')),
+    );
+    await openSettings(tester);
+    auth.hold = Completer<void>();
+    await tester.ensureVisible(button('Lier mon compte Apple'));
+    await tester.tap(button('Lier mon compte Apple'));
+    await tester.pump();
+    expect(tester.widget<ButtonStyleButton>(button('Liaison…')).onPressed, isNull);
+    expect(tester.widget<ButtonStyleButton>(button('Lier mon compte Google')).onPressed, isNull);
+    auth.hold!.complete();
+    auth.hold = null;
+    await tester.pumpAndSettle();
+    expect(find.text('Compte Apple lié'), findsOneWidget);
+    expect(button('Lier mon compte Apple'), findsNothing);
+    await tap(tester, 'Lier mon compte Google');
+    expect(find.text('Compte Apple lié'), findsOneWidget);
+    expect(find.text('Compte Google lié'), findsOneWidget);
   });
 
   testWidgets('without Google on this phone, nothing to link', (tester) async {

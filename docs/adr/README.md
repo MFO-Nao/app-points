@@ -41,3 +41,4 @@ Une note courte par décision structurante. Une décision remplacée reste list�
 | [0035](0035-native-sign-in.md)          | App native : connexion avec Apple ou Google, code par e-mail en secours, liaison des comptes         |
 | [0036](0036-native-creature-design.md)  | Dessin de la créature native : silhouettes du web, ombres doubles, autocollant blanc, yeux colorés   |
 | [0037](0037-native-touches.md)          | App native : vibration légère, feuille de partage, icône définitive et écran de lancement            |
+| [0038](0038-apple-account.md)           | App native : Apple sur iPhone, révoqué à la suppression par une Edge Function, sans jeton gardé      |

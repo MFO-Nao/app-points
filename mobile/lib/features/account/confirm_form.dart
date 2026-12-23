@@ -17,6 +17,7 @@ class ConfirmForm extends StatefulWidget {
     required this.busyLabel,
     required this.erase,
     required this.onDone,
+    this.before,
   });
 
   /// What to type to confirm, in capitals.
@@ -27,6 +28,9 @@ class ConfirmForm extends StatefulWidget {
   final String busyLabel;
   final Future<Result<void, DataFailure>> Function() erase;
   final VoidCallback onDone;
+
+  /// Runs once the word is typed, before [erase]; a message stops there, with nothing erased.
+  final Future<String?> Function()? before;
 
   @override
   State<ConfirmForm> createState() => _ConfirmFormState();
@@ -55,6 +59,14 @@ class _ConfirmFormState extends State<ConfirmForm> {
       _error = null;
       _busy = true;
     });
+    final stopped = await widget.before?.call();
+    if (!mounted) return;
+    if (stopped != null) {
+      return setState(() {
+        _busy = false;
+        _error = stopped;
+      });
+    }
     final result = await widget.erase();
     if (!mounted) return;
     setState(() => _busy = false);

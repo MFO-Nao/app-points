@@ -21,6 +21,10 @@ dependencies:
   supabase_flutter: ^2.18.5
   # The phone's Google account, for « Se connecter avec Google » (ADR 0035); lib/data only.
   google_sign_in: ^7.2.0
+  # The iPhone's Apple account, for « Se connecter avec Apple » (ADR 0038), and Apple's button.
+  sign_in_with_apple: ^8.2.0
+  # Already used by Supabase: the hash Apple gets of the sign-in's one-time word; lib/data only.
+  crypto: ^3.0.8
   # Already used by Supabase: its client, wrapped to give up after 15 s; lib/data only.
   http: ^1.7.0
   # Already used by Supabase to keep the session: what each wardrobe showed last on this phone,

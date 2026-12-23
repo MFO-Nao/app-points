@@ -36,9 +36,33 @@ Sur un téléphone Android branché en USB (options pour les développeurs, déb
 
    L'APK de la CI est signé par une autre clé, qui change à chaque build : la connexion Google se teste avec `flutter run`, jusqu'à la clé de publication (US-67).
 4. Dans Supabase, Authentication, Sign In / Providers, **Google** : l'activer, avec l'ID et le secret du client Web. Pour lier Google à un compte existant (réglages de l'app), activer aussi **Allow manual linking**, dans la même page.
-5. Dans `env.json`, `GOOGLE_WEB_CLIENT_ID` reçoit l'ID du client Web. `GOOGLE_IOS_CLIENT_ID` attend le client iOS (US-66) : sans lui, l'iPhone ne propose que le code par e-mail.
+5. Dans `env.json`, `GOOGLE_WEB_CLIENT_ID` reçoit l'ID du client Web. `GOOGLE_IOS_CLIENT_ID` reçoit celui d'un client **iOS** (bundle ID `io.github.mfonao.eclo`), à ajouter aussi aux « Client IDs » de Google dans Supabase. Sans lui, l'iPhone ne propose pas Google.
+6. Pour l'iPhone, la compilation a aussi besoin de l'ID iOS à l'envers (« iOS URL scheme » dans Google Cloud), dans la variable d'environnement `FLUTTER_XCODE_GOOGLE_REVERSED_CLIENT_ID`.
 
 Sans `GOOGLE_WEB_CLIENT_ID`, le bouton Google n'apparaît pas.
+
+## Connexion avec Apple (ADR 0038)
+
+Demande le compte développeur Apple. À régler une fois, jamais dans le dépôt :
+
+1. Sur [developer.apple.com](https://developer.apple.com/account), Identifiers : créer l'App ID `io.github.mfonao.eclo` avec **Sign in with Apple**.
+2. Keys : créer une clé avec **Sign in with Apple** pour cet App ID. Garder le fichier `.p8` (téléchargeable une seule fois), son Key ID et le Team ID.
+3. Dans Supabase, Authentication, Sign In / Providers, **Apple** : l'activer, avec `io.github.mfonao.eclo` dans « Client IDs ». La clé secrète ne sert qu'aux connexions web : la laisser vide.
+4. Écrire les secrets de la fonction dans un fichier **hors du dépôt**, puis les envoyer et déployer la fonction depuis la racine du dépôt :
+
+   ```
+   APPLE_CLIENT_ID=io.github.mfonao.eclo
+   APPLE_TEAM_ID=…
+   APPLE_KEY_ID=…
+   APPLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n…\n-----END PRIVATE KEY-----"
+   ```
+
+   ```powershell
+   npx supabase secrets set --env-file C:\chemin\hors\depot\apple.env
+   npx supabase functions deploy revoke-apple
+   ```
+
+Un parent déjà inscrit par e-mail lie d'abord Apple dans les réglages ; ensuite seulement, il se connecte avec.
 
 ## Vérifier
 
