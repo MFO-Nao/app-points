@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#fff8f0</color>
+    <!-- EcloColors.background of lib/config/theme.dart. -->
+    <color name="cream">#fff8f0</color>
 </resources>

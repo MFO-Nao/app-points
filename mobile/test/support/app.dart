@@ -10,6 +10,7 @@ import 'package:eclo/data/routines_repository.dart';
 import 'package:eclo/data/sleeps_repository.dart';
 import 'package:eclo/data/sound_setting.dart';
 import 'package:eclo/data/wardrobe_seen.dart';
+import 'package:eclo/features/family/share_text.dart';
 import 'package:eclo/features/history/clock.dart';
 import 'package:eclo/features/sound/sound_player.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,6 +48,7 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
   FakeRoutinesRepository? routines,
   MemoryStorage? sounds,
   FakeAccountRepository? account,
+  ShareText? share,
 }) async {
   final fakeAuth = auth ?? FakeAuthRepository();
   final fakeFamily = family ?? FakeFamilyRepository(family: aFamily);
@@ -82,6 +84,7 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
           return setting;
         }),
         soundOutputProvider.overrideWithValue(playedSounds = FakeSoundOutput()),
+        if (share != null) shareTextProvider.overrideWithValue(share),
         if (clock != null) clockProvider.overrideWithValue(clock),
         wardrobeSeenProvider.overrideWith((ref) {
           final store = WardrobeSeen(seen ?? MemoryStorage());

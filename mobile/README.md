@@ -52,6 +52,17 @@ node ../scripts/game-json.mjs --check # game.dart dit la même chose que game.ts
 
 Après un changement de `src/config/game.ts` : changer `lib/config/game.dart` de la même façon, puis `node ../scripts/game-json.mjs`.
 
+## Icône et écran de lancement (ADR 0037)
+
+Après un changement de l'œuf :
+
+```bash
+node ../scripts/native-icons.mjs
+dart run flutter_launcher_icons
+```
+
+L'œuf de l'écran de lancement d'Android est à part : `android/app/src/main/res/drawable/launch_egg.xml`.
+
 ## Structure
 
 ```
