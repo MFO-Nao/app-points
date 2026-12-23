@@ -13,7 +13,10 @@ enum _Step { choose, email, code }
 /// Signing in (US-52): with Google, or with a code received by e-mail. Once signed in, the session
 /// changes and [AuthGate] shows the app.
 class SignInScreen extends ConsumerStatefulWidget {
-  const SignInScreen({super.key});
+  const SignInScreen({super.key, this.accountDeleted = false});
+
+  /// The parent has just deleted their account, and is told so.
+  final bool accountDeleted;
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
@@ -131,6 +134,18 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   List<Widget> _choose() => [
+    if (widget.accountDeleted) ...[
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          'Ton compte est supprimé.',
+          key: const Key('account-deleted'),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ),
+      const SizedBox(height: 16),
+    ],
     if (_auth.googleAvailable) ...[
       PrimaryButton(
         label: _busy ? 'Connexion…' : 'Se connecter avec Google',

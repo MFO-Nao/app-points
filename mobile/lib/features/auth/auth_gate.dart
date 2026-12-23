@@ -24,7 +24,7 @@ class AuthGate extends ConsumerWidget {
       null || SessionLoading() => const Scaffold(
         body: Center(child: CircularProgressIndicator(semanticsLabel: 'Chargement')),
       ),
-      SignedOut() => const SignInScreen(),
+      SignedOut(:final accountDeleted) => SignInScreen(accountDeleted: accountDeleted),
       // Keyed by account: another parent on this phone reads their own family.
       SignedIn(:final email) => FamilyGate(
         key: ValueKey(email),

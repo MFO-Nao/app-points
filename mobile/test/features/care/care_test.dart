@@ -13,6 +13,7 @@ import 'package:eclo/features/care/care_messages.dart';
 import 'package:eclo/features/care/child_care.dart' show mealHold, poopHold;
 import 'package:eclo/features/celebration/evolution_celebration.dart';
 import 'package:eclo/features/missions/launch_mission_sheet.dart';
+import 'package:eclo/features/sound/sounds.dart';
 import 'package:eclo/features/wardrobe/wardrobe_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -124,6 +125,54 @@ void main() {
     await wait(tester, const Duration(minutes: mealFullMinutes));
     expect(button('Nourrir'), findsOneWidget);
     expect(find.byKey(const Key('full')), findsNothing);
+  });
+
+  testWidgets('the creature and its cares play their sounds, and none once they are off', (
+    tester,
+  ) async {
+    await openLea(
+      tester,
+      prepare: (family) =>
+          family.meals.ate(child.id, ago: const Duration(minutes: poopDelayMinutes)),
+    );
+    await tester.tap(find.byType(Creature).first);
+    await tester.pumpAndSettle();
+    expect(playedSounds.played, [Sound.tap]);
+    await tapCare(tester, 'Nettoyer le caca');
+    await tester.pumpAndSettle();
+    expect(playedSounds.played.last, Sound.bubbles);
+    await tapCare(tester, 'Nourrir');
+    await tester.pumpAndSettle();
+    expect(playedSounds.played.last, Sound.crunch);
+    await wait(tester, const Duration(minutes: mealFullMinutes));
+    await tapCare(tester, 'Dormir');
+    await tester.pumpAndSettle();
+    expect(playedSounds.played.last, Sound.night);
+    await tapCare(tester, 'Réveiller');
+    await tester.pumpAndSettle();
+    expect(playedSounds.played, [
+      Sound.tap,
+      Sound.bubbles,
+      Sound.crunch,
+      Sound.night,
+      Sound.morning,
+    ]);
+
+    // Off in the settings: the cares go on in silence.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await openSettings(tester);
+    await tester.tap(find.byKey(const Key('sounds')));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(child.firstName));
+    await tester.pumpAndSettle();
+    await tapCare(tester, 'Dormir');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Creature).first);
+    await tester.pumpAndSettle();
+    expect(playedSounds.played, hasLength(5));
   });
 
   testWidgets('a poop shows a while after a meal; cleaned, it spins away and earns a point', (

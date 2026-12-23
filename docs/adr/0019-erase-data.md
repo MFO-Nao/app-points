@@ -29,3 +29,9 @@ Un parent veut pouvoir recommencer le jeu (US-24) et quitter l'app sans rien y l
 - Les motifs écrits par le parent supprimé restent avec les points, dans l'historique de l'autre parent.
 - Un parent connecté sans famille n'a pas accès aux réglages : il en crée une avant de pouvoir supprimer son compte.
 - Le jeton d'un compte supprimé reste lisible jusqu'à une heure sur un autre appareil, mais ne donne plus accès à rien : il n'appartient à aucune famille.
+
+## Mise à jour : l'app native (US-64)
+
+- Les réglages de l'app Flutter ouvrent « Remettre à zéro » et « Supprimer mon compte » (`mobile/lib/features/account/`), avec les mêmes textes, les mêmes mots à écrire (EFFACER, SUPPRIMER) et les mêmes fonctions de la base (`reset_family`, `delete_account`) : aucune migration.
+- Avant d'expliquer ce qui sera effacé, l'écran relit la famille (et, pour la remise à zéro, ses enfants) : l'autre parent a pu arriver ou ajouter un enfant.
+- Après la suppression, l'app oublie la session sur le téléphone et l'écran de connexion dit « Ton compte est supprimé. ».

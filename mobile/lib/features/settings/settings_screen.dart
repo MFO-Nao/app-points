@@ -7,15 +7,23 @@ import '../../config/theme.dart';
 import '../../data/auth_repository.dart';
 import '../../data/family_repository.dart';
 import '../../data/result.dart';
+import '../../data/sound_setting.dart';
+import '../account/delete_account_screen.dart';
+import '../account/reset_screen.dart';
 import '../auth/auth_messages.dart';
+import '../children/children_store.dart';
 import '../demo/creature_demo_screen.dart';
 import '../family/family_code_card.dart';
 
-/// The parent's settings: the family code, the accounts that open this account, signing out.
+/// The parent's settings (US-64): the family code, the sounds of this phone, the accounts that open
+/// this account, erasing for good, signing out.
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key, required this.family});
+  const SettingsScreen({super.key, required this.family, required this.store});
 
   final Family family;
+
+  /// The children shown at home, read again after a reset.
+  final ChildrenStore store;
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -45,9 +53,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await auth.signOut();
   }
 
+  void _openReset() =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => ResetScreen(store: widget.store)));
+
+  void _openDelete() =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => DeleteAccountScreen(onReset: _openReset)));
+
+  Widget _header(BuildContext context, String label) => Semantics(
+    header: true,
+    child: Text(
+      label,
+      style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final sounds = ref.watch(soundSettingProvider);
     final auth = ref.watch(authRepositoryProvider);
     final session = ref.watch(sessionProvider).value;
     final email = session is SignedIn ? session.email : '';
@@ -55,52 +80,140 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Réglages'), backgroundColor: Colors.transparent),
       body: SafeArea(
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          children: [
-            FamilyCodeCard(code: widget.family.code),
-            const SizedBox(height: 32),
-            Semantics(
-              header: true,
-              child: Text(
-                'Ton compte',
-                style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FamilyCodeCard(code: widget.family.code),
+              const SizedBox(height: 32),
+              _header(context, 'Sons'),
+              const SizedBox(height: 8),
+              ListenableBuilder(
+                listenable: sounds,
+                builder: (context, _) => _SoundSwitch(
+                  on: sounds.on,
+                  onChanged: (on) => sounds.set(on: on),
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            if (email.isNotEmpty) Text('Connecté avec $email', style: text.bodyLarge),
-            const SizedBox(height: 16),
-            if (google)
-              Row(
-                children: [
-                  const ExcludeSemantics(
-                    child: Icon(Icons.check_circle, color: EcloColors.eggSpot),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Compte Google lié',
-                      style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-              )
-            else if (auth.googleAvailable) ...[
-              const Text('Lie ton compte Google pour te connecter avec lui la prochaine fois.'),
-              const SizedBox(height: 12),
-              SecondaryButton(
-                label: _busy ? 'Liaison…' : 'Lier mon compte Google',
-                onPressed: _busy ? null : _linkGoogle,
+              const SizedBox(height: 32),
+              _header(context, 'Ton compte'),
+              const SizedBox(height: 8),
+              if (email.isNotEmpty) Text('Connecté avec $email', style: text.bodyLarge),
+              const SizedBox(height: 16),
+              Text('Comptes liés', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              if (email.isNotEmpty) _LinkedAccount('E-mail : $email'),
+              if (google) const _LinkedAccount('Compte Google lié'),
+              const SizedBox(height: 16),
+              if (!google && auth.googleAvailable) ...[
+                const Text('Lie ton compte Google pour te connecter avec lui la prochaine fois.'),
+                const SizedBox(height: 12),
+                SecondaryButton(
+                  label: _busy ? 'Liaison…' : 'Lier mon compte Google',
+                  onPressed: _busy ? null : _linkGoogle,
+                ),
+              ],
+              if (_error != null) ...[const SizedBox(height: 12), ErrorText(_error!)],
+              const SizedBox(height: 32),
+              _header(context, 'Données'),
+              const SizedBox(height: 8),
+              _DataAction(
+                key: const Key('open-reset'),
+                label: 'Remettre à zéro',
+                detail: 'Effacer les enfants et leurs points',
+                onTap: _openReset,
               ),
+              const SizedBox(height: 8),
+              _DataAction(
+                key: const Key('open-delete'),
+                label: 'Supprimer mon compte',
+                detail: 'Effacer ton adresse e-mail et tes données',
+                onTap: _openDelete,
+              ),
+              const SizedBox(height: 32),
+              SecondaryButton(label: 'Se déconnecter', onPressed: _signOut),
+              const SizedBox(height: 16),
+              const CreatureDemoLink(),
             ],
-            if (_error != null) ...[const SizedBox(height: 12), ErrorText(_error!)],
-            const SizedBox(height: 32),
-            SecondaryButton(label: 'Se déconnecter', onPressed: _signOut),
-            const SizedBox(height: 16),
-            const CreatureDemoLink(),
-          ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// The « Sons » switch, for this phone.
+class _SoundSwitch extends StatelessWidget {
+  const _SoundSwitch({required this.on, required this.onChanged});
+
+  final bool on;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: EcloColors.surface,
+    borderRadius: const BorderRadius.all(Radius.circular(16)),
+    clipBehavior: Clip.antiAlias,
+    child: SwitchListTile(
+      key: const Key('sounds'),
+      value: on,
+      onChanged: onChanged,
+      activeTrackColor: EcloColors.foreground,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      title: const Text('Sons', style: TextStyle(fontWeight: FontWeight.w800)),
+      subtitle: const Text('Sur ce téléphone'),
+    ),
+  );
+}
+
+/// An account that opens this one: the e-mail address, Google.
+class _LinkedAccount extends StatelessWidget {
+  const _LinkedAccount(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      children: [
+        const ExcludeSemantics(child: Icon(Icons.check_circle, color: EcloColors.eggSpot)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// One of the « Données » rows, opening a page that erases for good.
+class _DataAction extends StatelessWidget {
+  const _DataAction({super.key, required this.label, required this.detail, required this.onTap});
+
+  final String label;
+  final String detail;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: EcloColors.surface,
+    borderRadius: const BorderRadius.all(Radius.circular(16)),
+    clipBehavior: Clip.antiAlias,
+    child: ListTile(
+      onTap: onTap,
+      minTileHeight: 56,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      title: Text(
+        label,
+        style: const TextStyle(fontWeight: FontWeight.w800, color: EcloColors.danger),
+      ),
+      subtitle: Text(detail),
+      trailing: const ExcludeSemantics(child: Text('›', style: TextStyle(fontSize: 24))),
+    ),
+  );
 }

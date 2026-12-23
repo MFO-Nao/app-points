@@ -117,9 +117,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             iconSize: 28,
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(family: widget.family))),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SettingsScreen(family: widget.family, store: _store),
+              ),
+            ),
           ),
         ],
       ),

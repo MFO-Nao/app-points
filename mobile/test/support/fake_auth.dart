@@ -66,4 +66,10 @@ class FakeAuthRepository implements AuthRepository {
     _state = const SignedOut();
     _changes.add(_state);
   }
+
+  @override
+  Future<void> leaveDeletedAccount() async {
+    _state = const SignedOut(accountDeleted: true);
+    _changes.add(_state);
+  }
 }

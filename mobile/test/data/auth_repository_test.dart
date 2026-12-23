@@ -264,6 +264,40 @@ void main() {
     expect(server.requests, isEmpty);
   });
 
+  test('a deleted account is forgotten here, even offline, and said so until the next sign-in', () async {
+    var verified = 0;
+    final (:repository, :server, :google) = setUp_(
+      answer: (request) {
+        if (request.url.path.endsWith('/verify')) {
+          verified++;
+          return json(200, session('parent@example.com'));
+        }
+        throw http.ClientException('offline');
+      },
+    );
+    google.signOutFails = true;
+    await repository.verifyCode('parent@example.com', '123456');
+    final states = <SessionState>[];
+    final listening = repository.states().listen(states.add);
+    await repository.leaveDeletedAccount();
+    await pumpEventQueue();
+    // Forgotten on this phone though the server, which no longer knows the session, is not reached.
+    expect(server.requests.last.url.path, endsWith('/logout'));
+    expect(states.last, const SignedOut(accountDeleted: true));
+    expect(const SignedOut(accountDeleted: true), isNot(const SignedOut()));
+    expect(const SignedOut(accountDeleted: true).hashCode, isNot(const SignedOut().hashCode));
+
+    // Signed in again: the notice is gone, and a later sign-out is a plain one.
+    await repository.verifyCode('parent@example.com', '123456');
+    await pumpEventQueue();
+    expect(verified, 2);
+    expect(states.last, const SignedIn('parent@example.com'));
+    await repository.signOut();
+    await pumpEventQueue();
+    expect(states.last, const SignedOut());
+    await listening.cancel();
+  });
+
   test('without a server, sign-in is unavailable', () async {
     const repository = UnavailableAuthRepository();
     expect(await repository.states().first, const SignInUnavailable());
@@ -273,5 +307,6 @@ void main() {
     expect(await repository.signInWithGoogle(), isA<Failed<void, AuthFailure>>());
     expect(await repository.linkGoogle(), isA<Failed<void, AuthFailure>>());
     await repository.signOut();
+    await repository.leaveDeletedAccount();
   });
 }

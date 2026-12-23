@@ -21,7 +21,16 @@ final class SessionLoading extends SessionState {
 }
 
 final class SignedOut extends SessionState {
-  const SignedOut();
+  const SignedOut({this.accountDeleted = false});
+
+  /// The parent has just deleted their account on this phone, and is told so.
+  final bool accountDeleted;
+
+  @override
+  bool operator ==(Object other) => other is SignedOut && other.accountDeleted == accountDeleted;
+
+  @override
+  int get hashCode => accountDeleted.hashCode;
 }
 
 final class SignedIn extends SessionState {
@@ -76,6 +85,10 @@ abstract interface class AuthRepository {
 
   /// Signs out on this phone, even without network.
   Future<void> signOut();
+
+  /// Signs out on this phone after the account was deleted: the server no longer knows the
+  /// session. The sign-in screen then says the account is deleted.
+  Future<void> leaveDeletedAccount();
 }
 
 /// [error] in terms of [AuthFailure], like the web app's authRepository.
@@ -100,8 +113,12 @@ class SupabaseAuthRepository implements AuthRepository {
   final GoTrueClient _auth;
   final GoogleIdTokens _google;
 
-  static SessionState _stateOf(Session? session) {
-    if (session == null) return const SignedOut();
+  // Set when the account was deleted here, until someone signs in again.
+  var _deleted = false;
+
+  SessionState _stateOf(Session? session) {
+    if (session == null) return SignedOut(accountDeleted: _deleted);
+    _deleted = false;
     final user = session.user;
     final providers = user.identities?.map((identity) => identity.provider) ?? const [];
     return SignedIn(user.email ?? '', google: providers.contains('google'));
@@ -182,6 +199,20 @@ class SupabaseAuthRepository implements AuthRepository {
       await _google.signOut();
     } catch (_) {}
   }
+
+  @override
+  Future<void> leaveDeletedAccount() async {
+    _deleted = true;
+    // "local" forgets the session before any network call: the server no longer knows it.
+    try {
+      await _auth.signOut(scope: SignOutScope.local);
+    } catch (_) {
+      // The session is already forgotten.
+    }
+    try {
+      await _google.signOut();
+    } catch (_) {}
+  }
 }
 
 /// Without a Supabase project, nothing to sign in to: the screen says so.
@@ -209,6 +240,9 @@ class UnavailableAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {}
+
+  @override
+  Future<void> leaveDeletedAccount() async {}
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(

@@ -10,6 +10,7 @@ import 'package:eclo/features/history/clock.dart' show nowTick;
 import 'package:eclo/features/missions/child_missions.dart';
 import 'package:eclo/features/missions/launch_mission_sheet.dart';
 import 'package:eclo/features/missions/missions_store.dart';
+import 'package:eclo/features/sound/sounds.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -163,6 +164,7 @@ void main() {
     await tester.tap(find.byKey(const Key('mission-done')), warnIfMissed: false);
     await tester.pump();
     expect(missions.completions, 1);
+    expect(playedSounds.played, [Sound.success]);
     // The total waits for the burst.
     expect(shownTotal(tester), '3 pts');
     expect(children.totals[child.id], 23);
