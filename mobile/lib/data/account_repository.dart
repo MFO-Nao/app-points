@@ -59,10 +59,9 @@ class SupabaseAccountRepository implements AccountRepository {
         failure == AppleFailure.canceled ? RevokeFailure.canceled : RevokeFailure.refused,
       );
     } on FunctionException catch (error) {
-      // 0: no answer; 502: the function could not reach Apple.
-      return Failed(
-        error.status == 0 || error.status == 502 ? RevokeFailure.network : RevokeFailure.refused,
-      );
+      // 0: no answer; 502: the function could not reach Apple; 503, 504: Supabase is busy.
+      final again = const {0, 502, 503, 504}.contains(error.status);
+      return Failed(again ? RevokeFailure.network : RevokeFailure.refused);
     } catch (_) {
       return const Failed(RevokeFailure.network);
     }

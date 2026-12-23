@@ -137,6 +137,11 @@ export async function revokeApple(
     // The iPhone may be signed in with another Apple account than the one linked.
     if (subjectOf(tokens.id_token) !== account) return answer(409, { error: "other_account" });
 
+    if (typeof tokens.refresh_token !== "string" || tokens.refresh_token === "") {
+      console.error("revoke-apple: Apple gave no token to revoke");
+      return answer(422, { error: "no_token" });
+    }
+
     const revoked = await ask("/auth/revoke", {
       token: tokens.refresh_token,
       token_type_hint: "refresh_token",

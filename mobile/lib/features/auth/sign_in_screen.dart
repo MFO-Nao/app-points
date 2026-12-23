@@ -11,8 +11,8 @@ import 'auth_messages.dart';
 
 enum _Step { choose, email, code }
 
-/// Signing in (US-52, US-66): with Apple on an iPhone, with Google, or with a code received by e-mail. Once signed in, the session
-/// changes and [AuthGate] shows the app.
+/// Signing in (US-52, US-66): with Apple on an iPhone, with Google, or with a code received by
+/// e-mail. Once signed in, the session changes and [AuthGate] shows the app.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key, this.accountDeleted = false, this.appleLeft = false});
 

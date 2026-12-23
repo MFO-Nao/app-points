@@ -56,7 +56,9 @@ void main() {
       return (await account.revokeApple() as Failed<void, RevokeFailure>).failure;
     }
 
-    expect(await failure((r) => json(r, 502, {})), RevokeFailure.network);
+    for (final status in [502, 503, 504]) {
+      expect(await failure((r) => json(r, status, {})), RevokeFailure.network);
+    }
     expect(await failure((r) => throw http.ClientException('offline')), RevokeFailure.network);
     // Not deployed, no key, another Apple account, a code Apple refuses.
     for (final status in [404, 501, 409, 422]) {

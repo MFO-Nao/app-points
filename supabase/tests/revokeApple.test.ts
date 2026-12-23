@@ -143,6 +143,9 @@ describe("revoke-apple", () => {
   it("tells a refusal from a server that cannot be reached", async () => {
     answers.token = () => json(400, { error: "invalid_grant" });
     expect((await outcome())[0]).toBe(422);
+    // Nothing to revoke is no success.
+    answers.token = () => json(200, { id_token: idToken(PARENT) });
+    expect(await outcome()).toEqual([422, { error: "no_token" }]);
     answers.token = () => json(503, {});
     expect((await outcome())[0]).toBe(502);
     answers.token = servers.token;

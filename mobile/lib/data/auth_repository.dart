@@ -9,8 +9,8 @@ import 'google_id_token.dart';
 import 'result.dart';
 import 'supabase.dart';
 
-// Signing in (ADR 0035): with Apple on an iPhone, with Google, or with a 6-digit code sent by e-mail, as on the web app
-// (ADR 0006). Supabase keeps the session on the phone and refreshes it.
+// Signing in (ADR 0035): with Apple on an iPhone, with Google, or with a 6-digit code sent by
+// e-mail, as on the web app (ADR 0006). Supabase keeps the session on the phone and refreshes it.
 
 /// Where the parent stands.
 sealed class SessionState {
@@ -65,7 +65,8 @@ final class SignInUnavailable extends SessionState {
 }
 
 /// What can go wrong, in terms the screen can explain. [canceled]: the parent closed the
-/// window of Apple or Google, nothing to say. [alreadyLinked]: that account already opens another one.
+/// window of Apple or Google, nothing to say. [alreadyLinked]: that account already opens another
+/// one.
 enum AuthFailure {
   invalidEmail,
   invalidCode,
