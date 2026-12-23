@@ -38,23 +38,28 @@ export default function DeleteAccountHelpPage() {
         <ul>
           <li>Ton compte, ton adresse e-mail et tes connexions, tout de suite et pour de bon.</li>
           <li>
-            Si tu es le seul parent de la famille : la famille, tous les enfants, leurs points,
-            leurs missions et leurs routines.
+            Si tu es le seul parent de la famille : la famille et tous les enfants, avec leurs
+            points, missions, routines, repas et sommeil.
           </li>
           <li>
-            S&apos;il y a un autre parent, il garde les enfants et leurs points, avec les motifs que
-            tu as écrits. Pour tout effacer, choisis d&apos;abord «&nbsp;Remettre à zéro&nbsp;» dans
-            les réglages.
+            S&apos;il y a un autre parent, il garde les enfants, leurs points avec les motifs que tu
+            as écrits, leurs missions et leurs routines. Pour tout effacer, choisis d&apos;abord
+            «&nbsp;Remettre à zéro&nbsp;» dans les réglages.
           </li>
         </ul>
       </section>
 
       <section aria-labelledby="apple">
-        <h2 id="apple">Si tu te connectes avec Apple</h2>
+        <h2 id="apple">Si tu te connectes avec Apple ou Google</h2>
         <p>
           L&apos;app iPhone retire aussi {APP_NAME} de ton compte Apple. Depuis le web ou Android,
           fais-le toi-même sur ton iPhone : Réglages, ton nom, «&nbsp;Se connecter avec
           Apple&nbsp;».
+        </p>
+        <p>
+          Pour Google, retire {APP_NAME} dans ton{" "}
+          <a href="https://myaccount.google.com/connections">compte Google</a>, à la page des apps
+          connectées.
         </p>
       </section>
 

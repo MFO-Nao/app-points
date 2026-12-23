@@ -167,6 +167,8 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v7
+      # Apple only takes apps built with Xcode 26; the image starts on an older one.
+      - run: sudo xcode-select --switch /Applications/Xcode_26.3.app
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}

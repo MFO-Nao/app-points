@@ -34,6 +34,14 @@ void main() {
     expect(openedPages.single.path, '/confidentialite');
   });
 
+  testWidgets('without a browser, the address of the privacy policy is shown', (tester) async {
+    browser = false;
+    addTearDown(() => browser = true);
+    await openApp(tester);
+    await tap(tester, 'Politique de confidentialité');
+    expect(find.text('Ouvre cette page : app-points.vercel.app/confidentialite'), findsOneWidget);
+  });
+
   testWidgets('a parent signed in by e-mail links their Google account', (tester) async {
     final (:auth, family: _) = await openApp(
       tester,

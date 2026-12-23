@@ -48,8 +48,10 @@ Rien n'est « partagé » au sens de Google : Supabase traite les données pour 
 | Motifs, missions et routines écrits | Autre contenu généré par l'utilisateur | Other User Content      | Fonctions de l'app                 |
 | Points, créature, repas, sommeil    | Autres actions                         | Gameplay Content        | Fonctions de l'app                 |
 
-- Le nom du parent vient de Google, s'il se connecte avec : l'app ne l'affiche pas, mais Supabase le garde.
-- Pour chaque ligne : collectée, **liée à l'utilisateur**, obligatoire, non utilisée pour le suivi.
+- Le nom et la photo du parent viennent de Google, s'il se connecte avec : l'app ne les affiche pas, mais Supabase les garde. La photo se déclare aussi : « Photos » chez Google Play, « Photos or Videos » chez Apple.
+- Adresse IP et type d'appareil de chaque connexion : gardés par Supabase pour la sécurité des comptes. Les formulaires n'ont pas de ligne pour eux ; la politique les cite. Ne pas déclarer de position : l'app n'en déduit aucune.
+- Pour chaque ligne : collectée, **liée à l'utilisateur**, non utilisée pour le suivi.
+- Google, « obligatoire ou facultative » : l'adresse, l'identifiant et le prénom sont obligatoires ; le reste est facultatif.
 - Google : données chiffrées en transit, oui ; suppression possible, oui, avec l'adresse ci-dessus.
 
 ## Accès pour les équipes de revue
@@ -89,14 +91,19 @@ Google peut demander un compte prêt à l'emploi : créer alors un compte Google
 
 ### 2. Tester
 
+Les testeurs et les équipes de revue créent leur compte. Avant de les inviter :
+
+- [ ] Supabase : un serveur d'envoi d'e-mails (SMTP), ajouté à « Qui les traite » dans la politique, puis les inscriptions rouvertes.
+- [ ] Google Cloud : écran de consentement OAuth publié (plus « en test »).
+
+Ensuite :
+
 1. GitHub, Actions, **Release**, « Run workflow ».
 2. Android : déposer `eclo-google-play` dans Play Console, test fermé. Il faut **12 testeurs inscrits pendant 14 jours de suite**. Ajouter ensuite, au client OAuth Android de Google, l'empreinte SHA-1 de la clé de signature **de Google Play** (Play Console, Intégrité de l'app) : sans elle, la connexion Google échoue.
 3. iPhone : l'app arrive dans TestFlight.
 
 ### 3. Avant d'ouvrir au public
 
-- [ ] Supabase : un serveur d'envoi d'e-mails (SMTP), puis les inscriptions rouvertes.
-- [ ] Google Cloud : écran de consentement OAuth publié (plus « en test »).
 - [ ] Captures d'écran avec des prénoms inventés, jamais ceux de vrais enfants.
 - [ ] Une suppression de compte essayée de bout en bout, avec un compte de test, sur chaque téléphone.
 

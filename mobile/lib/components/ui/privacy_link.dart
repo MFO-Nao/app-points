@@ -1,7 +1,5 @@
-import 'dart:async';
-
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/links.dart';
@@ -14,9 +12,22 @@ final openPageProvider = Provider<Future<bool> Function(Uri page)>((ref) => laun
 class PrivacyLink extends ConsumerWidget {
   const PrivacyLink({super.key});
 
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    var opened = false;
+    try {
+      opened = await ref.read(openPageProvider)(privacyPolicyUrl);
+    } catch (_) {
+      // No browser on this phone: the address is shown instead.
+    }
+    if (opened || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Ouvre cette page : ${privacyPolicyUrl.host}${privacyPolicyUrl.path}'),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) => LinkButton(
-    label: 'Politique de confidentialité',
-    onPressed: () => unawaited(ref.read(openPageProvider)(privacyPolicyUrl)),
-  );
+  Widget build(BuildContext context, WidgetRef ref) =>
+      LinkButton(label: 'Politique de confidentialité', onPressed: () => _open(context, ref));
 }

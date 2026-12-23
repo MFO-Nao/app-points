@@ -37,6 +37,9 @@ late FakeSoundOutput playedSounds;
 /// The web pages opened by the last app.
 final openedPages = <Uri>[];
 
+/// Whether the phone has a browser to open them.
+var browser = true;
+
 /// The app, with a sign-in and a family that need no network.
 Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
   WidgetTester tester, {
@@ -73,6 +76,7 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
     ProviderScope(
       overrides: [
         openPageProvider.overrideWithValue((page) async {
+          if (!browser) throw StateError('No browser');
           openedPages.add(page);
           return true;
         }),

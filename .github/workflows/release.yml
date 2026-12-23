@@ -57,6 +57,7 @@ jobs:
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           test -n "$KEYSTORE" || { echo "::error::ANDROID_KEYSTORE_BASE64 is not set"; exit 1; }
+          case "$PASSWORD" in "" | *\\*) echo "::error::ANDROID_KEYSTORE_PASSWORD is empty or has a backslash"; exit 1 ;; esac
           base64 -d <<< "$KEYSTORE" > "$RUNNER_TEMP/upload.jks"
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=upload\nkeyPassword=%s\n' "$RUNNER_TEMP/upload.jks" "$PASSWORD" "$PASSWORD" > android/key.properties
       - name: Build
@@ -81,6 +82,8 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v7
+      # Apple only takes apps built with Xcode 26; the image starts on an older one.
+      - run: sudo xcode-select --switch /Applications/Xcode_26.3.app
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
