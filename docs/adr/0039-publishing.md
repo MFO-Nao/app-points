@@ -32,7 +32,7 @@ L'app native est prête à paraître (US-67). Les stores demandent une politique
 - Le workflow `release.yml` se lance à la main, depuis `main` seulement. Il produit l'app Android signée (`.aab`), à déposer dans la Play Console, et envoie l'app iPhone à TestFlight.
 - Les clés sont des secrets de l'environnement GitHub `stores`, réservé à `main` : aucune pull request ne les voit. La signature iOS passe par les certificats gérés par Apple, donc sans Mac.
 - La CI et `release.yml` compilent l'iPhone avec Xcode 26, que l'App Store exige.
-- Pas de sauvegarde Android (`allowBackup="false"`) : la session du parent ne quitte pas son téléphone.
+- Pas de sauvegarde Android (`allowBackup="false"`) : la session du parent ne part pas dans Google Drive. Un transfert direct vers un nouveau téléphone peut encore la copier : c'est le choix du parent.
 - Sans `android/key.properties`, l'app Android est signée par la clé de débogage : assez pour la tester, refusée par Google Play.
 
 ## Conséquences

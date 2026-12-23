@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Supabase and Google sign-in (US-52): only debug builds have it otherwise. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- No backup: the parent's session would leave the phone (ADR 0039). -->
+    <!-- No backup: the parent's session would go to Google Drive (ADR 0039). -->
     <application
         android:allowBackup="false"
         android:label="Éclo"

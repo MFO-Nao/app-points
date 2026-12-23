@@ -49,7 +49,10 @@ Rien n'est « partagé » au sens de Google : Supabase traite les données pour 
 | Points, créature, repas, sommeil    | Autres actions                         | Gameplay Content        | Fonctions de l'app                 |
 
 - Le nom et la photo du parent viennent de Google, s'il se connecte avec : l'app ne les affiche pas, mais Supabase les garde. La photo se déclare aussi : « Photos » chez Google Play, « Photos or Videos » chez Apple.
-- Adresse IP et type d'appareil de chaque connexion : gardés par Supabase pour la sécurité des comptes. Les formulaires n'ont pas de ligne pour eux ; la politique les cite. Ne pas déclarer de position : l'app n'en déduit aucune.
+- Adresse IP et type d'appareil de chaque connexion : Supabase les garde pour la sécurité des comptes.
+  - Apple : les déclarer dans « Other Data Types », liés à l'utilisateur, sans suivi, pour les fonctions de l'app.
+  - Google : rien à déclarer. « Device or other IDs » vise un identifiant d'appareil ou d'app, et Éclo n'en lit aucun.
+  - Aucune position, chez l'un comme chez l'autre : l'app n'en déduit pas de l'adresse IP.
 - Pour chaque ligne : collectée, **liée à l'utilisateur**, non utilisée pour le suivi.
 - Google, « obligatoire ou facultative » : l'adresse, l'identifiant et le prénom sont obligatoires ; le reste est facultatif.
 - Google : données chiffrées en transit, oui ; suppression possible, oui, avec l'adresse ci-dessus.
