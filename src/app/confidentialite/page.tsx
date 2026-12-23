@@ -36,9 +36,10 @@ export default function PrivacyPage() {
         <ul>
           <li>
             <strong>Sur toi</strong> : ton adresse e-mail, l&apos;identifiant de ton compte, tes
-            dates de connexion et, si tu les utilises, le lien avec ton compte Apple ou Google (ton
-            nom et ta photo, si Google les transmet). Avec « Masquer mon adresse e-mail »
-            d&apos;Apple, seule une adresse relais est connue.
+            dates de connexion, tes essais ratés de code famille et, si tu les utilises, le lien
+            avec ton compte Apple ou Google (ton nom et ta photo, si Google les transmet). Avec
+            «&nbsp;Masquer mon adresse e-mail&nbsp;» d&apos;Apple, seule une adresse relais est
+            connue.
           </li>
           <li>
             <strong>Sur ta famille</strong> : un code pour inviter l&apos;autre parent.
@@ -49,7 +50,8 @@ export default function PrivacyPage() {
             motif, les missions, les routines, et les repas et le sommeil de la créature.
           </li>
           <li>
-            <strong>Sur ton téléphone seulement</strong> : ta session et le réglage des sons.
+            <strong>Sur ton téléphone seulement</strong> : ta session, le réglage des sons et les
+            accessoires déjà vus.
           </li>
         </ul>
         <p>
@@ -94,9 +96,9 @@ export default function PrivacyPage() {
       <section aria-labelledby="rights">
         <h2 id="rights">Tes droits</h2>
         <p>
-          Dans les réglages de l&apos;app, « Remettre à zéro » efface tous les enfants et leurs
-          points, et « Supprimer mon compte » efface ton compte. Tout est expliqué dans{" "}
-          <Link href="/suppression-compte">Supprimer mon compte</Link>.
+          Dans les réglages de l&apos;app, «&nbsp;Remettre à zéro&nbsp;» efface tous les enfants et
+          leurs points, et «&nbsp;Supprimer mon compte&nbsp;» efface ton compte. Tout est expliqué
+          dans <Link href="/suppression-compte">Supprimer mon compte</Link>.
         </p>
         <p>
           Tu peux aussi demander une copie de tes données, une correction ou un effacement, pour toi

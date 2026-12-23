@@ -11,7 +11,7 @@ export default function DeleteAccountHelpPage() {
     <PublicPage title={`Supprimer mon compte ${APP_NAME}`}>
       <section aria-labelledby="app">
         <h2 id="app">Dans l&apos;app</h2>
-        <p>Réglages, « Supprimer mon compte », puis écris SUPPRIMER pour confirmer.</p>
+        <p>Réglages, «&nbsp;Supprimer mon compte&nbsp;», puis écris SUPPRIMER pour confirmer.</p>
       </section>
 
       <section aria-labelledby="web">
@@ -43,8 +43,8 @@ export default function DeleteAccountHelpPage() {
           </li>
           <li>
             S&apos;il y a un autre parent, il garde les enfants et leurs points, avec les motifs que
-            tu as écrits. Pour tout effacer, choisis d&apos;abord « Remettre à zéro » dans les
-            réglages.
+            tu as écrits. Pour tout effacer, choisis d&apos;abord «&nbsp;Remettre à zéro&nbsp;» dans
+            les réglages.
           </li>
         </ul>
       </section>
@@ -53,7 +53,8 @@ export default function DeleteAccountHelpPage() {
         <h2 id="apple">Si tu te connectes avec Apple</h2>
         <p>
           L&apos;app iPhone retire aussi {APP_NAME} de ton compte Apple. Depuis le web ou Android,
-          fais-le toi-même sur ton iPhone : Réglages, ton nom, « Se connecter avec Apple ».
+          fais-le toi-même sur ton iPhone : Réglages, ton nom, «&nbsp;Se connecter avec
+          Apple&nbsp;».
         </p>
       </section>
 
