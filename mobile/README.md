@@ -34,7 +34,7 @@ Sur un téléphone Android branché en USB (options pour les développeurs, déb
    & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android
    ```
 
-   L'APK de la CI est signé par une autre clé, qui change à chaque build : la connexion Google se teste avec `flutter run`, jusqu'à la clé de publication (US-67).
+   L'APK de la CI est signé par une autre clé, qui change à chaque build : la connexion Google se teste avec `flutter run`, ou avec l'app du test fermé de Google Play.
 4. Dans Supabase, Authentication, Sign In / Providers, **Google** : l'activer, avec l'ID et le secret du client Web. Pour lier Google à un compte existant (réglages de l'app), activer aussi **Allow manual linking**, dans la même page.
 5. Dans `env.json`, `GOOGLE_WEB_CLIENT_ID` reçoit l'ID du client Web. `GOOGLE_IOS_CLIENT_ID` reçoit celui d'un client **iOS** (bundle ID `io.github.mfonao.eclo`), à ajouter aussi aux « Client IDs » de Google dans Supabase. Sans lui, l'iPhone ne propose pas Google.
 6. Pour l'iPhone, la compilation a aussi besoin de l'ID iOS à l'envers (« iOS URL scheme » dans Google Cloud), dans la variable d'environnement `FLUTTER_XCODE_GOOGLE_REVERSED_CLIENT_ID`.
@@ -86,6 +86,10 @@ dart run flutter_launcher_icons
 ```
 
 L'œuf de l'écran de lancement d'Android est à part : `android/app/src/main/res/drawable/launch_egg.xml`.
+
+## Publier (ADR 0039)
+
+Fiches, clés et marche à suivre : [`docs/stores.md`](../docs/stores.md). Le workflow `release.yml` signe l'app pour les deux stores.
 
 ## Structure
 

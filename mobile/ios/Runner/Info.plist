@@ -36,6 +36,9 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Only HTTPS: nothing to declare about encryption at each version. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

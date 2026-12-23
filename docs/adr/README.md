@@ -42,3 +42,4 @@ Une note courte par décision structurante. Une décision remplacée reste list�
 | [0036](0036-native-creature-design.md)  | Dessin de la créature native : silhouettes du web, ombres doubles, autocollant blanc, yeux colorés   |
 | [0037](0037-native-touches.md)          | App native : vibration légère, feuille de partage, icône définitive et écran de lancement            |
 | [0038](0038-apple-account.md)           | App native : Apple sur iPhone, révoqué à la suppression par une Edge Function, sans jeton gardé      |
+| [0039](0039-publishing.md)              | Publier : pages publiques, fiches des stores, signature en CI ; l'app web reste en ligne, gelée      |

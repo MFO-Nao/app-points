@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../components/ui/buttons.dart';
 import '../../components/ui/message_text.dart';
+import '../../components/ui/privacy_link.dart';
 import '../../config/theme.dart';
 import '../../data/auth_repository.dart';
 import '../../data/family_repository.dart';
@@ -146,6 +147,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const SizedBox(height: 32),
               SecondaryButton(label: 'Se déconnecter', onPressed: _signOut),
               const SizedBox(height: 16),
+              const PrivacyLink(),
               const CreatureDemoLink(),
             ],
           ),

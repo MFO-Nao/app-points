@@ -1,4 +1,5 @@
 import 'package:eclo/app.dart';
+import 'package:eclo/components/ui/privacy_link.dart';
 import 'package:eclo/data/account_repository.dart';
 import 'package:eclo/data/auth_repository.dart';
 import 'package:eclo/data/children_repository.dart';
@@ -33,6 +34,9 @@ const aFamily = Family(id: 'family-1', code: 'ABC234', parentCount: 1);
 /// The sounds played in the last app opened.
 late FakeSoundOutput playedSounds;
 
+/// The web pages opened by the last app.
+final openedPages = <Uri>[];
+
 /// The app, with a sign-in and a family that need no network.
 Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
   WidgetTester tester, {
@@ -64,9 +68,14 @@ Future<({FakeAuthRepository auth, FakeFamilyRepository family})> openApp(
     disableAnimations: true,
   );
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  openedPages.clear();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        openPageProvider.overrideWithValue((page) async {
+          openedPages.add(page);
+          return true;
+        }),
         authRepositoryProvider.overrideWithValue(fakeAuth),
         familyRepositoryProvider.overrideWithValue(fakeFamily),
         childrenRepositoryProvider.overrideWithValue(fakeChildren),

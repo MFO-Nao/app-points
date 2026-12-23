@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../components/brand/egg_icon.dart';
 import '../../components/ui/apple_button.dart';
 import '../../components/ui/buttons.dart';
+import '../../components/ui/privacy_link.dart';
 import '../../config/theme.dart';
 import '../../data/auth_repository.dart';
 import '../../data/result.dart';
@@ -169,6 +170,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       label: 'Recevoir un code par e-mail',
       onPressed: _busy ? null : () => _goTo(_Step.email),
     ),
+    const SizedBox(height: 8),
+    const PrivacyLink(),
   ];
 
   List<Widget> _emailForm() => [
