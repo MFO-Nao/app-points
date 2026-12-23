@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../components/brand/egg_icon.dart';
+import '../../components/ui/apple_button.dart';
 import '../../components/ui/buttons.dart';
 import '../../config/theme.dart';
 import '../../data/auth_repository.dart';
@@ -10,13 +11,16 @@ import 'auth_messages.dart';
 
 enum _Step { choose, email, code }
 
-/// Signing in (US-52): with Google, or with a code received by e-mail. Once signed in, the session
+/// Signing in (US-52, US-66): with Apple on an iPhone, with Google, or with a code received by e-mail. Once signed in, the session
 /// changes and [AuthGate] shows the app.
 class SignInScreen extends ConsumerStatefulWidget {
-  const SignInScreen({super.key, this.accountDeleted = false});
+  const SignInScreen({super.key, this.accountDeleted = false, this.appleLeft = false});
 
   /// The parent has just deleted their account, and is told so.
   final bool accountDeleted;
+
+  /// Éclo is still in their Apple account, and they are told how to withdraw it.
+  final bool appleLeft;
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
@@ -144,7 +148,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
+      if (widget.appleLeft) ...[
+        const SizedBox(height: 8),
+        const Text(appleLeftText, textAlign: TextAlign.center),
+      ],
       const SizedBox(height: 16),
+    ],
+    if (_auth.appleAvailable) ...[
+      AppleButton(onPressed: _busy ? null : () => _run(_auth.signInWithApple)),
+      const SizedBox(height: 12),
     ],
     if (_auth.googleAvailable) ...[
       PrimaryButton(

@@ -5,11 +5,17 @@ import 'package:eclo/data/result.dart';
 
 /// A sign-in without network, for the screens: the code is 123456, unless [next] says otherwise.
 class FakeAuthRepository implements AuthRepository {
-  FakeAuthRepository({this.googleAvailable = true, SessionState initial = const SignedOut()})
-    : _state = initial;
+  FakeAuthRepository({
+    this.googleAvailable = true,
+    this.appleAvailable = false,
+    SessionState initial = const SignedOut(),
+  }) : _state = initial;
 
   @override
   final bool googleAvailable;
+
+  @override
+  final bool appleAvailable;
 
   SessionState _state;
   final _changes = StreamController<SessionState>.broadcast();
@@ -56,8 +62,18 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<AuthResult> linkGoogle() => _answer(() {
-    final email = (_state as SignedIn).email;
-    _state = SignedIn(email, google: true);
+    final SignedIn(:email, :apple) = _state as SignedIn;
+    _state = SignedIn(email, google: true, apple: apple);
+    _changes.add(_state);
+  });
+
+  @override
+  Future<AuthResult> signInWithApple() => _answer(() => _signIn('parent@apple.test'));
+
+  @override
+  Future<AuthResult> linkApple() => _answer(() {
+    final SignedIn(:email, :google) = _state as SignedIn;
+    _state = SignedIn(email, google: google, apple: true);
     _changes.add(_state);
   });
 
@@ -68,8 +84,8 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> leaveDeletedAccount() async {
-    _state = const SignedOut(accountDeleted: true);
+  Future<void> leaveDeletedAccount({bool appleLeft = false}) async {
+    _state = SignedOut(accountDeleted: true, appleLeft: appleLeft);
     _changes.add(_state);
   }
 }

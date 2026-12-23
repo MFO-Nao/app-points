@@ -465,6 +465,13 @@
     // },
   },
 
+  "functions": {
+    // Checks the parent's session itself, with Supabase Auth (ADR 0038).
+    "revoke-apple": {
+      "verify_jwt": false,
+    },
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
