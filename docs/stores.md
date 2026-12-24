@@ -82,7 +82,7 @@ Google peut demander un compte prêt à l'emploi : créer alors un compte Google
 
    | Variables                                                                   | Secrets                                                            |
    | --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-   | `SUPABASE_URL`, `SUPABASE_ANON_KEY`                                         | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`             |
+   | `SUPABASE_URL`, `SUPABASE_ANON_KEY` (déjà là, variables du dépôt)           | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`             |
    | `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_REVERSED_CLIENT_ID` | `APP_STORE_CONNECT_KEY` (le contenu du fichier `.p8` de l'étape 4) |
    | `APPLE_TEAM_ID`, `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`  |                                                                    |
 
