@@ -22,6 +22,8 @@ Sans `env.json`, l'app démarre sans Supabase et dit que la connexion est imposs
 
 Sur un téléphone Android branché en USB (options pour les développeurs, débogage USB activé), `flutter run` installe l'app et la relance à chaque modification.
 
+Sans rien installer sur le PC : l'APK `eclo-android` de la dernière CI de `main` (GitHub, Actions, en bas de la page du build) s'installe sur le téléphone. Il parle à la vraie base, grâce aux variables `SUPABASE_URL` et `SUPABASE_ANON_KEY` du dépôt GitHub. Sa clé de signature change à chaque build : désinstaller l'ancien avant d'installer le nouveau.
+
 ## Connexion avec Google (ADR 0035)
 
 À régler une fois, dans les consoles, jamais dans le dépôt :

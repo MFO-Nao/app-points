@@ -147,8 +147,22 @@ jobs:
           cache: true
       - run: flutter pub get
       # Signed with the debug key: good to install on a test phone. release.yml signs for the stores.
+      # It reaches the real Supabase project, through the two public values the web app already sends to
+      # every browser, kept as repository variables. Without them, the app says it cannot sign in.
       - name: Build the Android app
-        run: flutter build apk --release
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build apk --release --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::warning::Built without Supabase: nobody can sign in with this app"
+            exit 0
+          fi
+          unzip -p build/app/outputs/flutter-apk/app-release.apk lib/arm64-v8a/libapp.so > "$RUNNER_TEMP/libapp.so"
+          for value in "$SUPABASE_URL" "$SUPABASE_ANON_KEY"; do
+            grep -qF -- "$value" "$RUNNER_TEMP/libapp.so" || { echo "::error::The app was built without its Supabase settings"; exit 1; }
+          done
       - name: Keep the app to install on a phone
         uses: actions/upload-artifact@v7
         with:
